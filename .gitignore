@@ -1,0 +1,1 @@
+backend/target/\nfrontend/node_modules/\nfrontend/dist/\n.idea/\n*.iml\n.env\n.env.*\n!.env.example\n

@@ -1,0 +1,257 @@
+-- LubakiHotel / ResortBookingMockDB schema
+-- Extracted from the user's existing SQL file.
+
+CREATE DATABASE IF NOT EXISTS ResortBookingMockDB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+USE ResortBookingMockDB;
+
+CREATE TABLE IF NOT EXISTS `Accounts` (
+        accountID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        userName VARCHAR(100) NOT NULL,
+        passWord VARCHAR(255) NOT NULL,
+        role VARCHAR(30) NOT NULL,
+        status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+        firstName VARCHAR(100) NULL,
+        lastName VARCHAR(100) NULL,
+        phone VARCHAR(30) NULL,
+        email VARCHAR(255) NULL,
+        dateBorn DATE NULL,
+        gender VARCHAR(20) NULL,
+        createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT UQ_Accounts_userName UNIQUE (userName),
+        CONSTRAINT UQ_Accounts_email UNIQUE (email)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `Zones` (
+        zoneID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        zoneName VARCHAR(150) NOT NULL,
+        zoneDescription LONGTEXT NULL,
+        status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE'
+    );
+
+
+CREATE TABLE IF NOT EXISTS `Floors` (
+        floorID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        floorNumber INT NOT NULL,
+        zoneID INT NOT NULL,
+        CONSTRAINT FK_Floors_Zones FOREIGN KEY (zoneID) REFERENCES Zones(zoneID),
+        CONSTRAINT UQ_Floors_zone_floor UNIQUE (zoneID, floorNumber)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `RoomTypes` (
+        roomTypeID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        typeName VARCHAR(100) NOT NULL,
+        maxCapacity INT NOT NULL,
+        basePriceOfRoomType DECIMAL(12,2) NOT NULL,
+        CONSTRAINT CK_RoomTypes_capacity CHECK (maxCapacity > 0),
+        CONSTRAINT CK_RoomTypes_price CHECK (basePriceOfRoomType >= 0)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `Rooms` (
+        roomID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        roomNumber VARCHAR(20) NOT NULL,
+        roomName VARCHAR(150) NULL,
+        description LONGTEXT NULL,
+        basePrice DECIMAL(12,2) NOT NULL,
+        status VARCHAR(30) NOT NULL DEFAULT 'AVAILABLE',
+        floorID INT NOT NULL,
+        roomTypeID INT NOT NULL,
+        CONSTRAINT FK_Rooms_Floors FOREIGN KEY (floorID) REFERENCES Floors(floorID),
+        CONSTRAINT FK_Rooms_RoomTypes FOREIGN KEY (roomTypeID) REFERENCES RoomTypes(roomTypeID),
+        CONSTRAINT UQ_Rooms_roomNumber UNIQUE (roomNumber),
+        CONSTRAINT CK_Rooms_basePrice CHECK (basePrice >= 0)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `RoomImages` (
+        imageID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        imgUrl VARCHAR(1000) NOT NULL,
+        roomID INT NOT NULL,
+        CONSTRAINT FK_RoomImages_Rooms FOREIGN KEY (roomID) REFERENCES Rooms(roomID)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `ZoneImgs` (
+        zoneImgID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        imgUrl VARCHAR(1000) NOT NULL,
+        zoneID INT NOT NULL,
+        CONSTRAINT FK_ZoneImgs_Zones FOREIGN KEY (zoneID) REFERENCES Zones(zoneID)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `Vouchers` (
+        voucherID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        voucherCode VARCHAR(50) NOT NULL,
+        discountPercent DECIMAL(5,2) NOT NULL,
+        maxDiscountValue DECIMAL(12,2) NULL,
+        minValueOfBooking DECIMAL(12,2) NOT NULL DEFAULT 0,
+        startAt DATETIME NOT NULL,
+        endAt DATETIME NOT NULL,
+        usageLimit INT NULL,
+        usageCount INT NOT NULL DEFAULT 0,
+        status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+        createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT UQ_Vouchers_code UNIQUE (voucherCode),
+        CONSTRAINT CK_Vouchers_discount CHECK (discountPercent >= 0 AND discountPercent <= 100),
+        CONSTRAINT CK_Vouchers_dates CHECK (endAt >= startAt),
+        CONSTRAINT CK_Vouchers_usage CHECK (usageCount >= 0 AND (usageLimit IS NULL OR usageLimit >= 0))
+    );
+
+
+CREATE TABLE IF NOT EXISTS `PromotionalProgramImages` (
+        promotionalProgramImgID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        imgUrl VARCHAR(1000) NOT NULL,
+        voucherID INT NOT NULL,
+        CONSTRAINT FK_PromotionalProgramImages_Vouchers FOREIGN KEY (voucherID) REFERENCES Vouchers(voucherID)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `Conversations` (
+        conversationID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        status VARCHAR(30) NOT NULL DEFAULT 'OPEN',
+        createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        customerID INT NOT NULL,
+        managerID INT NULL,
+        CONSTRAINT FK_Conversations_Customer FOREIGN KEY (customerID) REFERENCES Accounts(accountID),
+        CONSTRAINT FK_Conversations_Manager FOREIGN KEY (managerID) REFERENCES Accounts(accountID)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `ChatMessages` (
+        messageID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        content LONGTEXT NOT NULL,
+        isRead TINYINT(1) NOT NULL DEFAULT 0,
+        createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        accountID INT NOT NULL,
+        conversationID INT NOT NULL,
+        CONSTRAINT FK_ChatMessages_Accounts FOREIGN KEY (accountID) REFERENCES Accounts(accountID),
+        CONSTRAINT FK_ChatMessages_Conversations FOREIGN KEY (conversationID) REFERENCES Conversations(conversationID)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `Bookings` (
+        bookingID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        checkInTime TIME NULL,
+        checkOutTime TIME NULL,
+        checkInDate DATE NOT NULL,
+        checkOutDate DATE NOT NULL,
+        amountOfRoom INT NOT NULL,
+        amountOfPeople INT NOT NULL,
+        discountAmount DECIMAL(12,2) NOT NULL DEFAULT 0,
+        totalOfBooking DECIMAL(12,2) NOT NULL,
+        isModified TINYINT(1) NOT NULL DEFAULT 0,
+        status VARCHAR(30) NOT NULL,
+        nameOfCustomer VARCHAR(200) NULL,
+        phoneOfCustomer VARCHAR(30) NULL,
+        emailOfCustomer VARCHAR(255) NULL,
+        createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        accountID INT NOT NULL,
+        voucherID INT NULL,
+        CONSTRAINT FK_Bookings_Accounts FOREIGN KEY (accountID) REFERENCES Accounts(accountID),
+        CONSTRAINT FK_Bookings_Vouchers FOREIGN KEY (voucherID) REFERENCES Vouchers(voucherID),
+        CONSTRAINT CK_Bookings_dates CHECK (checkOutDate > checkInDate),
+        CONSTRAINT CK_Bookings_counts CHECK (amountOfRoom > 0 AND amountOfPeople > 0),
+        CONSTRAINT CK_Bookings_amounts CHECK (discountAmount >= 0 AND totalOfBooking >= 0)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `BookingDetails` (
+        detailID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        pricePerNight DECIMAL(12,2) NOT NULL,
+        numberOfNight INT NOT NULL,
+        roomID INT NOT NULL,
+        bookingID INT NOT NULL,
+        CONSTRAINT FK_BookingDetails_Rooms FOREIGN KEY (roomID) REFERENCES Rooms(roomID),
+        CONSTRAINT FK_BookingDetails_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID),
+        CONSTRAINT CK_BookingDetails_price CHECK (pricePerNight >= 0),
+        CONSTRAINT CK_BookingDetails_nights CHECK (numberOfNight > 0)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `Reviews` (
+        reviewID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        rating INT NOT NULL,
+        comment LONGTEXT NULL,
+        createAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        accountID INT NOT NULL,
+        bookingDetailID INT NOT NULL,
+        CONSTRAINT FK_Reviews_Accounts FOREIGN KEY (accountID) REFERENCES Accounts(accountID),
+        CONSTRAINT FK_Reviews_BookingDetails FOREIGN KEY (bookingDetailID) REFERENCES BookingDetails(detailID),
+        CONSTRAINT CK_Reviews_rating CHECK (rating BETWEEN 1 AND 5)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `TypeOfService` (
+        serviceTypeID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        serviceTypeName VARCHAR(100) NOT NULL
+    );
+
+
+CREATE TABLE IF NOT EXISTS `Services` (
+        serviceID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        serviceName VARCHAR(150) NOT NULL,
+        serviceDescription LONGTEXT NULL,
+        servicePrice DECIMAL(12,2) NOT NULL,
+        status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+        serviceTypeID INT NOT NULL,
+        CONSTRAINT FK_Services_TypeOfService FOREIGN KEY (serviceTypeID) REFERENCES TypeOfService(serviceTypeID),
+        CONSTRAINT CK_Services_price CHECK (servicePrice >= 0)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `BookingServices` (
+        bookingServiceID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        quantity INT NOT NULL DEFAULT 1,
+        unitPrice DECIMAL(12,2) NOT NULL,
+        bookingID INT NOT NULL,
+        serviceID INT NOT NULL,
+        CONSTRAINT FK_BookingServices_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID),
+        CONSTRAINT FK_BookingServices_Services FOREIGN KEY (serviceID) REFERENCES Services(serviceID),
+        CONSTRAINT CK_BookingServices_quantity CHECK (quantity > 0),
+        CONSTRAINT CK_BookingServices_price CHECK (unitPrice >= 0)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `Invoices` (
+        invoiceID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        invoiceType VARCHAR(50) NULL,
+        taxPercent DECIMAL(5,2) NULL,
+        amount DECIMAL(12,2) NOT NULL,
+        paymentMethod VARCHAR(50) NULL,
+        note LONGTEXT NULL,
+        status VARCHAR(30) NOT NULL,
+        createAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        bookingID INT NOT NULL,
+        CONSTRAINT FK_Invoices_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID),
+        CONSTRAINT CK_Invoices_amount CHECK (amount >= 0),
+        CONSTRAINT CK_Invoices_tax CHECK (taxPercent IS NULL OR (taxPercent >= 0 AND taxPercent <= 100))
+    );
+
+
+CREATE TABLE IF NOT EXISTS `TypeOfFees` (
+        typeOfFeeID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        typeName VARCHAR(100) NOT NULL
+    );
+
+
+CREATE TABLE IF NOT EXISTS `ExtraFees` (
+        feeID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        amountOfFee DECIMAL(12,2) NOT NULL,
+        note LONGTEXT NULL,
+        typeOfFeeID INT NOT NULL,
+        bookingID INT NOT NULL,
+        CONSTRAINT FK_ExtraFees_TypeOfFees FOREIGN KEY (typeOfFeeID) REFERENCES TypeOfFees(typeOfFeeID),
+        CONSTRAINT FK_ExtraFees_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID),
+        CONSTRAINT CK_ExtraFees_amount CHECK (amountOfFee >= 0)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `EvidenceImgs` (
+        evidenceID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        imgUrl VARCHAR(1000) NOT NULL,
+        feeID INT NOT NULL,
+        CONSTRAINT FK_EvidenceImgs_ExtraFees FOREIGN KEY (feeID) REFERENCES ExtraFees(feeID)
+    );

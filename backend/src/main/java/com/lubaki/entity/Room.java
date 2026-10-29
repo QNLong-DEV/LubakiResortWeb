@@ -1,0 +1,82 @@
+package com.lubaki.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+
+@Entity
+@Table(
+    name = "Rooms",
+    uniqueConstraints = {
+        @UniqueConstraint(name = "UQ_Rooms_roomNumber", columnNames = {"roomNumber"})
+    }
+)
+public class Room {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "roomID")
+    private Integer id;
+
+    @Column(name = "roomNumber", nullable = false, length = 20, unique = true)
+    private String roomNumber;
+
+    @Column(name = "roomName", length = 150)
+    private String roomName;
+
+    @Column(name = "description", columnDefinition = "LONGTEXT")
+    private String description;
+
+    @Column(name = "basePrice", nullable = false, precision = 12, scale = 2)
+    private BigDecimal basePrice;
+
+    @Column(name = "status", nullable = false, length = 30)
+    private String status = "AVAILABLE";
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "floorID", nullable = false, foreignKey = @ForeignKey(name = "FK_Rooms_Floors"))
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private Floor floor;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "roomTypeID", nullable = false, foreignKey = @ForeignKey(name = "FK_Rooms_RoomTypes"))
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private RoomType roomType;
+
+    public Room() {}
+
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+
+    public String getRoomNumber() { return roomNumber; }
+    public void setRoomNumber(String roomNumber) { this.roomNumber = roomNumber; }
+
+    public String getRoomName() { return roomName; }
+    public void setRoomName(String roomName) { this.roomName = roomName; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
+    public BigDecimal getBasePrice() { return basePrice; }
+    public void setBasePrice(BigDecimal basePrice) { this.basePrice = basePrice; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public Floor getFloor() { return floor; }
+    public void setFloor(Floor floor) { this.floor = floor; }
+
+    public RoomType getRoomType() { return roomType; }
+    public void setRoomType(RoomType roomType) { this.roomType = roomType; }
+
+    @JsonProperty("floorId")
+    public Integer getFloorId() {
+        return floor != null ? floor.getId() : null;
+    }
+
+    @JsonProperty("roomTypeId")
+    public Integer getRoomTypeId() {
+        return roomType != null ? roomType.getId() : null;
+    }
+}

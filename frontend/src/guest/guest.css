@@ -1,0 +1,214 @@
+.guest-page {
+  min-height: 100vh;
+  background: #fbf9f5;
+  color: #252b27;
+  font-family: 'Be Vietnam Pro', sans-serif;
+}
+
+.guest-nav {
+  height: 76px;
+  background: #16382d;
+  color: white;
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.guest-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.guest-brand .logo-circle {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #c5a46d;
+  color: #c5a46d;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-family: Georgia, serif;
+  font-size: 22px;
+}
+
+.guest-brand div {
+  display: flex;
+  flex-direction: column;
+}
+
+.guest-brand b {
+  font-family: Georgia, serif;
+  letter-spacing: 2px;
+  font-size: 16px;
+}
+
+.guest-brand small {
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: #d7c7a7;
+}
+
+.guest-menu {
+  display: flex;
+  gap: 28px;
+}
+
+.guest-menu a {
+  color: #d8e1dd;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: .2s;
+}
+
+.guest-menu a:hover, .guest-menu a.active {
+  color: #c5a46d;
+}
+
+.book-btn {
+  background: #c5a46d;
+  color: #16382d;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.guest-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+.hero {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.eyebrow-guest {
+  color: #c5a46d;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.hero h1 {
+  font-size: 36px;
+  font-family: Georgia, serif;
+  margin: 0 0 12px;
+  color: #16382d;
+}
+
+.hero p {
+  color: #667085;
+  font-size: 15px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.notice-banner {
+  background: #fff8e7;
+  border: 1px solid #f0dfb6;
+  color: #835d22;
+  padding: 12px 18px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  font-size: 13px;
+}
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.room-card {
+  background: white;
+  border: 1px solid #e3e5df;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 6px 20px rgba(31,55,44,.04);
+  display: flex;
+  flex-direction: column;
+}
+
+.room-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #737a74;
+}
+
+.tag-available {
+  background: #dcfce7;
+  color: #166534;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+}
+
+.tag-busy {
+  background: #f1f5f9;
+  color: #475569;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+}
+
+.room-card h2 {
+  font-size: 18px;
+  margin: 16px 0 8px;
+  color: #214e3d;
+}
+
+.room-card p {
+  color: #737a74;
+  font-size: 12px;
+  line-height: 1.5;
+  flex: 1;
+  margin-bottom: 20px;
+}
+
+.room-price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #eceeea;
+  padding-top: 16px;
+}
+
+.room-price-row strong {
+  font-size: 18px;
+  color: #214e3d;
+}
+
+.room-price-row small {
+  font-size: 11px;
+  color: #737a74;
+  font-weight: normal;
+}
+
+.select-btn {
+  background: #214e3d;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.loading-text {
+  text-align: center;
+  color: #737a74;
+  margin-top: 32px;
+}
