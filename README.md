@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # LubakiHotel Demo
 
 Demo project: React + TypeScript + Vite, Spring Boot + Spring Data JPA/Hibernate, MariaDB.
@@ -65,6 +64,4 @@ Hệ thống đã hỗ trợ các API xác thực:
 - `frontend/`: React app demo.
 - `database/`: SQL nguồn.
 - `documents/`: ghi chú database.
-=======
-# LubakiResort
->>>>>>> 6586df104f3463fb37c8d039fc367a2b3c1bf960
+
