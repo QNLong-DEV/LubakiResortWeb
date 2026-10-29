@@ -1,1 +1,26 @@
-backend/target/\nfrontend/node_modules/\nfrontend/dist/\n.idea/\n*.iml\n.env\n.env.*\n!.env.example\n
+# Hệ thống Node.js & Frontend Vite
+**/node_modules/
+frontend/dist/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Hệ thống Java & Backend Spring Boot
+backend/target/
+target/
+*.class
+*.jar
+*.war
+
+# Biến môi trường
+.env
+.env.*
+!.env.example
+
+# Cấu hình IDE & Hệ điều hành
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

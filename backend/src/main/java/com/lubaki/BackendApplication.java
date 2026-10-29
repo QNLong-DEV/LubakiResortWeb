@@ -12,7 +12,7 @@ public class BackendApplication {
         createDatabaseIfMissing();
         SpringApplication.run(BackendApplication.class, args);
     }
-
+git
     private static void createDatabaseIfMissing() {
         String hostUrl = System.getenv().getOrDefault(
                 "DB_SERVER_URL", "jdbc:mariadb://localhost:3306/");
