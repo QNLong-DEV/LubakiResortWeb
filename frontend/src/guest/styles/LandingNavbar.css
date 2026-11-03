@@ -1,0 +1,60 @@
+.landing-navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 60px;
+    background-color: #111111;
+    border-bottom: 1px solid #222222;
+
+    /* Dùng fixed thay vì sticky */
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    /* Bắt buộc phải có width: 100% khi dùng fixed */
+    z-index: 1000;
+
+}
+
+.navbar-logo {
+    color: #d4af37;
+    font-family: 'Cormorant Infant', serif;
+    font-size: 26px;
+    font-weight: 100;
+    font-style: italic;
+    letter-spacing: 1.5px;
+}
+
+.navbar-links {
+    display: flex;
+    gap: 32px;
+}
+
+.navbar-links a {
+    color: #a0a0a0;
+    text-decoration: none;
+    font-size: 18px;
+    /* font-family: 'sora'; */
+    transition: color 0.2s;
+}
+
+.navbar-links a:hover,
+.navbar-links a.active {
+    color: #d4af37;
+}
+
+.navbar-btn {
+    background-color: #D4AF37;
+    color: #F5F5F5;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.navbar-btn:hover {
+    background-color: #F5F5F5;
+    color: #D4AF37;
+}

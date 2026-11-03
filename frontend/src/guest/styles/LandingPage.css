@@ -1,0 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Upright:wght@300;400;500;600;700&display=swap');
+
+/* Sửa '-' thành '*' */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+.landing-page {
+    background-color: #141414;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+    z-index: 1;
+}
+
+/* Tiêu đề nghệ thuật có chân giống thiết kế */
+.serif-title {
+    font-family: 'Cormorant Upright', Georgia, serif;
+    color: #d4af37;
+    font-weight: 600;
+}

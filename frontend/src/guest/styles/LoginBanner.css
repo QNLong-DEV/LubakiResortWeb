@@ -1,0 +1,32 @@
+.login-banner {
+    width: 100%;
+    height: 100%;
+    /* Bạn có thể thay URL dưới đây bằng đường dẫn ảnh thật trong project của bạn */
+    background-image: url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80');
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+
+.banner-overlay {
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    padding: 0 65px;
+}
+
+.banner-content {
+    max-width: 650px;
+    margin-top: 80px;
+    /* Đẩy chữ xuống một chút để khớp vị trí ảnh mẫu */
+}
+
+.banner-text {
+    color: #ffffff;
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: 0.5px;
+}
