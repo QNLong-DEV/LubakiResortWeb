@@ -1,0 +1,45 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+}
+
+.login-page-container {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    background-color: #141414;
+}
+
+.login-page-left {
+    width: 30%;
+    min-width: 420px;
+    background-color: #141414;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 60px;
+}
+
+.login-page-right {
+    width: 70%;
+    position: relative;
+}
+
+/* Responsive cho màn hình nhỏ */
+@media (max-width: 900px) {
+    .login-page-container {
+        flex-direction: column;
+    }
+
+    .login-page-left {
+        width: 100%;
+        min-width: unset;
+        padding: 40px 24px;
+    }
+
+    .login-page-right {
+        display: none;
+    }
+}

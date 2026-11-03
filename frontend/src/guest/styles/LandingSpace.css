@@ -1,0 +1,78 @@
+.landing-space {
+    padding: 70px 60px;
+    background-color: #1c1c1c;
+    text-align: center;
+    /* max-width: 1900px; */
+}
+
+.space-title {
+    font-size: 69px;
+    margin-bottom: 12px;
+    padding-top: 50px;
+}
+
+.space-desc {
+    /* Giữ chiều cao cố định để không bị giật khung khi đổi chữ */
+    margin: 0 auto 36px auto;
+    font-size: 20px;
+    line-height: 1.4;
+    /* font-family: 'sora'; */
+    color: #FFF4B7;
+    transition: opacity 0.4s ease;
+}
+
+.space-showcase {
+    max-width: 1100px;
+    min-height: 650px;
+    margin: 0 auto;
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.space-img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 14px;
+    /* Ẩn các ảnh không được chọn và tạo hiệu ứng chuyển mượt */
+    opacity: 0;
+    transform: scale(1.03);
+    transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out;
+    pointer-events: none;
+}
+
+.space-img.active {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+}
+
+/* Định dạng cụm dấu chấm phân trang */
+.slider-dots {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.dot:hover {
+    transform: scale(1.2);
+}
+
+.dot.active {
+    background-color: #d97736;
+    transform: scale(1.2);
+}

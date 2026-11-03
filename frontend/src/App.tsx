@@ -1,7 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import ManagerApp from './manager/ManagerApp';
 import GuestApp from './guest/GuestApp';
-
+import LoginPage from './guest/screens/LoginPage';
+import SignupPage from './guest/screens/SignupPage';
+import LandingPage from './guest/screens/LandingPage'
 function ViewSwitcher() {
   const location = useLocation();
   const isManager = location.pathname.startsWith('/manager') || location.pathname === '/';
@@ -63,10 +65,13 @@ function ViewSwitcher() {
 export default function App() {
   return (
     <BrowserRouter>
-      <ViewSwitcher />
+      {/* <ViewSwitcher /> */}
       <Routes>
         <Route path="/manager" element={<ManagerApp />} />
         <Route path="/guest" element={<GuestApp />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/home" element={<LandingPage />} />
         <Route path="/" element={<Navigate to="/manager" replace />} />
         <Route path="*" element={<Navigate to="/manager" replace />} />
       </Routes>
