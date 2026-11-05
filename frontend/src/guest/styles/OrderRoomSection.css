@@ -1,0 +1,173 @@
+.order-section-block {
+    margin-bottom: 32px;
+}
+
+.order-section-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+
+.order-section-heading {
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.order-section-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.order-search-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #161616;
+    border: 1px solid #2b2b2b;
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-width: 170px;
+    transition: border-color 0.2s;
+}
+
+.order-search-input:focus-within {
+    border-color: #d4af37;
+}
+
+.order-search-input input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 12px;
+    outline: none;
+}
+
+.order-search-input input::placeholder {
+    color: #888888;
+}
+
+.order-icon-filter-btn {
+    width: 34px;
+    height: 34px;
+    background-color: #161616;
+    border: 1px solid #2b2b2b;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.order-icon-filter-btn:hover {
+    border-color: #d4af37;
+}
+
+/* Khung bảng */
+.order-table-card {
+    background-color: #171717;
+    border: 1px solid #262626;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.order-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.order-room-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.order-room-table thead tr {
+    border-bottom: 1px solid #262626;
+}
+
+.order-room-table th {
+    padding: 14px 24px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #a0a0a0;
+    white-space: nowrap;
+}
+
+.order-room-table tbody tr {
+    border-bottom: 1px solid #222222;
+    transition: background-color 0.2s;
+}
+
+.order-room-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.order-room-table tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.02);
+}
+
+.order-room-table td {
+    padding: 18px 24px;
+    font-size: 13px;
+    color: #e5e5e5;
+    vertical-align: middle;
+}
+
+.room-title-cell {
+    font-weight: 600;
+    color: #ffffff;
+    width: 28%;
+}
+
+.stay-date-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #e0e0e0;
+    white-space: nowrap;
+}
+
+.room-guests-cell {
+    color: #cccccc;
+    white-space: nowrap;
+}
+
+.room-cost-cell {
+    color: #d4af37 !important;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.room-actions-cell {
+    width: 220px;
+}
+
+.room-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.btn-gold-sm {
+    background-color: #cca83b;
+    color: #141414;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s, transform 0.15s;
+}
+
+.btn-gold-sm:hover {
+    background-color: #e0bc48;
+    transform: translateY(-1px);
+}

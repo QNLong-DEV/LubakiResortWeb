@@ -1,0 +1,86 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+.booking-page {
+    background-color: #111111;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 90px;
+}
+
+.booking-main-container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 116px 24px 0 24px;
+}
+
+.booking-page-header {
+    margin-bottom: 28px;
+}
+
+.booking-kicker {
+    display: inline-block;
+    color: #d4af37;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+
+.booking-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 40px;
+    font-weight: 500;
+    color: #f5f5f5;
+    margin-bottom: 6px;
+}
+
+.booking-subtitle {
+    font-size: 13px;
+    color: #8c8c8c;
+}
+
+/* Nút Hủy màu cam dùng chung cho các thẻ Phòng và Dịch vụ */
+.btn-cancel-orange {
+    background-color: #c8641b;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-cancel-orange:hover {
+    background-color: #e07426;
+}
+
+/* Nút Thêm (+ Thêm phòng / + Thêm dịch vụ) */
+.btn-outline-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-color: #161616;
+    color: #e5e5e5;
+    border: 1px solid #2e2e2e;
+    border-radius: 20px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.btn-outline-add:hover {
+    border-color: #d4af37;
+    color: #d4af37;
+}

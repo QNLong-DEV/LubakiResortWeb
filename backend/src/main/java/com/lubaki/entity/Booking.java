@@ -3,9 +3,7 @@ package com.lubaki.entity;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 
 @Entity
 @Table(name = "Bookings")
@@ -15,18 +13,6 @@ public class Booking {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "bookingID")
     private Integer id;
-
-    @Column(name = "checkInTime")
-    private LocalTime checkInTime;
-
-    @Column(name = "checkOutTime")
-    private LocalTime checkOutTime;
-
-    @Column(name = "checkInDate", nullable = false)
-    private LocalDate checkInDate;
-
-    @Column(name = "checkOutDate", nullable = false)
-    private LocalDate checkOutDate;
 
     @Column(name = "amountOfRoom", nullable = false)
     private Integer amountOfRoom;
@@ -85,18 +71,6 @@ public class Booking {
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
-
-    public LocalTime getCheckInTime() { return checkInTime; }
-    public void setCheckInTime(LocalTime checkInTime) { this.checkInTime = checkInTime; }
-
-    public LocalTime getCheckOutTime() { return checkOutTime; }
-    public void setCheckOutTime(LocalTime checkOutTime) { this.checkOutTime = checkOutTime; }
-
-    public LocalDate getCheckInDate() { return checkInDate; }
-    public void setCheckInDate(LocalDate checkInDate) { this.checkInDate = checkInDate; }
-
-    public LocalDate getCheckOutDate() { return checkOutDate; }
-    public void setCheckOutDate(LocalDate checkOutDate) { this.checkOutDate = checkOutDate; }
 
     public Integer getAmountOfRoom() { return amountOfRoom; }
     public void setAmountOfRoom(Integer amountOfRoom) { this.amountOfRoom = amountOfRoom; }

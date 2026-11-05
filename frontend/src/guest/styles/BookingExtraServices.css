@@ -1,0 +1,93 @@
+.service-cancel-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+}
+
+.service-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.service-field-group label {
+    display: block;
+    font-size: 11.5px;
+    color: #999999;
+    margin-bottom: 6px;
+}
+
+.service-input-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #111111;
+    border: 1px solid #262626;
+    border-radius: 8px;
+    padding: 11px 14px;
+}
+
+.service-input-box input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 13px;
+    outline: none;
+    appearance: none;
+}
+
+.service-input-box:focus-within {
+    border-color: #d4af37;
+}
+
+.service-input-box input[readonly] {
+    cursor: default;
+}
+
+/* Tên dịch vụ lấy từ popup nên không đổi viền như ô nhập được */
+.service-input-box:has(input[readonly]):focus-within {
+    border-color: #262626;
+}
+
+.booking-services-empty {
+    padding: 20px;
+    text-align: center;
+    font-size: 13px;
+    color: #888888;
+    background-color: #131313;
+    border: 1px solid #242424;
+    border-radius: 12px;
+}
+
+.service-cost-box {
+    grid-column: 1 / -1;
+    background-color: #181818;
+    border: 1px solid #262626;
+    border-radius: 8px;
+    padding: 11px 16px;
+}
+
+.service-cost-box strong {
+    font-size: 13.5px;
+}
+
+.service-cost-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.service-cost-detail {
+    font-size: 11.5px;
+    color: #888888;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .service-form-grid {
+        grid-template-columns: 1fr;
+    }
+}

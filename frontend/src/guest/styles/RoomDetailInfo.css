@@ -1,0 +1,196 @@
+.room-detail-info {
+    margin-bottom: 70px;
+}
+
+.room-header-center {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.room-main-title {
+    font-size: 40px;
+    margin-bottom: 10px;
+}
+
+.room-main-subtitle {
+    max-width: 580px;
+    margin: 0 auto 16px auto;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #a0a0a0;
+}
+
+.room-location-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #1f1f1f;
+    border: 1px solid #333333;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    color: #cccccc;
+}
+
+/* Ảnh chính */
+.room-hero-banner {
+    position: relative;
+    width: 100%;
+    height: 440px;
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 32px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.room-hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.room-code-badge {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    background-color: #d4af37;
+    color: #141414;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 6px;
+}
+
+.room-price-badge {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    background-color: rgba(20, 20, 20, 0.88);
+    border: 1px solid #3d3522;
+    backdrop-filter: blur(6px);
+    padding: 10px 18px;
+    border-radius: 10px;
+}
+
+.price-caption {
+    display: block;
+    font-size: 10px;
+    color: #a0a0a0;
+    margin-bottom: 2px;
+}
+
+.price-amount strong {
+    font-size: 22px;
+    color: #d4af37;
+    font-weight: 700;
+}
+
+.price-amount span {
+    font-size: 11px;
+    color: #cccccc;
+}
+
+/* Mô tả */
+.room-description-block {
+    margin-bottom: 28px;
+}
+
+.room-section-subtitle {
+    font-size: 24px;
+    margin-bottom: 14px;
+}
+
+.room-description-block p {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #b5b5b5;
+    margin-bottom: 12px;
+}
+
+/* Điểm nổi bật */
+.block-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 14px;
+}
+
+.room-highlights-block {
+    margin-bottom: 28px;
+}
+
+.highlights-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.highlight-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.highlight-icon {
+    font-size: 16px;
+    margin-top: 2px;
+}
+
+.highlight-text h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e5e5e5;
+    margin-bottom: 3px;
+}
+
+.highlight-text p {
+    font-size: 12px;
+    color: #8c8c8c;
+}
+
+/* Tiện nghi */
+.room-amenities-block {
+    margin-bottom: 36px;
+}
+
+.amenities-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.amenity-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #1c1c1c;
+    border: 1px solid #2e2e2e;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: #cccccc;
+}
+
+/* Nút CTA */
+.room-cta-group {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+}
+
+.btn-gold-action {
+    background-color: #d4af37;
+    color: #141414;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 32px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.btn-gold-action:hover {
+    background-color: #e5c349;
+    transform: translateY(-2px);
+}

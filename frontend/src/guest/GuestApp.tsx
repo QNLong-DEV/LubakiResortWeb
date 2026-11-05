@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import Navbar from './components/Navbar';
 import './guest.css';
 
 type Room = {
@@ -38,22 +39,7 @@ export default function GuestApp() {
 
   return (
     <div className="guest-page">
-      <header className="guest-nav">
-        <div className="guest-brand">
-          <span className="logo-circle">L</span>
-          <div>
-            <b>LUBAKI</b>
-            <small>RESORT & SPA</small>
-          </div>
-        </div>
-        <nav className="guest-menu">
-          <a href="#rooms" className="active">Phòng & Biệt thự</a>
-          <a href="#services">Dịch vụ & Tiện ích</a>
-          <a href="#offers">Ưu đãi</a>
-          <a href="#contact">Liên hệ</a>
-        </nav>
-        <button className="book-btn">Đặt phòng ngay</button>
-      </header>
+      <Navbar />
 
       <main className="guest-container">
         <section className="hero">

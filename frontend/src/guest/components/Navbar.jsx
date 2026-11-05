@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import '../styles/LandingNavbar.css';
+import '../styles/Navbar.css';
 
 // Danh sách các mục trên Navbar và id tương ứng của từng section
 const navItems = [
@@ -11,7 +11,7 @@ const navItems = [
     { name: 'Area', id: 'area' },
 ];
 
-const LandingNavbar = () => {
+const Navbar = () => {
     const [isChoose, setIsChoose] = useState('Home');
 
     useEffect(() => {
@@ -43,7 +43,7 @@ const LandingNavbar = () => {
     }, []);
 
     return (
-        <header className="landing-navbar">
+        <header className="navbar">
             <div className="navbar-logo">LUBAKI RESORT</div>
             <nav className="navbar-links">
                 {navItems.map((item) => (
@@ -62,4 +62,4 @@ const LandingNavbar = () => {
     );
 };
 
-export default LandingNavbar;
+export default Navbar;

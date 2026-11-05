@@ -130,10 +130,6 @@ CREATE TABLE IF NOT EXISTS `ChatMessages` (
 
 CREATE TABLE IF NOT EXISTS `Bookings` (
         bookingID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        checkInTime TIME NULL,
-        checkOutTime TIME NULL,
-        checkInDate DATE NOT NULL,
-        checkOutDate DATE NOT NULL,
         amountOfRoom INT NOT NULL,
         amountOfPeople INT NOT NULL,
         discountAmount DECIMAL(12,2) NOT NULL DEFAULT 0,
@@ -148,7 +144,6 @@ CREATE TABLE IF NOT EXISTS `Bookings` (
         voucherID INT NULL,
         CONSTRAINT FK_Bookings_Accounts FOREIGN KEY (accountID) REFERENCES Accounts(accountID),
         CONSTRAINT FK_Bookings_Vouchers FOREIGN KEY (voucherID) REFERENCES Vouchers(voucherID),
-        CONSTRAINT CK_Bookings_dates CHECK (checkOutDate > checkInDate),
         CONSTRAINT CK_Bookings_counts CHECK (amountOfRoom > 0 AND amountOfPeople > 0),
         CONSTRAINT CK_Bookings_amounts CHECK (discountAmount >= 0 AND totalOfBooking >= 0)
     );
@@ -158,12 +153,18 @@ CREATE TABLE IF NOT EXISTS `BookingDetails` (
         detailID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
         pricePerNight DECIMAL(12,2) NOT NULL,
         numberOfNight INT NOT NULL,
+        checkInTime TIME NULL,
+        checkOutTime TIME NULL,
+        checkInDate DATE NOT NULL,
+        checkOutDate DATE NOT NULL,
         roomID INT NOT NULL,
         bookingID INT NOT NULL,
+        INDEX IX_BookingDetails_room_dates (roomID, checkInDate, checkOutDate),
         CONSTRAINT FK_BookingDetails_Rooms FOREIGN KEY (roomID) REFERENCES Rooms(roomID),
         CONSTRAINT FK_BookingDetails_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID),
         CONSTRAINT CK_BookingDetails_price CHECK (pricePerNight >= 0),
-        CONSTRAINT CK_BookingDetails_nights CHECK (numberOfNight > 0)
+        CONSTRAINT CK_BookingDetails_nights CHECK (numberOfNight > 0),
+        CONSTRAINT CK_BookingDetails_dates CHECK (checkOutDate > checkInDate)
     );
 
 

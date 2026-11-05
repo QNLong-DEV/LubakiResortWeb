@@ -111,23 +111,23 @@ INSERT INTO Accounts
         ('Tôi cần tư vấn đặt phòng gia đình.', 0, '2026-10-22T11:00:00', 3, 3);
 
     INSERT INTO Bookings
-        (bookingID, checkInTime, checkOutTime, checkInDate, checkOutDate, amountOfRoom, amountOfPeople,
+        (bookingID, amountOfRoom, amountOfPeople,
          discountAmount, totalOfBooking, isModified, status, nameOfCustomer, phoneOfCustomer, emailOfCustomer,
          createdAt, accountID, voucherID)
     VALUES
-        (1, '14:00', '12:00', '2026-11-01', '2026-11-04', 1, 2, 240000, 2160000, 0, 'CONFIRMED', 'Nguyễn Văn An', '0900000001', 'customer01@example.com', '2026-10-20T10:00:00', 1, 1),
-        (2, '14:00', '12:00', '2026-11-10', '2026-11-12', 1, 2, 0, 3600000, 0, 'PENDING', 'Trần Thị Bình', '0900000002', 'customer02@example.com', '2026-10-21T10:00:00', 2, NULL),
-        (3, '14:00', '12:00', '2026-12-01', '2026-12-05', 1, 4, 300000, 9700000, 0, 'CONFIRMED', 'Lê Quốc Cường', '0900000003', 'customer03@example.com', '2026-10-22T10:00:00', 3, 4),
-        (4, '14:00', '12:00', '2026-08-01', '2026-08-03', 1, 2, 0, 3200000, 0, 'CANCELLED', 'Nguyễn Văn An', '0900000001', 'customer01@example.com', '2026-07-20T10:00:00', 1, NULL),
-        (5, '14:00', '12:00', '2026-09-01', '2026-09-02', 1, 2, 0, 1800000, 0, 'CHECKED_OUT', 'Trần Thị Bình', '0900000002', 'customer02@example.com', '2026-08-20T10:00:00', 2, NULL);
+        (1, 1, 2, 326000, 3168720, 0, 'CONFIRMED', 'Nguyễn Văn An', '0900000001', 'customer01@example.com', '2026-10-20T10:00:00', 1, 1),
+        (2, 1, 2, 0, 3888000, 0, 'PENDING', 'Trần Thị Bình', '0900000002', 'customer02@example.com', '2026-10-21T10:00:00', 2, NULL),
+        (3, 1, 4, 300000, 11221200, 0, 'CONFIRMED', 'Lê Quốc Cường', '0900000003', 'customer03@example.com', '2026-10-22T10:00:00', 3, 4),
+        (4, 1, 2, 0, 1728000, 0, 'CANCELLED', 'Nguyễn Văn An', '0900000001', 'customer01@example.com', '2026-07-20T10:00:00', 1, NULL),
+        (5, 1, 2, 0, 3672000, 0, 'CHECKED_OUT', 'Trần Thị Bình', '0900000002', 'customer02@example.com', '2026-08-20T10:00:00', 2, NULL);
 
-    INSERT INTO BookingDetails (detailID, pricePerNight, numberOfNight, roomID, bookingID)
+    INSERT INTO BookingDetails (detailID, pricePerNight, numberOfNight, checkInTime, checkOutTime, checkInDate, checkOutDate, roomID, bookingID)
     VALUES
-        (1, 800000, 3, 1, 1),
-        (2, 1800000, 2, 5, 2),
-        (3, 2500000, 4, 9, 3),
-        (4, 3200000, 1, 7, 5),
-        (5, 800000, 1, 2, 4);
+        (1, 800000, 3, '14:00', '12:00', '2026-11-01', '2026-11-04', 1, 1),
+        (2, 1800000, 2, '14:00', '12:00', '2026-11-10', '2026-11-12', 5, 2),
+        (3, 2500000, 4, '14:00', '12:00', '2026-12-01', '2026-12-05', 9, 3),
+        (4, 3200000, 1, '14:00', '12:00', '2026-09-01', '2026-09-02', 7, 5),
+        (5, 800000, 2, '14:00', '12:00', '2026-08-01', '2026-08-03', 2, 4);
 
     INSERT INTO Reviews (rating, comment, createAt, accountID, bookingDetailID)
     VALUES
@@ -144,10 +144,10 @@ INSERT INTO Accounts
 
     INSERT INTO Invoices (invoiceType, taxPercent, amount, paymentMethod, note, status, createAt, bookingID)
     VALUES
-        ('BOOKING', 10, 2160000, 'MOCK_CARD', 'Hóa đơn đặt phòng mẫu', 'PAID', '2026-10-20T10:30:00', 1),
-        ('BOOKING', 10, 3600000, 'BANK_TRANSFER', 'Đang chờ thanh toán', 'PENDING', '2026-10-21T10:30:00', 2),
-        ('BOOKING', 10, 9700000, 'MOCK_MOMO', 'Hóa đơn booking gia đình', 'PAID', '2026-10-22T10:30:00', 3),
-        ('BOOKING', 10, 3200000, 'MOCK_CARD', 'Hóa đơn đã thanh toán', 'PAID', '2026-08-20T10:30:00', 5);
+        ('BOOKING', 8, 3168720, 'MOCK_CARD', 'Hóa đơn đặt phòng mẫu', 'PAID', '2026-10-20T10:30:00', 1),
+        ('BOOKING', 8, 3888000, 'BANK_TRANSFER', 'Đang chờ thanh toán', 'PENDING', '2026-10-21T10:30:00', 2),
+        ('BOOKING', 8, 11221200, 'MOCK_MOMO', 'Hóa đơn booking gia đình', 'PAID', '2026-10-22T10:30:00', 3),
+        ('BOOKING', 8, 3672000, 'MOCK_CARD', 'Hóa đơn đã thanh toán', 'PAID', '2026-08-20T10:30:00', 5);
 
     INSERT INTO ExtraFees (feeID, amountOfFee, note, typeOfFeeID, bookingID)
     VALUES

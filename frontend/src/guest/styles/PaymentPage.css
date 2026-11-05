@@ -1,0 +1,68 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+.payment-page {
+    background-color: #111111;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 90px;
+}
+
+.payment-main-container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 116px 24px 0 24px;
+}
+
+.payment-page-header {
+    margin-bottom: 26px;
+}
+
+.payment-kicker {
+    display: inline-block;
+    color: #d4af37;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+
+.payment-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 40px;
+    font-weight: 500;
+    color: #f5f5f5;
+    margin-bottom: 6px;
+}
+
+.payment-subtitle {
+    font-size: 13px;
+    color: #8c8c8c;
+}
+
+.payment-card {
+    background-color: #161616;
+    border: 1px solid #262626;
+    border-radius: 14px;
+    padding: 22px 24px;
+}
+
+.payment-bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 960px) {
+    .payment-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,17 @@
+.profile-header {
+    margin-bottom: 36px;
+    padding-left: 16px;
+}
+
+.profile-greeting {
+    color: #ccb04c;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.profile-date {
+    color: #cccccc;
+    font-size: 14px;
+    font-weight: 300;
+}

@@ -1,0 +1,390 @@
+.picker-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-color: rgba(0, 0, 0, 0.72);
+}
+
+.picker-box {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 720px;
+    max-height: min(640px, 100%);
+    background-color: #181818;
+    border: 1px solid #2e2e2e;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* Đầu popup */
+.picker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 18px 22px 14px;
+}
+
+.picker-title {
+    margin-bottom: 2px;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 24px;
+    font-weight: 600;
+    color: #d4af37;
+}
+
+.picker-sub {
+    font-size: 12px;
+    color: #999999;
+}
+
+.picker-close {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    background-color: #141414;
+    border: 1px solid #2e2e2e;
+    border-radius: 50%;
+    color: #cccccc;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.picker-close:hover {
+    border-color: #d4af37;
+    color: #d4af37;
+}
+
+/* Tìm kiếm & lọc loại phòng */
+.picker-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 22px 14px;
+    border-bottom: 1px solid #262626;
+}
+
+.picker-search {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    background-color: #121212;
+    border: 1px solid #2e2e2e;
+    border-radius: 6px;
+    transition: border-color 0.2s;
+}
+
+.picker-search:focus-within {
+    border-color: #d4af37;
+}
+
+.picker-search svg {
+    flex-shrink: 0;
+}
+
+.picker-search input {
+    width: 100%;
+    padding: 9px 0;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 12px;
+    outline: none;
+}
+
+.picker-types {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+.picker-type {
+    padding: 7px 11px;
+    background-color: #141414;
+    border: 1px solid #2e2e2e;
+    border-radius: 4px;
+    color: #aaaaaa;
+    font-size: 11px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.picker-type:hover {
+    border-color: #d4af37;
+}
+
+.picker-type.active {
+    background-color: #d4af37;
+    border-color: #d4af37;
+    color: #141414;
+    font-weight: 600;
+}
+
+/* Danh sách phòng */
+.picker-list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 22px;
+    overflow-y: auto;
+}
+
+.picker-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+    padding: 10px;
+    background-color: #1c1c1c;
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+    transition: border-color 0.2s;
+}
+
+.picker-item.selected {
+    border-color: #d4af37;
+    background-color: rgba(212, 175, 55, 0.06);
+}
+
+.picker-item.unavailable .picker-thumb,
+.picker-item.unavailable .picker-info {
+    opacity: 0.5;
+}
+
+.picker-thumb {
+    position: relative;
+    flex-shrink: 0;
+    width: 104px;
+    height: 76px;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.picker-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.picker-thumb span {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    padding: 2px 6px;
+    background-color: rgba(20, 20, 20, 0.85);
+    border-radius: 3px;
+    color: #ffffff;
+    font-size: 9.5px;
+    font-weight: 600;
+}
+
+/* Dùng thay ảnh cho các mục không có ảnh, như dịch vụ */
+.picker-icon {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    background-color: rgba(212, 175, 55, 0.08);
+    border: 1px solid #3d3522;
+    border-radius: 8px;
+}
+
+.picker-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.picker-category {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 9.5px;
+    letter-spacing: 0.8px;
+    color: #999999;
+}
+
+.picker-info h3 {
+    margin-bottom: 3px;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #ffffff;
+}
+
+.picker-info p {
+    font-size: 11px;
+    color: #aaaaaa;
+}
+
+.picker-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+.picker-price {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.picker-price strong {
+    font-size: 14px;
+    color: #d4af37;
+}
+
+.picker-price span {
+    font-size: 10.5px;
+    color: #888888;
+}
+
+.picker-btn {
+    min-width: 88px;
+    padding: 7px 12px;
+    background-color: #333333;
+    border: 1px solid #333333;
+    border-radius: 6px;
+    color: #888888;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: not-allowed;
+}
+
+.picker-btn.selectable {
+    background-color: transparent;
+    border-color: #6b5a27;
+    color: #d4af37;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.picker-btn.selectable:hover {
+    background-color: rgba(212, 175, 55, 0.1);
+    border-color: #d4af37;
+}
+
+.picker-btn.selected {
+    background-color: #d4af37;
+    border-color: #d4af37;
+    color: #141414;
+    cursor: pointer;
+}
+
+.picker-empty {
+    padding: 36px 12px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #888888;
+}
+
+/* Chân popup */
+.picker-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 22px;
+    background-color: #141414;
+    border-top: 1px solid #262626;
+}
+
+.picker-count {
+    font-size: 12.5px;
+    color: #cccccc;
+}
+
+.picker-count strong {
+    color: #d4af37;
+}
+
+.picker-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.picker-cancel,
+.picker-confirm {
+    padding: 9px 16px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.picker-cancel {
+    background-color: transparent;
+    border: 1px solid #2e2e2e;
+    color: #cccccc;
+}
+
+.picker-cancel:hover {
+    border-color: #555555;
+}
+
+.picker-confirm {
+    background-color: #d4af37;
+    border: 1px solid #d4af37;
+    color: #141414;
+    transition: background-color 0.2s;
+}
+
+.picker-confirm:hover:not(:disabled) {
+    background-color: #e5c349;
+}
+
+.picker-confirm:disabled {
+    background-color: #333333;
+    border-color: #333333;
+    color: #777777;
+    cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+    .picker-backdrop {
+        padding: 10px;
+    }
+
+    .picker-tools {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .picker-types {
+        overflow-x: auto;
+    }
+
+    .picker-item {
+        flex-wrap: wrap;
+    }
+
+    .picker-info {
+        flex-basis: calc(100% - 118px);
+    }
+
+    .picker-side {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+    }
+}
