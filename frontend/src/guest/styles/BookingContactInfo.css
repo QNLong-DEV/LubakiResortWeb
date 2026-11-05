@@ -1,0 +1,86 @@
+.booking-card {
+    background-color: #161616;
+    border: 1px solid #262626;
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+}
+
+.booking-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 18px;
+}
+
+.booking-card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 4px;
+}
+
+.booking-card-sub {
+    font-size: 11.5px;
+    color: #888888;
+}
+
+.recipient-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #141414;
+    border: 1px solid #2e2e2e;
+    border-radius: 20px;
+    padding: 7px 14px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #e0e0e0;
+}
+
+.contact-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.contact-field-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.contact-field-group label {
+    display: block;
+    font-size: 11.5px;
+    color: #999999;
+    margin-bottom: 6px;
+}
+
+.contact-input-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #111111;
+    border: 1px solid #262626;
+    border-radius: 8px;
+    padding: 11px 14px;
+    transition: border-color 0.2s;
+}
+
+.contact-input-box:focus-within {
+    border-color: #d4af37;
+}
+
+.contact-input-box input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 13px;
+    outline: none;
+}
+
+@media (max-width: 768px) {
+    .contact-form-grid {
+        grid-template-columns: 1fr;
+    }
+}

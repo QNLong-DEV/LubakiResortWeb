@@ -1,0 +1,407 @@
+.reviews-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.reviews-title {
+    font-size: 32px;
+    margin-bottom: 6px;
+}
+
+.reviews-subtitle {
+    max-width: 540px;
+    margin: 0 auto;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #999999;
+}
+
+/* Khung tổng quan */
+.review-summary-card {
+    background-color: #1c1c1c;
+    border: 1px solid #2b2b2b;
+    border-radius: 10px;
+    padding: 22px 24px;
+    margin-bottom: 16px;
+}
+
+.summary-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 14px;
+}
+
+.summary-filter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.summary-subtext {
+    font-size: 12px;
+    color: #e0e0e0;
+}
+
+.star-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.star-pill {
+    background-color: #141414;
+    color: #e0e0e0;
+    border: 1px solid #2e2e2e;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.star-pill:hover {
+    border-color: #d4af37;
+}
+
+.star-pill.active {
+    background-color: #d4af37;
+    color: #141414;
+    border-color: #d4af37;
+    font-weight: 600;
+}
+
+.summary-stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.summary-stat-box {
+    background-color: #141414;
+    border: 1px solid #262626;
+    border-radius: 8px;
+    padding: 12px 14px;
+}
+
+.stat-score {
+    font-size: 18px;
+    font-weight: 700;
+    color: #d4af37;
+    margin-bottom: 4px;
+}
+
+.stat-count-label {
+    display: block;
+    font-size: 11px;
+    color: #888888;
+    margin-bottom: 4px;
+}
+
+.stat-count-value {
+    font-size: 16px;
+    font-weight: 700;
+    color: #d4af37;
+}
+
+/* Ngôi sao */
+.review-stars {
+    display: inline-flex;
+    gap: 5px;
+    color: #d4af37;
+}
+
+/* Danh sách bình luận */
+.reviews-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 36px;
+}
+
+.review-item-card {
+    background-color: #1c1c1c;
+    border: 1px solid #2b2b2b;
+    border-radius: 10px;
+    padding: 20px 24px;
+}
+
+.review-item-stars {
+    margin-bottom: 10px;
+}
+
+.review-item-comment {
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #b5b5b5;
+    margin-bottom: 14px;
+}
+
+.reviews-empty {
+    padding: 28px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #888888;
+    background-color: #1c1c1c;
+    border: 1px solid #2b2b2b;
+    border-radius: 10px;
+}
+
+.review-author-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.author-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #d4af37;
+    color: #141414;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.author-meta h4 {
+    font-size: 12px;
+    color: #ffffff;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.author-meta span {
+    display: block;
+    font-size: 10.5px;
+    color: #8c8c8c;
+}
+
+/* Form viết đánh giá */
+.write-review-heading {
+    font-size: 26px;
+    margin-bottom: 4px;
+}
+
+.write-review-sub {
+    font-size: 12px;
+    color: #999999;
+    margin-bottom: 18px;
+}
+
+.write-review-card {
+    background-color: #1c1c1c;
+    border: 1px solid #2b2b2b;
+    border-radius: 10px;
+    padding: 22px 24px;
+}
+
+.rating-select-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.rating-select-row h4 {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 2px;
+}
+
+.rating-select-row span {
+    font-size: 10.5px;
+    color: #8c8c8c;
+}
+
+.interactive-stars {
+    display: flex;
+    gap: 4px;
+}
+
+.star-btn {
+    display: inline-flex;
+    background: none;
+    border: none;
+    padding: 2px;
+    color: #d4af37;
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+
+.star-btn:hover {
+    transform: scale(1.15);
+}
+
+.review-form-group {
+    margin-bottom: 18px;
+}
+
+.review-form-group label,
+.stay-verify-heading label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.review-form-group label {
+    margin-bottom: 8px;
+}
+
+.review-form-group textarea {
+    display: block;
+    width: 100%;
+    background-color: #121212;
+    border: 1px solid #2e2e2e;
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+}
+
+.review-form-group textarea:focus,
+.stay-verify-input:focus-within {
+    border-color: #d4af37;
+}
+
+.review-field-error {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #ef7d7d;
+}
+
+/* Xác thực lưu trú */
+.stay-verify-block {
+    margin-bottom: 18px;
+}
+
+.stay-verify-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.stay-verify-heading svg {
+    flex-shrink: 0;
+}
+
+.stay-verify-helper {
+    margin-top: 2px;
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: #8c8c8c;
+}
+
+.stay-verify-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.stay-verify-input {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #121212;
+    border: 1px solid #2e2e2e;
+    border-radius: 8px;
+    padding: 0 14px;
+    transition: border-color 0.2s;
+}
+
+.stay-verify-input input {
+    width: 100%;
+    padding: 10px 0;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 12px;
+    outline: none;
+}
+
+.btn-verify-stay {
+    background-color: #d4af37;
+    color: #141414;
+    border: none;
+    border-radius: 6px;
+    padding: 0 18px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-verify-stay:hover {
+    background-color: #e5c349;
+}
+
+.stay-verify-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #cccccc;
+}
+
+.stay-verify-status svg {
+    flex-shrink: 0;
+}
+
+.stay-verify-status.verified {
+    color: #6fcf97;
+}
+
+.stay-verify-status.error {
+    color: #ef7d7d;
+}
+
+.review-submit-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.submit-note {
+    font-size: 11px;
+    color: #8c8c8c;
+}
+
+.submit-note.success {
+    color: #6fcf97;
+}
+
+.btn-submit-review {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    background-color: #d4af37;
+    color: #141414;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 22px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-submit-review:hover {
+    background-color: #e5c349;
+}

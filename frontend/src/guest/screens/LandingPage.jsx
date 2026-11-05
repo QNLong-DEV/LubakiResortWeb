@@ -1,5 +1,5 @@
 import React from 'react';
-import LandingNavbar from '../components/LandingNavbar';
+import Navbar from '../components/Navbar';
 import LandingHero from '../components/LandingHero';
 import LandingIntro from '../components/LandingIntro';
 import LandingRooms from '../components/LandingRooms';
@@ -12,7 +12,7 @@ import '../styles/LandingPage.css';
 const LandingPage = () => {
     return (
         <div className="landing-page">
-            <LandingNavbar />
+            <Navbar />
             <LandingHero />
             <LandingIntro />
             <LandingRooms />

@@ -1,0 +1,246 @@
+.profile-form-card {
+    background-color: #1a1a1a;
+    border-radius: 16px;
+    padding: 48px 110px 64px 110px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Khu vực Avatar */
+.profile-avatar-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 36px;
+}
+
+.profile-avatar-circle {
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    background-color: #cfb043;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.profile-avatar-svg {
+    width: 100%;
+    height: 100%;
+}
+
+.profile-avatar-edit {
+    background: none;
+    border: none;
+    color: #c4b68c;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.profile-avatar-edit:hover {
+    color: #fde68a;
+}
+
+/* Lưới biểu mẫu 2 cột */
+.profile-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 120px;
+}
+
+.profile-form-col {
+    display: flex;
+    flex-direction: column;
+}
+
+.profile-input-group {
+    margin-bottom: 22px;
+}
+
+.profile-input-group label,
+.profile-dob-item label {
+    display: block;
+    font-size: 13px;
+    color: #e0e0e0;
+    margin-bottom: 8px;
+}
+
+.profile-input-group input,
+.profile-select-wrapper select {
+    width: 100%;
+    background-color: #191919;
+    border: 1px solid #9c8a54;
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: #ffffff;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.profile-input-group input:focus,
+.profile-select-wrapper select:focus {
+    border-color: #e6c86e;
+    box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.15);
+}
+
+/* Ô Mật khẩu */
+.profile-pwd-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.profile-pwd-wrapper input {
+    padding-right: 42px;
+}
+
+.profile-pwd-toggle {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Custom Select Dropdown */
+.profile-select-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.profile-select-wrapper select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    padding-right: 34px;
+    cursor: pointer;
+}
+
+.select-arrow {
+    position: absolute;
+    right: 12px;
+    color: #e0e0e0;
+    font-size: 16px;
+    pointer-events: none;
+    line-height: 1;
+}
+
+/* Hàng Ngày - Tháng - Năm sinh */
+.profile-dob-row {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 28px;
+}
+
+.profile-dob-item {
+    width: 72px;
+}
+
+.profile-dob-item.dob-year {
+    width: 96px;
+}
+
+/* Khung reCAPTCHA */
+.profile-recaptcha-box {
+    background-color: #ffffff;
+    color: #222222;
+    width: 240px;
+    height: 58px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    margin-left: 24px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.recaptcha-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.recaptcha-left input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+.recaptcha-left label {
+    font-size: 12px;
+    font-weight: 500;
+    color: #222222;
+    cursor: pointer;
+}
+
+.recaptcha-right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+}
+
+.recaptcha-right img {
+    width: 22px;
+    height: 22px;
+}
+
+.recaptcha-right span {
+    font-size: 8px;
+    color: #555555;
+    margin-top: 2px;
+}
+
+.recaptcha-right small {
+    font-size: 6px;
+    color: #777777;
+}
+
+/* Nút Cập Nhật Thông Tin */
+.profile-submit-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.profile-submit-btn {
+    background-color: #ccb043;
+    color: #1a1a1a;
+    border: none;
+    border-radius: 8px;
+    padding: 13px 34px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.profile-submit-btn:hover {
+    background-color: #e0c453;
+    transform: translateY(-2px);
+}
+
+/* Responsive trên thiết bị nhỏ */
+@media (max-width: 992px) {
+    .profile-form-card {
+        padding: 40px 32px;
+    }
+
+    .profile-form-grid {
+        grid-template-columns: 1fr;
+        row-gap: 24px;
+    }
+
+    .profile-recaptcha-box {
+        margin-left: 0;
+    }
+}

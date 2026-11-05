@@ -1,0 +1,26 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+.room-detail-page {
+    background-color: #141414;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+}
+
+.room-detail-container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 130px 24px 80px 24px;
+}
+
+.serif-heading {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    color: #d4af37;
+    font-weight: 600;
+}

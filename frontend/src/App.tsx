@@ -3,7 +3,15 @@ import ManagerApp from './manager/ManagerApp';
 import GuestApp from './guest/GuestApp';
 import LoginPage from './guest/screens/LoginPage';
 import SignupPage from './guest/screens/SignupPage';
-import LandingPage from './guest/screens/LandingPage'
+import LandingPage from './guest/screens/LandingPage';
+import RoomListPage from './guest/screens/RoomListPage';
+import ProfilePage from './guest/screens/ProfilePage';
+import RoomDetailPage from './guest/screens/RoomDetailPage';
+import BookingPage from './guest/screens/BookingPage';
+import PaymentPage from './guest/screens/PaymentPage';
+import BookingHistoryPage from './guest/screens/BookingHistoryPage';
+import BookingCartPage from './guest/screens/BookingCartPage';
+import BookingDetailPage from './guest/screens/BookingDetailPage';
 function ViewSwitcher() {
   const location = useLocation();
   const isManager = location.pathname.startsWith('/manager') || location.pathname === '/';
@@ -72,6 +80,14 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/home" element={<LandingPage />} />
+        <Route path="/rooms" element={<RoomListPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/roomdetail" element={<RoomDetailPage />} />
+        <Route path="/bookingform" element={<BookingPage />} />
+        <Route path="/payment" element={<PaymentPage />} />
+        <Route path="/bookinghistory" element={<BookingHistoryPage />} />
+        <Route path="/bookingcart" element={<BookingCartPage />} />
+        <Route path="/bookingdetail" element={<BookingDetailPage />} />
         <Route path="/" element={<Navigate to="/manager" replace />} />
         <Route path="*" element={<Navigate to="/manager" replace />} />
       </Routes>
