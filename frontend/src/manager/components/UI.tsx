@@ -5,15 +5,19 @@ export function Button({
   children, 
   tone = 'primary', 
   onClick, 
-  icon 
+  icon,
+  disabled,
+  type = 'button'
 }: { 
   children: React.ReactNode; 
   tone?: 'primary' | 'secondary' | 'danger' | 'ghost'; 
   onClick?: () => void; 
   icon?: string;
+  disabled?: boolean;
+  type?: 'button' | 'submit' | 'reset';
 }) {
   return (
-    <button className={`btn ${tone}`} onClick={onClick}>
+    <button className={`btn ${tone}`} onClick={onClick} disabled={disabled} type={type}>
       {icon && <Icon name={icon} size={16}/>} {children}
     </button>
   );
@@ -48,16 +52,49 @@ export function Select({ children }: { children: React.ReactNode }) {
   return <select>{children}</select>;
 }
 
-export function Pagination() {
+export function Pagination({
+  current = 1,
+  total = 0,
+  pageSize = 5,
+  onChange
+}: {
+  current?: number;
+  total?: number;
+  pageSize?: number;
+  onChange?: (page: number) => void;
+}) {
+  const totalPages = Math.ceil(total / pageSize) || 1;
+  const start = total === 0 ? 0 : (current - 1) * pageSize + 1;
+  const end = Math.min(current * pageSize, total);
+
   return (
     <div className="pagination">
-      <span>Hiển thị 1–5 trong 48 mục</span>
+      <span>Hiển thị {start}–{end} trong {total} mục</span>
       <div>
-        <button>‹</button>
-        <button className="on">1</button>
-        <button>2</button>
-        <button>3</button>
-        <button>›</button>
+        <button 
+          type="button"
+          onClick={() => onChange?.(Math.max(1, current - 1))}
+          disabled={current <= 1}
+        >
+          ‹
+        </button>
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+          <button
+            key={p}
+            type="button"
+            className={current === p ? 'on' : ''}
+            onClick={() => onChange?.(p)}
+          >
+            {p}
+          </button>
+        ))}
+        <button 
+          type="button"
+          onClick={() => onChange?.(Math.min(totalPages, current + 1))}
+          disabled={current >= totalPages}
+        >
+          ›
+        </button>
       </div>
     </div>
   );

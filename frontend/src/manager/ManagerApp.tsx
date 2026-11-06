@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import './manager.css';
-import { Page, Reservation } from './types';
+import { Page, Reservation, BookingDTO } from './types';
 import { Icon } from './components/Icon';
 import { ReservationDrawer } from './components/ReservationDrawer';
 import { FormModal } from './components/FormModal';
@@ -31,7 +31,7 @@ const navItems: { label: Page; icon: string }[] = [
 export default function ManagerApp() {
   const [page, setPage] = useState<Page>('Tổng quan');
   const [collapsed, setCollapsed] = useState(false);
-  const [drawer, setDrawer] = useState<Reservation | null>(null);
+  const [drawer, setDrawer] = useState<Reservation | BookingDTO | any>(null);
   const [form, setForm] = useState<string>('');
   const [toast, setToast] = useState<string>('');
 

@@ -1,5 +1,6 @@
 package com.lubaki.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
@@ -37,11 +38,13 @@ public class Room {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "floorID", nullable = false, foreignKey = @ForeignKey(name = "FK_Rooms_Floors"))
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    @JsonIgnore
     private Floor floor;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "roomTypeID", nullable = false, foreignKey = @ForeignKey(name = "FK_Rooms_RoomTypes"))
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    @JsonIgnore
     private RoomType roomType;
 
     public Room() {}
@@ -64,11 +67,18 @@ public class Room {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
+    @JsonIgnore
     public Floor getFloor() { return floor; }
     public void setFloor(Floor floor) { this.floor = floor; }
 
+    @JsonIgnore
     public RoomType getRoomType() { return roomType; }
     public void setRoomType(RoomType roomType) { this.roomType = roomType; }
+
+    @JsonProperty("roomTypeName")
+    public String getRoomTypeName() {
+        return roomType != null ? roomType.getTypeName() : null;
+    }
 
     @JsonProperty("floorId")
     public Integer getFloorId() {

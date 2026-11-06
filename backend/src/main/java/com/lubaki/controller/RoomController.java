@@ -1,9 +1,9 @@
 package com.lubaki.controller;
 
-import com.lubaki.entity.Room;
 import com.lubaki.service.RoomService;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/rooms")
@@ -17,7 +17,7 @@ public class RoomController {
     }
 
     @GetMapping
-    public List<Room> getAllRooms() {
-        return roomService.getAllRooms();
+    public List<Map<String, Object>> getAllRooms() {
+        return roomService.getAllRoomsNative();
     }
 }

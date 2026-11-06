@@ -22,3 +22,63 @@ export interface Reservation {
   tone: 'pending' | 'paid' | 'checkedin' | 'gray' | 'danger' | string;
   new?: boolean;
 }
+
+export interface BookingDTO {
+  bookingID: number;
+  checkInTime?: string;
+  checkOutTime?: string;
+  checkInDate?: string;
+  checkOutDate?: string;
+  amountOfRoom: number;
+  amountOfPeople: number;
+  discountAmount: number;
+  totalOfBooking: number;
+  isModified: boolean;
+  status: string;
+  nameOfCustomer: string;
+  phoneOfCustomer: string;
+  emailOfCustomer: string;
+  createdAt: string;
+  accountID?: number;
+  voucherID?: number;
+  roomNumber?: string;
+  roomTypeName?: string;
+}
+
+export interface ExtraFeeItem {
+  id: number;
+  amount: number;
+  note?: string;
+  typeName: string;
+}
+
+export interface BookingDetailDTO {
+  bookingID: number;
+  bookingStatus: string;
+  paymentStatus: string;
+
+  // Khách hàng
+  customerName: string;
+  customerID?: number;
+  customerEmail?: string;
+  customerPhone?: string;
+
+  // Lưu trú
+  roomNumber: string;
+  roomTypeName?: string;
+  roomImageUrl?: string;
+  numberOfNight: number;
+  checkInDate: string;
+  checkOutDate: string;
+  pricePerNight: number;
+
+  // Tiền tệ
+  roomTotalAmount: number;
+  serviceTotalAmount: number;
+  extraFeeTotalAmount: number;
+  discountAmount: number;
+  totalOfBooking: number;
+
+  // Thời gian
+  createdAt: string;
+}
