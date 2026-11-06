@@ -153,3 +153,19 @@ export interface ChatMessageDTO {
   senderName: string;
   senderRole: 'CUSTOMER' | 'MANAGER' | 'STAFF' | string;
 }
+
+export interface CustomerDTO {
+  accountID: number;
+  userName: string;
+  firstName?: string;
+  lastName?: string;
+  customerName: string;
+  phone?: string;
+  email?: string;
+  dateBorn?: string;
+  gender?: string;
+  status: 'ACTIVE' | 'LOCKED' | string;
+  createdAt: string;
+  totalBookings?: number;
+  totalSpent?: number;
+}

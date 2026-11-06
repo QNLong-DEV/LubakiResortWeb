@@ -47,6 +47,37 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
         """, nativeQuery = true)
     List<BookingDTO> getAll();
 
+    @Query(value = """
+        SELECT 
+            b.bookingID AS bookingID,
+            b.checkInTime AS checkInTime,
+            b.checkOutTime AS checkOutTime,
+            COALESCE(NULLIF(bd.checkInDate, '0000-00-00'), b.checkInDate) AS checkInDate,
+            COALESCE(NULLIF(bd.checkOutDate, '0000-00-00'), b.checkOutDate) AS checkOutDate,
+            b.amountOfRoom AS amountOfRoom,
+            b.amountOfPeople AS amountOfPeople,
+            b.discountAmount AS discountAmount,
+            b.totalOfBooking AS totalOfBooking,
+            b.isModified AS isModified,
+            b.status AS status,
+            b.nameOfCustomer AS nameOfCustomer,
+            b.phoneOfCustomer AS phoneOfCustomer,
+            b.emailOfCustomer AS emailOfCustomer,
+            b.createdAt AS createdAt,
+            b.accountID AS accountID,
+            b.voucherID AS voucherID,
+            r.roomNumber AS roomNumber,
+            rt.typeName AS roomTypeName
+        FROM Bookings b
+        LEFT JOIN BookingDetails bd ON bd.bookingID = b.bookingID
+        LEFT JOIN Rooms r ON bd.roomID = r.roomID
+        LEFT JOIN RoomTypes rt ON r.roomTypeID = rt.roomTypeID
+        WHERE b.accountID = :accountId
+        GROUP BY b.bookingID
+        ORDER BY b.bookingID DESC
+        """, nativeQuery = true)
+    List<BookingDTO> findBookingsByAccountId(@Param("accountId") Integer accountId);
+
     @Modifying
     @Transactional
     @Query(value = """
