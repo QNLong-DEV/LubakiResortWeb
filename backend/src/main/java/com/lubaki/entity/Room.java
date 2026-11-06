@@ -38,14 +38,16 @@ public class Room {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "floorID", nullable = false, foreignKey = @ForeignKey(name = "FK_Rooms_Floors"))
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
-    @JsonIgnore
     private Floor floor;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "roomTypeID", nullable = false, foreignKey = @ForeignKey(name = "FK_Rooms_RoomTypes"))
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
-    @JsonIgnore
     private RoomType roomType;
+
+    @Transient
+    @JsonProperty("imageUrl")
+    private String imageUrl;
 
     public Room() {}
 
@@ -85,8 +87,29 @@ public class Room {
         return floor != null ? floor.getId() : null;
     }
 
+    @JsonProperty("floorId")
+    public void setFloorId(Integer floorId) {
+        if (floorId != null) {
+            Floor f = new Floor();
+            f.setId(floorId);
+            this.floor = f;
+        }
+    }
+
     @JsonProperty("roomTypeId")
     public Integer getRoomTypeId() {
         return roomType != null ? roomType.getId() : null;
     }
+
+    @JsonProperty("roomTypeId")
+    public void setRoomTypeId(Integer roomTypeId) {
+        if (roomTypeId != null) {
+            RoomType rt = new RoomType();
+            rt.setId(roomTypeId);
+            this.roomType = rt;
+        }
+    }
+
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 }

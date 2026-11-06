@@ -11,7 +11,7 @@ export function Button({
 }: { 
   children: React.ReactNode; 
   tone?: 'primary' | 'secondary' | 'danger' | 'ghost'; 
-  onClick?: () => void; 
+  onClick?: (e?: React.MouseEvent) => void; 
   icon?: string;
   disabled?: boolean;
   type?: 'button' | 'submit' | 'reset';

@@ -82,3 +82,50 @@ export interface BookingDetailDTO {
   // Thời gian
   createdAt: string;
 }
+
+export interface RoomDTO {
+  roomID: number;
+  roomNumber: string;
+  roomName: string;
+  description?: string;
+  basePrice: number;
+  status: string;
+  roomTypeID: number;
+  roomTypeName: string;
+  maxCapacity: number;
+  floorID: number;
+  floorNumber: number;
+  zoneID: number;
+  zoneName: string;
+  imageUrl?: string;
+}
+
+export interface RoomDetailDTO {
+  roomID: number;
+  roomNumber: string;
+  roomName: string;
+  description?: string;
+  basePrice: number;
+  status: string;
+
+  // Loại phòng & Sức chứa
+  roomTypeID: number;
+  roomTypeName: string;
+  maxCapacity: number;
+  basePriceOfRoomType: number;
+
+  // Vị trí Tầng & Phân khu
+  floorID: number;
+  floorNumber: number;
+  zoneID: number;
+  zoneName: string;
+  zoneDescription?: string;
+
+  // Ảnh đại diện
+  imageUrl?: string;
+
+  // Thống kê khai thác
+  totalBookings: number;
+  currentBookingID?: number;
+  currentCustomerName?: string;
+}
