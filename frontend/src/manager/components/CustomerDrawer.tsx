@@ -13,22 +13,82 @@ export function CustomerDrawer({
   onStatusChange: () => void;
 }) {
   const [bookings, setBookings] = useState<BookingDTO[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loadingBookings, setLoadingBookings] = useState<boolean>(true);
+  const [isEditing, setIsEditing] = useState<boolean>(false);
+  const [saving, setSaving] = useState<boolean>(false);
 
-  // 1. Tải lịch sử các chuyến lưu trú của khách hàng này
+  // Dữ liệu form chỉnh sửa
+  const [form, setForm] = useState({
+    firstName: '',
+    lastName: '',
+    phone: '',
+    email: '',
+    gender: 'MALE',
+    dateBorn: '',
+    status: 'ACTIVE'
+  });
+
+  // Cập nhật giá trị trường trong form
+  const updateForm = (key: string, value: string) => {
+    setForm(prev => ({ ...prev, [key]: value }));
+  };
+
+  // Đồng bộ thông tin khi mở hoặc đổi khách hàng
   useEffect(() => {
+    setForm({
+      firstName: customer.firstName || '',
+      lastName: customer.lastName || '',
+      phone: customer.phone || '',
+      email: customer.email || '',
+      gender: customer.gender || 'MALE',
+      dateBorn: customer.dateBorn ? customer.dateBorn.split('T')[0] : '',
+      status: customer.status || 'ACTIVE'
+    });
+    setIsEditing(false);
+  }, [customer]);
+
+  // Tải lịch sử đặt phòng của khách hàng
+  useEffect(() => {
+    setLoadingBookings(true);
     axios.get(`http://localhost:8080/api/manager/customers/${customer.accountID}/bookings`)
       .then(res => setBookings(Array.isArray(res.data) ? res.data : []))
       .catch(console.error)
-      .finally(() => setLoading(false));
+      .finally(() => setLoadingBookings(false));
   }, [customer.accountID]);
 
-  // 2. Xử lý Khóa / Mở khóa tài khoản
+  // Lưu thông tin sau khi chỉnh sửa
+  const handleSave = () => {
+    if (!form.firstName.trim() || !form.lastName.trim()) {
+      alert('Vui lòng nhập đầy đủ Họ và Tên!');
+      return;
+    }
+    setSaving(true);
+    axios.put(`http://localhost:8080/api/manager/customers/${customer.accountID}`, {
+      ...form,
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim(),
+      dateBorn: form.dateBorn || null
+    })
+      .then(() => {
+        alert('Cập nhật thông tin khách hàng thành công!');
+        setIsEditing(false);
+        onStatusChange();
+      })
+      .catch(err => {
+        console.error('Lỗi cập nhật khách hàng:', err);
+        alert(err.response?.data?.message || 'Không thể lưu thay đổi!');
+      })
+      .finally(() => setSaving(false));
+  };
+
+  // Xử lý nút Khóa / Mở khóa nhanh
   const handleToggleLock = () => {
     const nextStatus = customer.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
-    const confirmMsg = nextStatus === 'LOCKED' 
-      ? `Bạn có chắc muốn tạm khóa tài khoản của khách "${customer.customerName}"?` 
-      : `Mở khóa tài khoản cho khách "${customer.customerName}"?`;
+    const confirmMsg = nextStatus === 'LOCKED'
+      ? `Bạn có chắc muốn tạm khóa tài khoản của "${customer.customerName}"?`
+      : `Mở khóa tài khoản cho "${customer.customerName}"?`;
 
     if (!window.confirm(confirmMsg)) return;
 
@@ -47,96 +107,179 @@ export function CustomerDrawer({
       <aside className="drawer">
         <header>
           <div>
-            <p>HỒ SƠ KHÁCH HÀNG #{customer.accountID}</p>
+            <p>{isEditing ? 'CHỈNH SỬA HỒ SƠ' : 'HỒ SƠ KHÁCH HÀNG'} #{customer.accountID}</p>
             <h2>{customer.customerName}</h2>
           </div>
           <button className="close" onClick={close}>×</button>
         </header>
 
         <div className="drawer-body">
-          {/* Thông tin cá nhân cơ bản */}
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 20 }}>
-            <span className="avatar" style={{ width: 52, height: 52, fontSize: 18 }}>{initials}</span>
-            <div>
-              <b style={{ fontSize: 16, display: 'block' }}>{customer.customerName}</b>
-              <small style={{ color: '#64748b' }}>@{customer.userName} · Thành viên</small>
-              <div style={{ marginTop: 4 }}>
-                <Badge tone={customer.status === 'ACTIVE' ? 'success' : 'danger'}>
-                  {customer.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm khóa'}
-                </Badge>
-              </div>
-            </div>
-          </div>
+          {isEditing ? (
+            /* --- FORM CHỈNH SỬA (dùng .form-grid có sẵn của hệ thống) --- */
+            <div className="form-grid" style={{ padding: 0 }}>
+              <label>
+                Họ và tên đệm *
+                <input
+                  value={form.lastName}
+                  onChange={e => updateForm('lastName', e.target.value)}
+                  placeholder="VD: Nguyễn Văn"
+                />
+              </label>
 
-          {/* Chi tiết liên hệ */}
-          <div className="info-grid">
-            <div>
-              <small>Số điện thoại</small>
-              <b>{customer.phone || 'Chưa cập nhật'}</b>
-            </div>
-            <div>
-              <small>Email</small>
-              <b>{customer.email || 'Chưa cập nhật'}</b>
-            </div>
-            <div>
-              <small>Giới tính</small>
-              <b>{customer.gender === 'MALE' ? 'Nam' : (customer.gender === 'FEMALE' ? 'Nữ' : 'Khác')}</b>
-            </div>
-            <div>
-              <small>Ngày sinh</small>
-              <b>{customer.dateBorn ? new Date(customer.dateBorn).toLocaleDateString('vi-VN') : '—'}</b>
-            </div>
-            <div>
-              <small>Ngày tham gia</small>
-              <b>{customer.createdAt ? new Date(customer.createdAt).toLocaleDateString('vi-VN') : '—'}</b>
-            </div>
-            <div>
-              <small>Tổng chi tiêu</small>
-              <b style={{ color: '#059669' }}>{Number(customer.totalSpent || 0).toLocaleString('vi-VN')} ₫</b>
-            </div>
-          </div>
+              <label>
+                Tên *
+                <input
+                  value={form.firstName}
+                  onChange={e => updateForm('firstName', e.target.value)}
+                  placeholder="VD: An"
+                />
+              </label>
 
-          <hr style={{ border: 0, borderTop: '1px solid #e2e8f0', margin: '20px 0' }} />
+              <label>
+                Số điện thoại
+                <input
+                  value={form.phone}
+                  onChange={e => updateForm('phone', e.target.value)}
+                  placeholder="0901234567"
+                />
+              </label>
 
-          {/* Lịch sử đặt phòng */}
-          <h4 style={{ margin: '0 0 12px', fontSize: 13, color: '#1e293b' }}>
-            Lịch sử lưu trú ({bookings.length} lần)
-          </h4>
+              <label>
+                Email
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={e => updateForm('email', e.target.value)}
+                  placeholder="email@example.com"
+                />
+              </label>
 
-          {loading ? (
-            <p style={{ color: '#94a3b8', fontSize: 12 }}>Đang tải lịch sử...</p>
-          ) : bookings.length === 0 ? (
-            <p style={{ color: '#94a3b8', fontSize: 12 }}>Khách chưa có đơn đặt phòng nào.</p>
+              <label>
+                Giới tính
+                <select value={form.gender} onChange={e => updateForm('gender', e.target.value)}>
+                  <option value="MALE">Nam</option>
+                  <option value="FEMALE">Nữ</option>
+                  <option value="OTHER">Khác</option>
+                </select>
+              </label>
+
+              <label>
+                Ngày sinh
+                <input
+                  type="date"
+                  value={form.dateBorn}
+                  onChange={e => updateForm('dateBorn', e.target.value)}
+                />
+              </label>
+
+              <label className="wide">
+                Trạng thái tài khoản
+                <select value={form.status} onChange={e => updateForm('status', e.target.value)}>
+                  <option value="ACTIVE">Đang hoạt động (ACTIVE)</option>
+                  <option value="LOCKED">Tạm khóa tài khoản (LOCKED)</option>
+                </select>
+              </label>
+            </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {bookings.map(b => (
-                <div key={b.bookingID} style={{ background: '#f8fafc', padding: 12, borderRadius: 8, border: '1px solid #e2e8f0' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <b>Đơn #{b.bookingID} · Phòng {b.roomNumber}</b>
-                    <Badge tone={b.status === 'CONFIRMED' || b.status === 'CHECKED_IN' ? 'success' : 'neutral'}>
-                      {b.status}
+            /* --- CHẾ ĐỘ XEM CHI TIẾT (dùng .info-grid có sẵn của hệ thống) --- */
+            <>
+              <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 20 }}>
+                <span className="avatar" style={{ width: 48, height: 48, fontSize: 16 }}>{initials}</span>
+                <div>
+                  <b style={{ fontSize: 16, display: 'block' }}>{customer.customerName}</b>
+                  <small style={{ color: '#64748b' }}>@{customer.userName} · Thành viên</small>
+                  <div style={{ marginTop: 4 }}>
+                    <Badge tone={customer.status === 'ACTIVE' ? 'success' : 'danger'}>
+                      {customer.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm khóa'}
                     </Badge>
                   </div>
-                  <div style={{ fontSize: 11, color: '#64748b' }}>
-                    {b.checkInDate} → {b.checkOutDate}
-                  </div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginTop: 4 }}>
-                    {Number(b.totalOfBooking || 0).toLocaleString('vi-VN')} ₫
-                  </div>
                 </div>
-              ))}
-            </div>
+              </div>
+
+              <div className="info-grid">
+                <div>
+                  <label>Số điện thoại</label>
+                  <b>{customer.phone || 'Chưa cập nhật'}</b>
+                </div>
+                <div>
+                  <label>Email</label>
+                  <b>{customer.email || 'Chưa cập nhật'}</b>
+                </div>
+                <div>
+                  <label>Giới tính</label>
+                  <b>{customer.gender === 'MALE' ? 'Nam' : customer.gender === 'FEMALE' ? 'Nữ' : 'Khác'}</b>
+                </div>
+                <div>
+                  <label>Ngày sinh</label>
+                  <b>{customer.dateBorn ? new Date(customer.dateBorn).toLocaleDateString('vi-VN') : '—'}</b>
+                </div>
+                <div>
+                  <label>Ngày tham gia</label>
+                  <b>{customer.createdAt ? new Date(customer.createdAt).toLocaleDateString('vi-VN') : '—'}</b>
+                </div>
+                <div>
+                  <label>Tổng chi tiêu</label>
+                  <b style={{ color: '#059669' }}>{Number(customer.totalSpent || 0).toLocaleString('vi-VN')} ₫</b>
+                </div>
+              </div>
+
+              {/* Lịch sử lưu trú */}
+              <div style={{ marginTop: 24 }}>
+                <h4 style={{ margin: '0 0 12px', fontSize: 13, color: '#1e293b' }}>
+                  Lịch sử lưu trú ({bookings.length} lần)
+                </h4>
+
+                {loadingBookings ? (
+                  <p style={{ color: '#94a3b8', fontSize: 12 }}>Đang tải lịch sử...</p>
+                ) : bookings.length === 0 ? (
+                  <p style={{ color: '#94a3b8', fontSize: 12 }}>Khách chưa có đơn đặt phòng nào.</p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {bookings.map(b => (
+                      <div key={b.bookingID} style={{ background: '#f8fafc', padding: 12, borderRadius: 8, border: '1px solid #e2e8f0' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                          <b>Đơn #{b.bookingID} · Phòng {b.roomNumber}</b>
+                          <Badge tone={b.status === 'CONFIRMED' || b.status === 'CHECKED_IN' ? 'success' : 'neutral'}>
+                            {b.status}
+                          </Badge>
+                        </div>
+                        <div style={{ fontSize: 11, color: '#64748b' }}>
+                          {b.checkInDate} → {b.checkOutDate}
+                        </div>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginTop: 4 }}>
+                          {Number(b.totalOfBooking || 0).toLocaleString('vi-VN')} ₫
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </div>
 
         <footer>
-          <Button 
-            tone={customer.status === 'ACTIVE' ? 'danger' : 'primary'}
-            onClick={handleToggleLock}
-          >
-            {customer.status === 'ACTIVE' ? 'Tạm khóa tài khoản' : 'Mở khóa tài khoản'}
-          </Button>
-          <Button tone="secondary" onClick={close}>Đóng</Button>
+          {isEditing ? (
+            <>
+              <Button tone="secondary" onClick={() => setIsEditing(false)} disabled={saving}>Hủy</Button>
+              <Button onClick={handleSave} disabled={saving}>
+                {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button tone="primary" onClick={() => setIsEditing(true)}>
+                ✏️ Chỉnh sửa hồ sơ
+              </Button>
+              <Button
+                tone={customer.status === 'ACTIVE' ? 'danger' : 'primary'}
+                onClick={handleToggleLock}
+              >
+                {customer.status === 'ACTIVE' ? 'Tạm khóa' : 'Mở khóa'}
+              </Button>
+              <Button tone="secondary" onClick={close}>Đóng</Button>
+            </>
+          )}
         </footer>
       </aside>
     </div>

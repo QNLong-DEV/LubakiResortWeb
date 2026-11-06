@@ -130,10 +130,11 @@ export function CustomersScreen({ openForm }: { openForm?: (name: string) => voi
           close={() => setSelectedCustomer(null)}
           onStatusChange={() => {
             loadCustomers();
-            setSelectedCustomer(prev => prev ? { 
-              ...prev, 
-              status: prev.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE' 
-            } : null);
+            axios.get(`http://localhost:8080/api/manager/customers/${selectedCustomer.accountID}`)
+              .then(res => {
+                if (res.data) setSelectedCustomer(res.data);
+              })
+              .catch(console.error);
           }}
         />
       )}

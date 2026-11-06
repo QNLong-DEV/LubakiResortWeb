@@ -17,4 +17,7 @@ public interface CustomerManagerService {
 
     // 4. Cập nhật trạng thái (ACTIVE / LOCKED)
     void updateCustomerStatus(Integer id, String status);
+
+    // 5. Cập nhật thông tin khách hàng
+    CustomerDTO updateCustomer(Integer id, java.util.Map<String, Object> body);
 }

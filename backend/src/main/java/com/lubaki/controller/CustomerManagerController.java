@@ -45,4 +45,18 @@ public class CustomerManagerController {
         customerManagerService.updateCustomerStatus(id, status);
         return ResponseEntity.ok(Map.of("message", "Cập nhật trạng thái khách hàng thành công"));
     }
+
+    // 5. PUT /api/manager/customers/{id}: Cập nhật thông tin khách hàng
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateCustomer(
+            @PathVariable("id") Integer id,
+            @RequestBody Map<String, Object> body
+    ) {
+        CustomerDTO updated = customerManagerService.updateCustomer(id, body);
+        return ResponseEntity.ok(Map.of(
+                "status", "SUCCESS",
+                "message", "Cập nhật thông tin khách hàng thành công",
+                "customer", updated
+        ));
+    }
 }
