@@ -1,112 +1,283 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
 import { Button, Badge, Search, ListPage } from '../components/UI';
+import { ConversationDTO, ChatMessageDTO, BookingDTO } from '../types';
 
 export function MessagesScreen() {
-  const [selected, setSelected] = useState(0);
-  const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState([
-    'Chào Lubaki, tôi muốn đổi giờ nhận phòng sớm hơn.',
-    'Chào chị Minh Anh, Lubaki đang kiểm tra tình trạng phòng giúp chị.'
-  ]);
+  const [conversations, setConversations] = useState<ConversationDTO[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
+  const [input, setInput] = useState<string>('');
+  const [search, setSearch] = useState<string>('');
+  const [tab, setTab] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
+  const [bookings, setBookings] = useState<BookingDTO[]>([]);
 
-  const people = [
-    ['Nguyễn Minh Anh', 'Tôi muốn đổi giờ nhận phòng...', '09:42', '2'],
-    ['Trần Gia Huy', 'Cảm ơn bạn, tôi đã nhận được...', '08:16', ''],
-    ['Lê Hoàng Yến', 'Dịch vụ spa còn lịch lúc 17h không?', 'Hôm qua', '1'],
-    ['Phạm Tuấn Kiệt', 'Tôi đã để thẻ phòng tại quầy.', 'Hôm qua', '']
-  ];
+  const chatBottomRef = useRef<HTMLDivElement>(null);
+
+  // 1. Tải danh sách hội thoại từ DB
+  const loadConversations = () => {
+    axios.get('http://localhost:8080/api/manager/messages/conversations')
+      .then(res => {
+        if (Array.isArray(res.data)) {
+          setConversations(res.data);
+          // Tự chọn cuộc hội thoại đầu tiên nếu chưa chọn ai
+          if (res.data.length > 0 && selectedId === null) {
+            setSelectedId(res.data[0].conversationID);
+          }
+        }
+      })
+      .catch(console.error);
+  };
+
+  // 2. Tải tin nhắn của cuộc hội thoại đang chọn & đánh dấu đã đọc
+  const loadMessages = (convId: number) => {
+    axios.get(`http://localhost:8080/api/manager/messages/conversations/${convId}`)
+      .then(res => setMessages(Array.isArray(res.data) ? res.data : []))
+      .catch(console.error);
+
+    // Đánh dấu đã đọc
+    axios.put(`http://localhost:8080/api/manager/messages/conversations/${convId}/read`)
+      .then(() => {
+        setConversations(prev => prev.map(c => 
+          c.conversationID === convId ? { ...c, unreadCount: 0 } : c
+        ));
+      })
+      .catch(console.error);
+  };
+
+  // Khởi động: Lấy danh sách hội thoại và danh sách đặt phòng
+  useEffect(() => {
+    loadConversations();
+    axios.get('http://localhost:8080/api/manager/bookings')
+      .then(res => setBookings(Array.isArray(res.data) ? res.data : []))
+      .catch(console.error);
+  }, []);
+
+  // Đổi cuộc hội thoại thì tải lại tin nhắn
+  useEffect(() => {
+    if (selectedId) loadMessages(selectedId);
+  }, [selectedId]);
+
+  // Tự cuộn xuống tin nhắn mới nhất
+  useEffect(() => {
+    chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  // 3. GỬI TIN NHẮN & ĐẨY CUỘC TRÒ CHUYỆN LÊN ĐẦU DANH SÁCH
+  const handleSendMessage = () => {
+    if (!input.trim() || !selectedId) return;
+    const text = input.trim();
+    setInput('');
+
+    // A. Thêm ngay tin nhắn mới vào màn hình (Optimistic UI)
+    const newMsg: ChatMessageDTO = {
+      messageID: Date.now(),
+      conversationID: selectedId,
+      content: text,
+      isRead: true,
+      createdAt: new Date().toISOString(),
+      accountID: 4,
+      senderName: 'Quản lý',
+      senderRole: 'MANAGER'
+    };
+    setMessages(prev => [...prev, newMsg]);
+
+    // B. ĐẨY CUỘC TRÒ CHUYỆN NÀY LÊN ĐẦU DANH SÁCH (vị trí đầu tiên index 0)
+    setConversations(prev => {
+      const current = prev.find(c => c.conversationID === selectedId);
+      if (!current) return prev;
+      const updated = {
+        ...current,
+        lastMessage: text,
+        lastMessageAt: 'Vừa xong'
+      };
+      const others = prev.filter(c => c.conversationID !== selectedId);
+      return [updated, ...others]; // Hội thoại vừa nhắn sẽ luôn nằm trên cùng!
+    });
+
+    // C. Gửi xuống Backend lưu vào DB
+    axios.post(`http://localhost:8080/api/manager/messages/conversations/${selectedId}`, {
+      content: text,
+      senderId: 4
+    }).catch(err => {
+      console.error('Lỗi khi gửi tin nhắn:', err);
+      alert('Không thể lưu tin nhắn vào máy chủ!');
+    });
+  };
+
+  // Đổi trạng thái Hoàn thành / Mở lại
+  const handleToggleStatus = (status: 'OPEN' | 'CLOSED') => {
+    if (!selectedId) return;
+    axios.put(`http://localhost:8080/api/manager/messages/conversations/${selectedId}/status?status=${status}`)
+      .then(() => {
+        setConversations(prev => prev.map(c => 
+          c.conversationID === selectedId ? { ...c, status } : c
+        ));
+      })
+      .catch(console.error);
+  };
+
+  // Lọc danh sách trò chuyện
+  const filteredList = conversations.filter(c => {
+    const q = search.toLowerCase().trim();
+    const nameMatch = (c.customerName || '').toLowerCase().includes(q);
+    const phoneMatch = (c.customerPhone || '').includes(q);
+    const msgMatch = (c.lastMessage || '').toLowerCase().includes(q);
+    if (q && !nameMatch && !phoneMatch && !msgMatch) return false;
+
+    if (tab === 'OPEN') return c.status === 'OPEN' || (c.unreadCount || 0) > 0;
+    if (tab === 'CLOSED') return c.status === 'CLOSED';
+    return true;
+  });
+
+  // Thông tin cuộc trò chuyện đang được chọn
+  const activeConv = conversations.find(c => c.conversationID === selectedId);
+
+  // Đơn đặt phòng liên quan của khách này
+  const activeBooking = bookings.find(b => 
+    b.accountID === activeConv?.customerID || 
+    b.nameOfCustomer === activeConv?.customerName
+  );
 
   return (
-    <ListPage 
-      title="Tin nhắn khách hàng" 
-      subtitle="Hỗ trợ và theo dõi yêu cầu của khách lưu trú"
-    >
+    <ListPage title="Tin nhắn khách hàng" subtitle="Hỗ trợ và theo dõi yêu cầu của khách lưu trú">
       <div className="chat-shell card">
+        
+        {/* CỘT 1: DANH SÁCH CUỘC TRÒ CHUYỆN */}
         <aside className="conversations">
-          <Search placeholder="Tìm cuộc trò chuyện..."/>
+          <Search value={search} onChange={setSearch} placeholder="Tìm khách hàng, số điện thoại..." />
+
           <div className="chat-filter">
-            <button className="on">Tất cả</button>
-            <button>Chờ xử lý</button>
-            <button>Đang xử lý</button>
+            <button className={tab === 'ALL' ? 'on' : ''} onClick={() => setTab('ALL')}>Tất cả</button>
+            <button className={tab === 'OPEN' ? 'on' : ''} onClick={() => setTab('OPEN')}>Chờ xử lý</button>
+            <button className={tab === 'CLOSED' ? 'on' : ''} onClick={() => setTab('CLOSED')}>Đã xong</button>
           </div>
-          {people.map((p, i) => (
-            <button 
-              key={p[0]} 
-              className={`conversation ${selected === i ? 'selected' : ''}`} 
-              onClick={() => setSelected(i)}
-            >
-              <span className="avatar">{p[0].split(' ').slice(-2).map(x => x[0]).join('')}</span>
-              <span>
-                <b>{p[0]}</b>
-                <small>{p[1]}</small>
-              </span>
-              <time>
-                {p[2]}
-                {p[3] && <i>{p[3]}</i>}
-              </time>
-            </button>
-          ))}
+
+          <div style={{ overflowY: 'auto', maxHeight: 'calc(670px - 110px)' }}>
+            {filteredList.map(c => {
+              const isSelected = c.conversationID === selectedId;
+              const unread = (c.unreadCount || 0) > 0;
+              const initials = (c.customerName || 'KH').split(' ').slice(-2).map(x => x[0]).join('').toUpperCase();
+
+              return (
+                <button
+                  key={c.conversationID}
+                  className={`conversation ${isSelected ? 'selected' : ''}`}
+                  onClick={() => setSelectedId(c.conversationID)}
+                >
+                  <span className="avatar">{initials}</span>
+                  <span>
+                    <b>{c.customerName}</b>
+                    <small style={{ color: unread ? '#0f172a' : '#64748b', fontWeight: unread ? 700 : 400 }}>
+                      {c.lastMessage || 'Chưa có tin nhắn...'}
+                    </small>
+                  </span>
+                  <time>
+                    {c.lastMessageAt === 'Vừa xong' ? 'Vừa xong' : (c.lastMessageAt ? new Date(c.lastMessageAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '')}
+                    {unread && <i style={{ background: '#ef4444', color: '#fff', padding: '1px 5px', borderRadius: 10, fontSize: 10 }}>{c.unreadCount}</i>}
+                  </time>
+                </button>
+              );
+            })}
+          </div>
         </aside>
 
+        {/* CỘT 2: KHUNG CHAT TRUNG TÂM */}
         <main className="messages">
-          <header>
-            <div>
-              <b>{people[selected][0]}</b>
-              <small><i className="online"/> Đang trực tuyến</small>
-            </div>
-            <Badge tone="pending">Đang xử lý</Badge>
-          </header>
+          {activeConv ? (
+            <>
+              <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <b>{activeConv.customerName}</b>
+                  <small><i className="online" /> Khách hàng trực tuyến</small>
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <Badge tone={activeConv.status === 'OPEN' ? 'pending' : 'success'}>
+                    {activeConv.status === 'OPEN' ? 'Đang xử lý' : 'Đã xong'}
+                  </Badge>
+                  {activeConv.status === 'OPEN' ? (
+                    <Button tone="ghost" onClick={() => handleToggleStatus('CLOSED')}>✓ Đóng hỗ trợ</Button>
+                  ) : (
+                    <Button tone="ghost" onClick={() => handleToggleStatus('OPEN')}>↺ Mở lại</Button>
+                  )}
+                </div>
+              </header>
 
-          <div className="message-list">
-            <div className="day">HÔM NAY</div>
-            {messages.map((m, i) => (
-              <div key={i} className={`bubble ${i % 2 ? 'mine' : ''}`}>
-                <p>{m}</p>
-                <small>{i % 2 ? '09:45' : '09:42'}</small>
+              <div className="message-list">
+                <div className="day">LỊCH SỬ TIN NHẮN</div>
+                {messages.map(m => {
+                  const isMine = m.senderRole === 'MANAGER' || m.senderRole === 'STAFF';
+                  const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+                  return (
+                    <div key={m.messageID} className={`bubble ${isMine ? 'mine' : ''}`}>
+                      <p>{m.content}</p>
+                      <small>{time} {isMine ? '· Quản lý' : ''}</small>
+                    </div>
+                  );
+                })}
+                <div ref={chatBottomRef} />
               </div>
-            ))}
-          </div>
 
-          <div className="composer">
-            <input 
-              value={message} 
-              onChange={e => setMessage(e.target.value)} 
-              placeholder="Nhập nội dung tin nhắn..."
-              onKeyDown={e => {
-                if (e.key === 'Enter' && message.trim()) {
-                  setMessages([...messages, message.trim()]);
-                  setMessage('');
-                }
-              }}
-            />
-            <Button onClick={() => {
-              if (message.trim()) {
-                setMessages([...messages, message.trim()]);
-                setMessage('');
-              }
-            }}>
-              Gửi
-            </Button>
-          </div>
+              <div className="composer">
+                <input
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  placeholder="Nhập nội dung tin nhắn và nhấn Enter..."
+                  onKeyDown={e => e.key === 'Enter' && handleSendMessage()}
+                  autoFocus
+                />
+                <Button onClick={handleSendMessage} disabled={!input.trim()}>Gửi</Button>
+              </div>
+            </>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#94a3b8' }}>
+              Vui lòng chọn một cuộc hội thoại từ danh sách bên trái.
+            </div>
+          )}
         </main>
 
+        {/* CỘT 3: HỒ SƠ KHÁCH HÀNG & ĐƠN ĐẶT PHÒNG */}
         <aside className="customer-panel">
-          <div className="profile-avatar">MA</div>
-          <h3>{people[selected][0]}</h3>
-          <p>Khách hàng thành viên</p>
-          <hr/>
-          <label>Email</label>
-          <b>minhanh.n***@gmail.com</b>
-          <label>Số điện thoại</label>
-          <b>090 *** 6812</b>
-          <hr/>
-          <h4>Đặt phòng liên quan</h4>
-          <div className="related">
-            <b>LBK-240518</b>
-            <Badge tone="pending">Chờ thanh toán</Badge>
-            <p>A.203 · 24–27/05/2026</p>
-          </div>
+          {activeConv ? (
+            <>
+              <div className="profile-avatar">
+                {(activeConv.customerName || 'KH').split(' ').slice(-2).map(x => x[0]).join('').toUpperCase()}
+              </div>
+              <h3>{activeConv.customerName}</h3>
+              <p>Khách hàng thành viên</p>
+              <hr />
+              <label>Email liên hệ</label>
+              <b>{activeConv.customerEmail || 'Chưa cập nhật'}</b>
+
+              <label>Số điện thoại</label>
+              <b>{activeConv.customerPhone || 'Chưa cập nhật'}</b>
+
+              <hr />
+              <h4>Đặt phòng liên quan</h4>
+              {activeBooking ? (
+                <div className="related" style={{ background: '#f8fafc', padding: 12, borderRadius: 8, border: '1px solid #e2e8f0', marginTop: 8 }}>
+                  <b>Đơn #{activeBooking.bookingID}</b>
+                  <Badge tone={activeBooking.status === 'CONFIRMED' || activeBooking.status === 'CHECKED_IN' ? 'success' : 'pending'}>
+                    {activeBooking.status}
+                  </Badge>
+                  <p style={{ margin: '6px 0 0', fontSize: 11 }}>
+                    Phòng {activeBooking.roomNumber || '—'} · {activeBooking.roomTypeName || 'Tiêu chuẩn'}
+                  </p>
+                  <small style={{ color: '#64748b' }}>
+                    {activeBooking.checkInDate} → {activeBooking.checkOutDate}
+                  </small>
+                </div>
+              ) : (
+                <div style={{ fontSize: 11, color: '#94a3b8', textAlign: 'left', marginTop: 8 }}>
+                  Khách chưa có đơn đặt phòng nào gần đây.
+                </div>
+              )}
+            </>
+          ) : (
+            <div style={{ color: '#94a3b8', marginTop: 40 }}>Chưa chọn khách</div>
+          )}
         </aside>
+
       </div>
     </ListPage>
   );

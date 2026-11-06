@@ -129,3 +129,27 @@ export interface RoomDetailDTO {
   currentBookingID?: number;
   currentCustomerName?: string;
 }
+
+export interface ConversationDTO {
+  conversationID: number;
+  status: 'OPEN' | 'CLOSED' | string;
+  createdAt: string;
+  customerID: number;
+  customerName: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  lastMessage?: string;
+  lastMessageAt?: string;
+  unreadCount?: number;
+}
+
+export interface ChatMessageDTO {
+  messageID: number;
+  conversationID: number;
+  content: string;
+  isRead: boolean;
+  createdAt: string;
+  accountID: number;
+  senderName: string;
+  senderRole: 'CUSTOMER' | 'MANAGER' | 'STAFF' | string;
+}
