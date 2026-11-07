@@ -10,8 +10,8 @@ import java.math.BigDecimal;
 @Entity
 @Table(name = "RoomTypes")
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
+@AllArgsConstructor
 public class RoomType {
 
     @Id
@@ -33,4 +33,5 @@ public class RoomType {
 
     @Column(name = "bedInfo", length = 150)
     private String bedInfo;
+
 }

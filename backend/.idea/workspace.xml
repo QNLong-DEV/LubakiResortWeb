@@ -231,10 +231,6 @@
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/repo/ProductRepo.java" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/service/CategoryService.java" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/service/ProductService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/ServiceManagerController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/dto/ServiceDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/ServiceManagerService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/ServiceManagerImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/Accounts_DAO.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/Classes_DAO.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/EnrollDAO.java" beforeDir="false" />
@@ -868,31 +864,11 @@
       <change beforePath="$PROJECT_DIR$/../../../baiTap/baiTapLyThuyet/Bai3_4/23691591_NguyenTienDat_Tuan4_BTVN/src/main/webapp/product-list.jsp" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../demo1/src/main/java/iuh/fit/demo1/util/JPAUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/../../../demo1/src/main/java/iuh/fit/demo1/util/JPAUtil.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Account.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Account.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Booking.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Booking.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/BookingDetail.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/BookingDetail.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/BookingServiceEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/BookingServiceEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ChatMessage.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ChatMessage.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Conversation.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Conversation.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/EvidenceImg.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/EvidenceImg.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ExtraFee.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ExtraFee.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Floor.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Floor.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Invoice.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Invoice.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/PromotionalProgramImage.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/PromotionalProgramImage.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Review.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Review.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Room.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Room.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/RoomImage.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/RoomImage.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/RoomType.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/RoomType.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ServiceEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ServiceEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/TypeOfFee.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/TypeOfFee.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/TypeOfService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/TypeOfService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Voucher.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Voucher.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Zone.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Zone.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ZoneImg.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ZoneImg.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/ServiceRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/ServiceRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../frontend/dist/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/dist/index.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/manager/screens/ServicesScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/manager/screens/ServicesScreen.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/manager/types.ts" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/manager/types.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../frontend/tsconfig.tsbuildinfo" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/tsconfig.tsbuildinfo" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -931,61 +907,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.000000000000003" />
-      <entry key="MS500" value="1.0013622985322943" />
-      <entry key="S2" value="1.316965316487516" />
-      <entry key="S5" value="2.4933456932241156" />
-      <entry key="S10" value="4.384408075571045" />
-      <entry key="S30" value="9.170470093388353" />
-      <entry key="S60" value="12.154830031289258" />
-      <entry key="M2" value="14.27427855115156" />
-      <entry key="M5" value="16.126577847901064" />
-      <entry key="M10" value="21.14111926471289" />
-      <entry key="M15" value="29.966208922413905" />
-      <entry key="M30" value="63.890392238307" />
-      <entry key="H1" value="126.75021862729093" />
-      <entry key="H2" value="203.1964332952188" />
-      <entry key="H4" value="267.9623971136519" />
-      <entry key="D1" value="345.15390782531085" />
-      <entry key="W1" value="361.2271102012591" />
+      <entry key="MS100" value="3.5382562783873906E-69" />
+      <entry key="MS500" value="2.0405998819561465E-14" />
+      <entry key="S2" value="3.779544510865879E-4" />
+      <entry key="S5" value="0.042753905147250845" />
+      <entry key="S10" value="0.2068229586307154" />
+      <entry key="S30" value="0.8015089282411861" />
+      <entry key="S60" value="2.609109454854876" />
+      <entry key="M2" value="6.430890581564512" />
+      <entry key="M5" value="12.003904603569262" />
+      <entry key="M10" value="18.478098575463186" />
+      <entry key="M15" value="27.405010320859958" />
+      <entry key="M30" value="60.98496744564018" />
+      <entry key="H1" value="123.81976554933198" />
+      <entry key="H2" value="201.02249022335343" />
+      <entry key="H4" value="266.8617234624585" />
+      <entry key="D1" value="345.7015130813734" />
+      <entry key="W1" value="362.15943599553077" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="0.01449288355725753" />
-      <entry key="MS500" value="0.5503740685676856" />
-      <entry key="S2" value="1.882016902701679" />
-      <entry key="S5" value="3.0043293296005182" />
-      <entry key="S10" value="4.22466443432044" />
-      <entry key="S30" value="7.305103979520923" />
-      <entry key="S60" value="9.14366991644567" />
-      <entry key="M2" value="10.410312696351372" />
-      <entry key="M5" value="11.510331594084892" />
-      <entry key="M10" value="14.690142548849067" />
-      <entry key="M15" value="20.31941463743138" />
-      <entry key="M30" value="41.48286778812679" />
-      <entry key="H1" value="80.37560729124546" />
-      <entry key="H2" value="128.2807321027949" />
-      <entry key="H4" value="169.38382777811157" />
-      <entry key="D1" value="218.85539788353682" />
-      <entry key="W1" value="229.21164948977193" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0000000004422083" />
+      <entry key="S2" value="1.0079171667318703" />
+      <entry key="S5" value="1.2661122704556298" />
+      <entry key="S10" value="1.8853741702220796" />
+      <entry key="S30" value="3.160476497844069" />
+      <entry key="S60" value="4.828830029664868" />
+      <entry key="M2" value="7.758438320543001" />
+      <entry key="M5" value="11.770065735314741" />
+      <entry key="M10" value="16.101995404282626" />
+      <entry key="M15" value="21.87569561283129" />
+      <entry key="M30" value="42.93237582292527" />
+      <entry key="H1" value="81.87574176760744" />
+      <entry key="H2" value="130.2732371265991" />
+      <entry key="H4" value="172.05408420634598" />
+      <entry key="D1" value="222.56823171584793" />
+      <entry key="W1" value="233.16866328030343" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.3842482822178972" />
-      <entry key="MS500" value="0.9845590301011383" />
-      <entry key="S2" value="2.5801806242890573" />
-      <entry key="S5" value="4.916058972987341" />
-      <entry key="S10" value="8.119556623793242" />
-      <entry key="S30" value="16.186099496853405" />
-      <entry key="S60" value="21.120902458024457" />
-      <entry key="M2" value="24.584866768576692" />
-      <entry key="M5" value="27.592924822069936" />
-      <entry key="M10" value="35.801058841689475" />
-      <entry key="M15" value="50.25555290861468" />
-      <entry key="M30" value="105.33982824456947" />
-      <entry key="H1" value="207.0924308509653" />
-      <entry key="H2" value="331.45022008427543" />
-      <entry key="H4" value="437.32835171189964" />
-      <entry key="D1" value="564.0054429013" />
-      <entry key="W1" value="590.4381814037953" />
+      <entry key="MS100" value="0.007598866776658482" />
+      <entry key="MS500" value="0.3768337274738763" />
+      <entry key="S2" value="0.788480468731917" />
+      <entry key="S5" value="1.1618993751241655" />
+      <entry key="S10" value="1.9491235147325932" />
+      <entry key="S30" value="3.864757827226874" />
+      <entry key="S60" value="7.356855131952832" />
+      <entry key="M2" value="14.120817086380196" />
+      <entry key="M5" value="23.731251111297066" />
+      <entry key="M10" value="34.54868482650691" />
+      <entry key="M15" value="49.249896510214846" />
+      <entry key="M30" value="103.88378953744136" />
+      <entry key="H1" value="205.66206278502685" />
+      <entry key="H2" value="331.2686598462706" />
+      <entry key="H4" value="438.8978029249626" />
+      <entry key="D1" value="568.2658417532836" />
+      <entry key="W1" value="595.3275146251217" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -997,40 +973,40 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Maven.lubaki-hotel-demo [test].executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RequestMappingsPanelOrder0&quot;: &quot;0&quot;,
-    &quot;RequestMappingsPanelOrder1&quot;: &quot;1&quot;,
-    &quot;RequestMappingsPanelWidth0&quot;: &quot;75&quot;,
-    &quot;RequestMappingsPanelWidth1&quot;: &quot;75&quot;,
-    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;Spring Boot.BackendApplication.executor&quot;: &quot;Run&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;CRUDQuanLyKhachHang&quot;,
-    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
-    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;D:/www/temp/LubakiResortWeb/backend&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;project.structure.last.edited&quot;: &quot;SDKs&quot;,
-    &quot;project.structure.proportion&quot;: &quot;0.15&quot;,
-    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;MavenSettings&quot;,
-    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Maven.lubaki-hotel-demo [test].executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RequestMappingsPanelOrder0": "0",
+    "RequestMappingsPanelOrder1": "1",
+    "RequestMappingsPanelWidth0": "75",
+    "RequestMappingsPanelWidth1": "75",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "Spring Boot.BackendApplication.executor": "Run",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "git-widget-placeholder": "QuanLyDichVu",
+    "ignore.virus.scanning.warn.message": "true",
+    "junie.onboarding.icon.badge.shown": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "D:/www/temp/LubakiResortWeb/backend",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "project.structure.last.edited": "SDKs",
+    "project.structure.proportion": "0.15",
+    "project.structure.side.proportion": "0.2",
+    "settings.editor.selected.configurable": "MavenSettings",
+    "to.speed.mode.migration.done": "true",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CreateClassDialog.RecentsKey">
       <recent name="com.lubaki.service" />

@@ -1,43 +1,32 @@
 package com.lubaki.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.math.BigDecimal;
 
 @Entity
-@Table(name = "Zones")
+@Table(name = "RoomTypes")
 @Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class Zone {
+public class RoomType {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "zoneID")
+    @Column(name = "roomTypeID")
     private Integer id;
 
-    @Column(name = "zoneName", nullable = false, length = 150)
-    private String zoneName;
+    @Column(name = "typeName", nullable = false, length = 100)
+    private String typeName;
 
-    @Column(name = "zoneDescription", columnDefinition = "LONGTEXT")
-    private String zoneDescription;
+    @Column(name = "maxCapacity", nullable = false)
+    private Integer maxCapacity;
 
-    @Column(name = "status", nullable = false, length = 30)
-    private String status = "ACTIVE";
+    @Column(name = "basePriceOfRoomType", nullable = false, precision = 12, scale = 2)
+    private BigDecimal basePriceOfRoomType;
 
-    @Column(name = "badge", length = 100)
-    private String badge;
+    @Column(name = "areaM2")
+    private Integer areaM2;
 
-    @Column(name = "subtitle", length = 255)
-    private String subtitle;
+    @Column(name = "bedInfo", length = 150)
+    private String bedInfo;
 
-    @Column(name = "serviceHours", length = 100)
-    private String serviceHours;
 
-    @Column(name = "capacityInfo", length = 100)
-    private String capacityInfo;
-
-    @Column(name = "galleryCaption", length = 150)
-    private String galleryCaption;
 }
