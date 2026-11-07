@@ -1,18 +1,41 @@
 import { Icon } from '../components/Icon';
 import { reservationsData } from '../data/mockData';
 import { ReservationTable } from './ReservationsScreen';
-import { Reservation } from '../types';
+import { DashBoardDTO,DashBoardDTO2, Reservation,ActivityLogsDTO } from '../types';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 
 interface DashboardScreenProps {
   openReservation: (r: Reservation) => void;
 }
 
 export function DashboardScreen({ openReservation }: DashboardScreenProps) {
+  const [data, setData] = useState<DashBoardDTO2 | null>(null);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState(false);
+  const fetchData = () => {
+    setLoading(true);
+    axios.get('http://localhost:8080/api/manager/dashboard/month?month=11')
+      .then(res => {
+        setData(res.data);
+      })
+      .catch(err => {
+        console.error('Lỗi tải danh sách voucher:', err);
+      })
+      .finally(() => setLoading(false));
+  };
+  useEffect(() => {
+    fetchData();
+  },[])
+
+  const dashboard = data?.dashBoardDTO;
+  const activityLogs = data?.a;
+  
   const kpis = [
-    ['Tổng số phòng', '48', '100% công suất thiết kế', 'bed'],
-    ['Phòng còn trống', '19', '39,6% tổng số phòng', 'grid'],
-    ['Phòng đang sử dụng', '26', 'Tăng 3 phòng hôm nay', 'users'],
-    ['Phòng tạm ngưng', '03', '2 phòng đang bảo trì', 'clock']
+    ['Tổng số phòng', dashboard?.totalRoom, '100% công suất thiết kế', 'bed'],
+    ['Phòng còn trống', dashboard?.availableRoom,(dashboard?.availableRoom / dashboard?.totalRoom)*100, 'grid'],
+    ['Phòng đang sử dụng', dashboard?.bookedRoom, 'Tăng 3 phòng hôm nay', 'users'],
+    ['Phòng tạm ngưng', dashboard?.unavailableRoom, '2 phòng đang bảo trì', 'clock']
   ];
 
   return (
@@ -50,15 +73,15 @@ export function DashboardScreen({ openReservation }: DashboardScreenProps) {
             </div>
             <div className="segmented">
               <button>Ngày</button>
-              <button className="on">Tuần</button>
-              <button>Tháng</button>
+              <button>Tuần</button>
+              <button className="on">Tháng</button>
               <button>Quý</button>
             </div>
           </div>
           <div className="chart-summary">
             <div>
               <small>Tổng doanh thu</small>
-              <strong>186.420.000 ₫</strong>
+              <strong>{dashboard?.doanhThu} d</strong>
               <span className="positive">↑ 12,4% so với tuần trước</span>
             </div>
             <div className="legend">
@@ -132,20 +155,30 @@ export function DashboardScreen({ openReservation }: DashboardScreenProps) {
               <p>Nhận và trả phòng sắp tới</p>
             </div>
           </div>
-          {[
-            ['10:30', 'Nhận phòng', 'Trần Gia Huy', 'V.102'],
-            ['11:00', 'Trả phòng', 'Phạm Tuấn Kiệt', 'A.108'],
-            ['14:00', 'Nhận phòng', 'Nguyễn Minh Anh', 'A.203']
-          ].map((x, i) => (
-            <div className="op-row" key={x[0]}>
-              <div className="time">{x[0]}</div>
-              <span className={`op-icon ${i === 1 ? 'out' : ''}`}>{i === 1 ? '↗' : '↘'}</span>
-              <div>
-                <b>{x[1]}</b>
-                <p>{x[2]} · {x[3]}</p>
-              </div>
-            </div>
-          ))}
+          {activityLogs && activityLogs.length > 0 ? (
+  activityLogs.map((item) => (
+    <div className="op-row" key={item.id}>
+      <div className="time">
+        {new Date(item.createdAt).toLocaleTimeString('vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit'
+        })}
+      </div>
+
+      <span className={`op-icon ${item.status !== 'SUCCESS' ? 'out' : ''}`}>
+        {item.status === 'SUCCESS' ? '✓' : '↗'}
+      </span>
+
+      <div>
+        <b>{item.action}</b>
+        <p>{item.description}</p>
+        <small>{item.target} · {item.performedBy}</small>
+      </div>
+    </div>
+  ))
+) : (
+  <p>Chưa có hoạt động nào.</p>
+)}
           <div className="notice">
             <Icon name="bell"/>
             <div>

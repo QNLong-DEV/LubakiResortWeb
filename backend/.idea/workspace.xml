@@ -231,10 +231,12 @@
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/repo/ProductRepo.java" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/service/CategoryService.java" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/service/ProductService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/ActivityLogManagerController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/ActivityLogRepository.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/ActivityLogManagerService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/ActivityLogManagerServiceImpl.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/DashBoardManagerController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/dto/DashBoardDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/dto/DashBoardDTO2.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/DashBoardRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/DashBoardManagerService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/DashBoardManagerServiceImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/Accounts_DAO.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/Classes_DAO.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/EnrollDAO.java" beforeDir="false" />
@@ -868,13 +870,8 @@
       <change beforePath="$PROJECT_DIR$/../../../baiTap/baiTapLyThuyet/Bai3_4/23691591_NguyenTienDat_Tuan4_BTVN/src/main/webapp/product-list.jsp" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../demo1/src/main/java/iuh/fit/demo1/util/JPAUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/../../../demo1/src/main/java/iuh/fit/demo1/util/JPAUtil.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/CustomerManagerController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/CustomerManagerController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ActivityLog.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ActivityLog.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/CustomerManagerService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/CustomerManagerService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/BookingServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/BookingManagerServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/CustomerManagerServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/CustomerManagerServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/RoomManagerServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/RoomManagerServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/ServiceManagerImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/ServiceManagerImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../frontend/src/manager/screens/DashboardScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/manager/screens/DashboardScreen.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../frontend/src/manager/types.ts" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/manager/types.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -889,6 +886,7 @@
       <list>
         <option value="Interface" />
         <option value="Class" />
+        <option value="Record" />
       </list>
     </option>
   </component>
@@ -913,61 +911,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0216135166994649E-16" />
-      <entry key="MS500" value="6.338168545403789E-4" />
-      <entry key="S2" value="0.17851283751658137" />
-      <entry key="S5" value="0.6913089211097554" />
-      <entry key="S10" value="1.2115575381155124" />
-      <entry key="S30" value="2.0600879665618193" />
-      <entry key="S60" value="2.6436382536731746" />
-      <entry key="M2" value="4.2054734097764195" />
-      <entry key="M5" value="13.153832147996628" />
-      <entry key="M10" value="31.967055188201552" />
-      <entry key="M15" value="50.49118594857281" />
-      <entry key="M30" value="100.38313888759967" />
-      <entry key="H1" value="180.96122480107715" />
-      <entry key="H2" value="294.227967752033" />
-      <entry key="H4" value="411.0035238263909" />
-      <entry key="D1" value="577.0194350942597" />
-      <entry key="W1" value="615.2729013810377" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0000000000000242" />
+      <entry key="S2" value="1.0003946883454318" />
+      <entry key="S5" value="1.0438571637069534" />
+      <entry key="S10" value="1.2519246737178211" />
+      <entry key="S30" value="3.2441214690090874" />
+      <entry key="S60" value="6.437439987927004" />
+      <entry key="M2" value="10.076744249631206" />
+      <entry key="M5" value="14.57505710575835" />
+      <entry key="M10" value="21.68716158804743" />
+      <entry key="M15" value="29.784528480705067" />
+      <entry key="M30" value="58.09370256832132" />
+      <entry key="H1" value="125.5090370685653" />
+      <entry key="H2" value="246.53231178690092" />
+      <entry key="H4" value="391.8432416495567" />
+      <entry key="D1" value="625.2277413504557" />
+      <entry key="W1" value="682.752265804516" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.000002381826901" />
-      <entry key="S5" value="1.0056333155433703" />
-      <entry key="S10" value="1.0750554164825588" />
-      <entry key="S30" value="1.4218201751692614" />
-      <entry key="S60" value="1.6495681739758008" />
-      <entry key="M2" value="1.8383057688380193" />
-      <entry key="M5" value="3.9374217305674337" />
-      <entry key="M10" value="12.518163110187219" />
-      <entry key="M15" value="22.931550801537973" />
-      <entry key="M30" value="53.903084277808084" />
-      <entry key="H1" value="105.84621564248536" />
-      <entry key="H2" value="178.83832019277736" />
-      <entry key="H4" value="253.98689320392745" />
-      <entry key="D1" value="360.96843237404653" />
-      <entry key="W1" value="385.65684136491893" />
+      <entry key="MS100" value="2.0310409653602395E-193" />
+      <entry key="MS500" value="3.348280466569425E-39" />
+      <entry key="S2" value="4.5150089917429825E-10" />
+      <entry key="S5" value="3.805310195510363E-4" />
+      <entry key="S10" value="0.04533975125185626" />
+      <entry key="S30" value="1.5008829476128185" />
+      <entry key="S60" value="3.983484302034711" />
+      <entry key="M2" value="6.956708962391114" />
+      <entry key="M5" value="11.247783686934866" />
+      <entry key="M10" value="17.87714828118255" />
+      <entry key="M15" value="24.47374473951831" />
+      <entry key="M30" value="43.835945352514166" />
+      <entry key="H1" value="86.54561331129716" />
+      <entry key="H2" value="163.11798790145318" />
+      <entry key="H4" value="255.50588028731954" />
+      <entry key="D1" value="404.5858826046919" />
+      <entry key="W1" value="441.4323430321025" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="6.875995350741426E-6" />
-      <entry key="MS500" value="0.0931946006492291" />
-      <entry key="S2" value="0.7138220022438551" />
-      <entry key="S5" value="1.461796834187108" />
-      <entry key="S10" value="2.145644538552885" />
-      <entry key="S30" value="3.411155599965868" />
-      <entry key="S60" value="4.249558749008713" />
-      <entry key="M2" value="6.0142838671704615" />
-      <entry key="M5" value="17.0573683833965" />
-      <entry key="M10" value="44.44115428419097" />
-      <entry key="M15" value="73.3749442432099" />
-      <entry key="M30" value="154.23735715268165" />
-      <entry key="H1" value="286.76252614208255" />
-      <entry key="H2" value="473.0291173620734" />
-      <entry key="H4" value="664.9641183097638" />
-      <entry key="D1" value="937.9816326912335" />
-      <entry key="W1" value="1000.9287906853989" />
+      <entry key="MS100" value="0.8526348917679567" />
+      <entry key="MS500" value="0.9686181892266511" />
+      <entry key="S2" value="0.9924517768221833" />
+      <entry key="S5" value="1.0408308979668246" />
+      <entry key="S10" value="1.2895211435585112" />
+      <entry key="S30" value="4.662878899146036" />
+      <entry key="S60" value="10.307661456696906" />
+      <entry key="M2" value="16.935101770213937" />
+      <entry key="M5" value="25.763131914881765" />
+      <entry key="M10" value="39.5226115557118" />
+      <entry key="M15" value="54.22279054279418" />
+      <entry key="M30" value="101.89875036084857" />
+      <entry key="H1" value="212.0228292980817" />
+      <entry key="H2" value="409.619115589894" />
+      <entry key="H4" value="647.3241362044972" />
+      <entry key="D1" value="1029.8069012642188" />
+      <entry key="W1" value="1124.183557577592" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -1015,6 +1013,7 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CreateClassDialog.RecentsKey">
+      <recent name="com.lubaki.service.impl" />
       <recent name="com.lubaki.service" />
     </key>
   </component>

@@ -216,3 +216,14 @@ export interface ActivityLogsDTO{
   status : "SUCCESS" | string;
   createdAt : string;
 }
+export interface DashBoardDTO{
+  availableRoom : number;
+  unavailableRoom : number;
+  bookedRoom : number;
+  doanhThu : number;
+  totalRoom : number;
+}
+export interface DashBoardDTO2{
+  dashBoardDTO: DashBoardDTO;
+  a: ActivityLogsDTO | null;
+}
