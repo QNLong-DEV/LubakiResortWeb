@@ -3,11 +3,18 @@ package com.lubaki.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "Bookings")
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class Booking {
 
     @Id
@@ -56,9 +63,6 @@ public class Booking {
     @JoinColumn(name = "voucherID", foreignKey = @ForeignKey(name = "FK_Bookings_Vouchers"))
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private Voucher voucher;
-
-    public Booking() {}
-
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) {
@@ -72,42 +76,4 @@ public class Booking {
         }
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
-    public Integer getAmountOfRoom() { return amountOfRoom; }
-    public void setAmountOfRoom(Integer amountOfRoom) { this.amountOfRoom = amountOfRoom; }
-
-    public Integer getAmountOfPeople() { return amountOfPeople; }
-    public void setAmountOfPeople(Integer amountOfPeople) { this.amountOfPeople = amountOfPeople; }
-
-    public BigDecimal getDiscountAmount() { return discountAmount; }
-    public void setDiscountAmount(BigDecimal discountAmount) { this.discountAmount = discountAmount; }
-
-    public BigDecimal getTotalOfBooking() { return totalOfBooking; }
-    public void setTotalOfBooking(BigDecimal totalOfBooking) { this.totalOfBooking = totalOfBooking; }
-
-    public Boolean getIsModified() { return isModified; }
-    public void setIsModified(Boolean isModified) { this.isModified = isModified; }
-
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-
-    public String getNameOfCustomer() { return nameOfCustomer; }
-    public void setNameOfCustomer(String nameOfCustomer) { this.nameOfCustomer = nameOfCustomer; }
-
-    public String getPhoneOfCustomer() { return phoneOfCustomer; }
-    public void setPhoneOfCustomer(String phoneOfCustomer) { this.phoneOfCustomer = phoneOfCustomer; }
-
-    public String getEmailOfCustomer() { return emailOfCustomer; }
-    public void setEmailOfCustomer(String emailOfCustomer) { this.emailOfCustomer = emailOfCustomer; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
-    public Account getAccount() { return account; }
-    public void setAccount(Account account) { this.account = account; }
-
-    public Voucher getVoucher() { return voucher; }
-    public void setVoucher(Voucher voucher) { this.voucher = voucher; }
 }

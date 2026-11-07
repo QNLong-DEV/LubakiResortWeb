@@ -2,6 +2,7 @@ package com.lubaki.service;
 
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.CustomerDTO;
+import com.lubaki.entity.Account;
 
 import java.util.List;
 
@@ -19,5 +20,5 @@ public interface CustomerManagerService {
     void updateCustomerStatus(Integer id, String status);
 
     // 5. Cập nhật thông tin khách hàng
-    CustomerDTO updateCustomer(Integer id, java.util.Map<String, Object> body);
+    CustomerDTO updateCustomer(Integer id, Account c);
 }

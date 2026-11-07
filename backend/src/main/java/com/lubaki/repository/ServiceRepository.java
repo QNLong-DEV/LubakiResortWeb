@@ -1,9 +1,26 @@
 package com.lubaki.repository;
 
+import com.lubaki.dto.ServiceDTO;
 import com.lubaki.entity.ServiceEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 @Repository
 public interface ServiceRepository extends JpaRepository<ServiceEntity, Integer> {
+    @Query(value = "SELECT s.*, t.serviceTypeName " +
+            "FROM services s " +
+            "LEFT JOIN typeofservice t ON s.serviceTypeID = t.serviceTypeID", nativeQuery = true)
+    List<ServiceDTO> getAllServiceManager();
+
+    @Query(value = """
+    SELECT s.*,t.serviceTypeName
+    FROM services s
+    LEFT JOIN typeofservice t ON s.serviceTypeID = t.serviceTypeID
+    WHERE s.serviceID = :serviceId
+""",nativeQuery = true)
+    ServiceDTO getByIdManager(@Param("serviceId") Integer id);
 }

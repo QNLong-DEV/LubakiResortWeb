@@ -2,9 +2,15 @@ package com.lubaki.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "EvidenceImgs")
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class EvidenceImg {
 
     @Id
@@ -20,14 +26,5 @@ public class EvidenceImg {
     @JsonIgnore
     private ExtraFee extraFee;
 
-    public EvidenceImg() {}
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
-    public String getImgUrl() { return imgUrl; }
-    public void setImgUrl(String imgUrl) { this.imgUrl = imgUrl; }
-
-    public ExtraFee getExtraFee() { return extraFee; }
-    public void setExtraFee(ExtraFee extraFee) { this.extraFee = extraFee; }
 }

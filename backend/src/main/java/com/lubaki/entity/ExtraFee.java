@@ -3,10 +3,17 @@ package com.lubaki.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "ExtraFees")
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class ExtraFee {
 
     @Id
@@ -30,20 +37,5 @@ public class ExtraFee {
     @JsonIgnore
     private Booking booking;
 
-    public ExtraFee() {}
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
-    public BigDecimal getAmountOfFee() { return amountOfFee; }
-    public void setAmountOfFee(BigDecimal amountOfFee) { this.amountOfFee = amountOfFee; }
-
-    public String getNote() { return note; }
-    public void setNote(String note) { this.note = note; }
-
-    public TypeOfFee getTypeOfFee() { return typeOfFee; }
-    public void setTypeOfFee(TypeOfFee typeOfFee) { this.typeOfFee = typeOfFee; }
-
-    public Booking getBooking() { return booking; }
-    public void setBooking(Booking booking) { this.booking = booking; }
 }

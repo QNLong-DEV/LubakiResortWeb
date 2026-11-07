@@ -1,6 +1,10 @@
 package com.lubaki.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -11,6 +15,9 @@ import java.time.LocalDateTime;
         @UniqueConstraint(name = "UQ_Vouchers_code", columnNames = {"voucherCode"})
     }
 )
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class Voucher {
 
     @Id
@@ -22,7 +29,7 @@ public class Voucher {
     private String voucherCode;
 
     @Column(name = "discountPercent", nullable = false, precision = 5, scale = 2)
-    private BigDecimal discountPercent;
+        private BigDecimal discountPercent;
 
     @Column(name = "maxDiscountValue", precision = 12, scale = 2)
     private BigDecimal maxDiscountValue;
@@ -31,7 +38,7 @@ public class Voucher {
     private BigDecimal minValueOfBooking = BigDecimal.ZERO;
 
     @Column(name = "startAt", nullable = false)
-    private LocalDateTime startAt;
+            private LocalDateTime startAt;
 
     @Column(name = "endAt", nullable = false)
     private LocalDateTime endAt;
@@ -48,7 +55,7 @@ public class Voucher {
     @Column(name = "createdAt", nullable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
 
-    public Voucher() {}
+
 
     @PrePersist
     protected void onCreate() {
@@ -66,36 +73,5 @@ public class Voucher {
         }
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
 
-    public String getVoucherCode() { return voucherCode; }
-    public void setVoucherCode(String voucherCode) { this.voucherCode = voucherCode; }
-
-    public BigDecimal getDiscountPercent() { return discountPercent; }
-    public void setDiscountPercent(BigDecimal discountPercent) { this.discountPercent = discountPercent; }
-
-    public BigDecimal getMaxDiscountValue() { return maxDiscountValue; }
-    public void setMaxDiscountValue(BigDecimal maxDiscountValue) { this.maxDiscountValue = maxDiscountValue; }
-
-    public BigDecimal getMinValueOfBooking() { return minValueOfBooking; }
-    public void setMinValueOfBooking(BigDecimal minValueOfBooking) { this.minValueOfBooking = minValueOfBooking; }
-
-    public LocalDateTime getStartAt() { return startAt; }
-    public void setStartAt(LocalDateTime startAt) { this.startAt = startAt; }
-
-    public LocalDateTime getEndAt() { return endAt; }
-    public void setEndAt(LocalDateTime endAt) { this.endAt = endAt; }
-
-    public Integer getUsageLimit() { return usageLimit; }
-    public void setUsageLimit(Integer usageLimit) { this.usageLimit = usageLimit; }
-
-    public Integer getUsageCount() { return usageCount; }
-    public void setUsageCount(Integer usageCount) { this.usageCount = usageCount; }
-
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

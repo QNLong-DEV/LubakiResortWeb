@@ -1,7 +1,6 @@
 package com.lubaki.controller;
 
 import com.lubaki.dto.BookingDetailDTO;
-import com.lubaki.service.BookingDetailService;
 import com.lubaki.service.impl.BookingDetailServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -10,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/manager/bookingdetail")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
-public class BookingDetailController {
+public class BookingDetailManagerController {
 
     private final BookingDetailServiceImpl bookingDetailService;
 

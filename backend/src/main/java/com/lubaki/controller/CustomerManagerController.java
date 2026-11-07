@@ -2,6 +2,7 @@ package com.lubaki.controller;
 
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.CustomerDTO;
+import com.lubaki.entity.Account;
 import com.lubaki.service.CustomerManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -50,9 +51,10 @@ public class CustomerManagerController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateCustomer(
             @PathVariable("id") Integer id,
-            @RequestBody Map<String, Object> body
+            Account c
     ) {
-        CustomerDTO updated = customerManagerService.updateCustomer(id, body);
+        CustomerDTO updated = customerManagerService.updateCustomer(id, c);
+
         return ResponseEntity.ok(Map.of(
                 "status", "SUCCESS",
                 "message", "Cập nhật thông tin khách hàng thành công",

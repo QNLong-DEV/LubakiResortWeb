@@ -181,3 +181,38 @@ export interface CustomerDTO {
   totalBookings?: number;
   totalSpent?: number;
 }
+
+export interface ServiceDTO {
+  serviceId: number;
+  serviceName: string;
+  serviceDescription?: string;
+  servicePrice: number;
+  serviceTypeName?: string;
+  serviceTypeId?: number;
+  status: string;
+}
+
+export interface VoucherDTO {
+  id: number;
+  voucherId?: number;
+  voucherCode: string;
+  discountPercent: number;
+  maxDiscountValue?: number;
+  minValueOfBooking?: number;
+  startAt: string;
+  endAt: string;
+  usageLimit?: number;
+  usageCount?: number;
+  status: 'ACTIVE' | 'EXPIRED' | 'INACTIVE' | string;
+  createdAt?: string;
+}
+
+export interface ActivityLogsDTO{
+  id: number;
+  action : string;
+  target : string;
+  description : string;
+  performedBy : string;
+  status : "SUCCESS" | string;
+  createdAt : string;
+}

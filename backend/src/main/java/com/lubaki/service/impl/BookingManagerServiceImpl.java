@@ -1,9 +1,11 @@
 package com.lubaki.service.impl;
 
 import com.lubaki.dto.BookingDTO;
+import com.lubaki.entity.ActivityLog;
 import com.lubaki.entity.Room;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.RoomRepository;
+import com.lubaki.service.ActivityLogManagerService;
 import com.lubaki.service.BookingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -12,17 +14,19 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-public class BookingServiceImpl implements BookingService {
+
+public class BookingManagerServiceImpl implements BookingService {
 
     private final BookingRepository bookingRepository;
     private final RoomRepository roomRepository;
-
+    private final ActivityLogManagerService activityLogManagerService;
     @Override
     public List<BookingDTO> getAll() {
         return bookingRepository.getAll();
@@ -32,6 +36,21 @@ public class BookingServiceImpl implements BookingService {
     @Transactional
     public void updateStatus(Integer bookingId, String status) {
         bookingRepository.updateStatus(bookingId, status);
+        String actionName = switch (status) {
+            case "CONFIRMED" -> "Xác nhận đặt phòng";
+            case "CHECKED_IN" -> "Khách nhận phòng (Check-in)";
+            case "CHECKED_OUT" -> "Khách trả phòng (Check-out)";
+            case "CANCELLED" -> "Hủy đơn đặt phòng";
+            default -> "Cập nhật trạng thái đặt phòng";
+        };
+        ActivityLog log = new ActivityLog();
+        log.setAction(actionName);
+        log.setTarget("Đơn #" + bookingId);
+        log.setDescription("Chuyển trạng thái sang " + status);
+        log.setPerformedBy("Quản lý");
+        log.setStatus("SUCCESS");
+        log.setCreatedAt(LocalDateTime.now());
+        activityLogManagerService.save(log);
     }
 
     @Override
@@ -99,6 +118,21 @@ public class BookingServiceImpl implements BookingService {
 
         bookingRepository.insertInvoice(total, bookingId);
 
+        String actionName = switch (status) {
+            case "CONFIRMED" -> "Xác nhận đặt phòng";
+            case "CHECKED_IN" -> "Khách nhận phòng (Check-in)";
+            case "CHECKED_OUT" -> "Khách trả phòng (Check-out)";
+            case "CANCELLED" -> "Hủy đơn đặt phòng";
+            default -> "Cập nhật trạng thái đặt phòng";
+        };
+        ActivityLog log = new ActivityLog();
+        log.setAction(actionName);
+        log.setTarget("Đơn #" + bookingId);
+        log.setDescription("Chuyển trạng thái sang " + status);
+        log.setPerformedBy("Quản lý");
+        log.setStatus("SUCCESS");
+        log.setCreatedAt(LocalDateTime.now());
+        activityLogManagerService.save(log);
         return bookingId;
     }
 
