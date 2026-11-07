@@ -132,3 +132,8 @@
     font-size: 11px;
     color: #888888;
 }
+
+a.rooms-view-all {
+    display: inline-block;
+    text-decoration: none;
+}

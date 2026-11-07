@@ -1,8 +1,18 @@
 import { vouchersList } from '../data/vouchers';
 import { formatPrice } from '../data/services';
-import { countNights, getStayStatus } from './roomAvailability';
+import { countNights, defaultStay, getStayStatus } from './roomAvailability';
 
 export const TAX_PERCENT = 8;
+
+// Dòng phòng trong giỏ hàng và form đặt phòng, tương ứng một BookingDetails
+export const toBookingRoom = (room) => ({
+    id: room.code,
+    roomId: room.id,
+    name: room.name,
+    ...defaultStay,
+    pricePerNight: room.basePrice,
+    maxCapacity: room.maxCapacity,
+});
 
 // Mỗi dòng tương ứng một BookingServices: serviceId, quantity và unitPrice
 export const toBookingService = (service, quantity) => ({
@@ -85,7 +95,7 @@ export const checkVoucher = (code, subtotal, vouchers = vouchersList, now = new 
 };
 
 // Những lý do khiến khách chưa thể chuyển sang bước thanh toán
-export const getPaymentBlockers = (rooms, contact) => {
+export const getPaymentBlockers = (rooms, contact, amountOfPeople) => {
     const blockers = [];
 
     if (Object.values(contact).some((value) => !value.trim())) {
@@ -94,6 +104,16 @@ export const getPaymentBlockers = (rooms, contact) => {
     if (rooms.length === 0) {
         blockers.push('Đơn cần có ít nhất một phòng.');
     }
+
+    // Bookings.amountOfPeople bắt buộc và phải lớn hơn 0
+    const people = parseInt(amountOfPeople, 10) || 0;
+    const capacity = rooms.reduce((sum, room) => sum + room.maxCapacity, 0);
+    if (people < 1) {
+        blockers.push('Vui lòng nhập số khách.');
+    } else if (rooms.length > 0 && people > capacity) {
+        blockers.push(`Các phòng đã chọn chỉ chứa tối đa ${capacity} khách.`);
+    }
+
     rooms.forEach((room) => {
         const problem = getRoomProblem(room);
         if (problem) {

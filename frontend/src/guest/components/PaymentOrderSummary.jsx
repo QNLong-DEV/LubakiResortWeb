@@ -1,17 +1,16 @@
 import React from 'react';
 import { formatPrice } from '../data/services';
-import {
-    TAX_PERCENT,
-    describeVoucher,
-    getRoomCost,
-    getServiceCost,
-    getServiceQuantity,
-} from '../utils/bookingPayment';
-import { countNights, formatDate } from '../utils/roomAvailability';
+import { TAX_PERCENT, describeVoucher } from '../utils/bookingPayment';
+import { formatBookingCode } from '../utils/orderStore';
+import { formatDate } from '../utils/roomAvailability';
 import '../styles/PaymentOrderSummary.css';
 
-const PaymentOrderSummary = ({ order, totals }) => {
-    const { contact, rooms, services, voucher } = order;
+const PaymentOrderSummary = ({ order }) => {
+    const { contact, rooms, services, voucher, discountAmount, total } = order;
+
+    const roomTotal = rooms.reduce((sum, room) => sum + room.cost, 0);
+    const serviceTotal = services.reduce((sum, srv) => sum + srv.cost, 0);
+    const tax = total - (roomTotal + serviceTotal - discountAmount);
 
     return (
         <aside className="payment-card order-summary-card">
@@ -28,7 +27,11 @@ const PaymentOrderSummary = ({ order, totals }) => {
                 </div>
                 <div className="summary-row">
                     <span>Mã đặt phòng</span>
-                    <strong>LUBAKI-DM-001234</strong>
+                    <strong>{formatBookingCode(order)}</strong>
+                </div>
+                <div className="summary-row">
+                    <span>Số khách</span>
+                    <strong>{order.amountOfPeople} khách</strong>
                 </div>
             </div>
 
@@ -40,7 +43,7 @@ const PaymentOrderSummary = ({ order, totals }) => {
                     <div className="summary-group">
                         <div className="summary-row">
                             <span>Phòng {index + 1}</span>
-                            <strong>{room.id} - {room.name}</strong>
+                            <strong>{room.name}</strong>
                         </div>
                         <div className="summary-row">
                             <span>Lưu trú</span>
@@ -48,7 +51,7 @@ const PaymentOrderSummary = ({ order, totals }) => {
                         </div>
                         <div className="summary-row">
                             <span>Số đêm</span>
-                            <strong>{countNights(room.checkIn, room.checkOut)} đêm</strong>
+                            <strong>{room.numberOfNight} đêm</strong>
                         </div>
                         <div className="summary-row">
                             <span>Đơn giá</span>
@@ -56,7 +59,7 @@ const PaymentOrderSummary = ({ order, totals }) => {
                         </div>
                         <div className="summary-row">
                             <span>Thành tiền</span>
-                            <strong>{formatPrice(getRoomCost(room))}</strong>
+                            <strong>{formatPrice(room.cost)}</strong>
                         </div>
                     </div>
 
@@ -70,8 +73,8 @@ const PaymentOrderSummary = ({ order, totals }) => {
                     <div className="summary-group">
                         {services.map((srv) => (
                             <div className="summary-row" key={srv.serviceId}>
-                                <span>{srv.serviceName} × {getServiceQuantity(srv)}</span>
-                                <strong>{formatPrice(getServiceCost(srv))}</strong>
+                                <span>{srv.serviceName} × {srv.quantity}</span>
+                                <strong>{formatPrice(srv.cost)}</strong>
                             </div>
                         ))}
                     </div>
@@ -84,21 +87,21 @@ const PaymentOrderSummary = ({ order, totals }) => {
             <div className="summary-group">
                 <div className="summary-row">
                     <span>Tổng phòng</span>
-                    <strong>{formatPrice(totals.roomTotal)}</strong>
+                    <strong>{formatPrice(roomTotal)}</strong>
                 </div>
                 <div className="summary-row">
                     <span>Dịch vụ</span>
-                    <strong>{formatPrice(totals.serviceTotal)}</strong>
+                    <strong>{formatPrice(serviceTotal)}</strong>
                 </div>
                 {voucher && (
                     <div className="summary-row">
                         <span>Voucher {voucher.voucherCode}</span>
-                        <strong className="summary-gold">-{formatPrice(totals.discount)}</strong>
+                        <strong className="summary-gold">-{formatPrice(discountAmount)}</strong>
                     </div>
                 )}
                 <div className="summary-row">
                     <span>Thuế ({TAX_PERCENT}%)</span>
-                    <strong>{formatPrice(totals.tax)}</strong>
+                    <strong>{formatPrice(tax)}</strong>
                 </div>
             </div>
 
@@ -107,7 +110,7 @@ const PaymentOrderSummary = ({ order, totals }) => {
             {/* Tổng thanh toán */}
             <div className="summary-total-row">
                 <span>Tổng thanh toán</span>
-                <strong className="summary-total-amount">{formatPrice(totals.total)}</strong>
+                <strong className="summary-total-amount">{formatPrice(total)}</strong>
             </div>
 
             <p className="summary-footnote">

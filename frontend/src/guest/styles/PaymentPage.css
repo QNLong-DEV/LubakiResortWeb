@@ -66,3 +66,80 @@
         grid-template-columns: 1fr;
     }
 }
+
+.payment-closed-card h2 {
+    margin-bottom: 8px;
+    font-size: 18px;
+    color: #f5f5f5;
+}
+
+.payment-closed-card p {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #b0b0b0;
+}
+
+.payment-closed-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.payment-action-link {
+    padding: 10px 18px;
+    background-color: #121212;
+    color: #e0e0e0;
+    border: 1px solid #2b2b2b;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.payment-action-link:hover {
+    background-color: #1f1f1f;
+}
+
+.payment-action-link.primary {
+    background-color: #d4af37;
+    color: #141414;
+    border-color: #d4af37;
+}
+
+.payment-action-link.primary:hover {
+    background-color: #e5c349;
+}
+
+.confirmation-card {
+    max-width: 680px;
+}
+
+.confirmation-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid #222222;
+    font-size: 13px;
+    color: #999999;
+}
+
+.confirmation-row strong {
+    color: #f0f0f0;
+    text-align: right;
+}
+
+.confirmation-status {
+    color: #dec08a !important;
+}
+
+.confirmation-total {
+    border-bottom: none;
+    align-items: baseline;
+}
+
+.confirmation-total strong {
+    font-size: 22px;
+    color: #d4af37;
+}

@@ -2,18 +2,21 @@ import React from 'react';
 import Navbar from '../components/Navbar';
 import ProfileHeader from '../components/ProfileHeader';
 import ProfileForm from '../components/ProfileForm';
+import { getDisplayName, useCurrentUser } from '../utils/authStore';
 import '../styles/ProfilePage.css';
 
 const ProfilePage = () => {
+    const user = useCurrentUser();
+
     return (
         <div className="profile-page">
             <Navbar />
             <main className="profile-main-container">
                 <ProfileHeader
-                    userName="Nguyễn Minh"
-                    dateString="Thứ 3, 12 tháng 07, 2026"
+                    userName={getDisplayName(user)}
+                    dateString={new Date().toLocaleDateString('vi-VN', { dateStyle: 'full' })}
                 />
-                <ProfileForm />
+                <ProfileForm user={user} />
             </main>
         </div>
     );

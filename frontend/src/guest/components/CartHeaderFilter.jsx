@@ -7,7 +7,7 @@ const CartHeaderFilter = ({ searchTerm, setSearchTerm }) => {
             <div className="cart-title-group">
                 <h1 className="cart-main-title">Giỏ hàng đặt phòng</h1>
                 <p className="cart-subtitle">
-                    Đơn đặt phòng của bạn vẫn còn thời hạn giữ phòng. Vui lòng hoàn tất thanh toán trong 15 phút để giữ chỗ.
+                    Các phòng bạn đang quan tâm. Phòng chưa được giữ chỗ cho đến khi bạn bấm thanh toán ở bước đặt phòng.
                 </p>
             </div>
 

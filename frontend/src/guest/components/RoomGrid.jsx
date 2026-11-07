@@ -1,9 +1,16 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { floorsData } from './RoomBanner';
 import { roomsList } from '../data/rooms';
+import { toBookingRoom } from '../utils/bookingPayment';
 import '../styles/RoomGrid.css';
 
 const RoomGrid = ({ selectedFloor }) => {
     const [currentPage, setCurrentPage] = useState(1);
+    const navigate = useNavigate();
+
+    const { floorId } = floorsData.find((floor) => floor.id === selectedFloor);
+    const rooms = roomsList.filter((room) => room.floorId === floorId);
 
     return (
         <section className="room-grid-section">
@@ -12,8 +19,12 @@ const RoomGrid = ({ selectedFloor }) => {
             </h2>
 
             <div className="room-cards-grid">
-                {roomsList.map((room, index) => (
-                    <div className="room-item-card" key={index}>
+                {rooms.length === 0 && (
+                    <p className="room-grid-empty">{selectedFloor} là không gian chung, không có phòng nghỉ.</p>
+                )}
+
+                {rooms.map((room) => (
+                    <div className="room-item-card" key={room.id}>
                         <div className="room-card-img-wrap">
                             <img src={room.image} alt={room.name} />
                             <span className="badge-room-code">{room.code}</span>
@@ -22,7 +33,7 @@ const RoomGrid = ({ selectedFloor }) => {
                                     room.isAvailable ? 'available' : 'unavailable'
                                 }`}
                             >
-                                {room.status}
+                                {room.statusLabel}
                             </span>
                         </div>
 
@@ -39,9 +50,16 @@ const RoomGrid = ({ selectedFloor }) => {
                             </div>
 
                             <div className="room-card-actions">
-                                <button className="btn-room-detail">Chi tiết &rsaquo;</button>
+                                <button className="btn-room-detail" onClick={() => navigate(`/rooms/${room.id}`)}>
+                                    Chi tiết &rsaquo;
+                                </button>
                                 {room.isAvailable ? (
-                                    <button className="btn-room-book">Đặt ngay</button>
+                                    <button
+                                        className="btn-room-book"
+                                        onClick={() => navigate('/bookingform', { state: { rooms: [toBookingRoom(room)] } })}
+                                    >
+                                        Đặt ngay
+                                    </button>
                                 ) : (
                                     <button className="btn-room-disabled" disabled>
                                         Hết phòng

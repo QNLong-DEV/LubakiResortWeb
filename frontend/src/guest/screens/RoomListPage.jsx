@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import RoomBanner from '../components/RoomBanner';
+import React from 'react';
+import { useSearchParams } from 'react-router-dom';
+import RoomBanner, { floorsData } from '../components/RoomBanner';
 import RoomFilter from '../components/RoomFilter';
 import RoomGrid from '../components/RoomGrid';
 import LandingFooter from '../components/LandingFooter';
@@ -7,7 +8,14 @@ import Navbar from '../components/Navbar';
 import '../styles/RoomListPage.css';
 
 const RoomListPage = () => {
-    const [selectedFloor, setSelectedFloor] = useState('Tầng 1');
+    // Tầng nằm trên đường dẫn để bản đồ khu vực mở đúng khu và không mất khi tải lại trang
+    const [searchParams, setSearchParams] = useSearchParams();
+    const floorParam = searchParams.get('floor');
+    const selectedFloor = floorsData.some((floor) => floor.id === floorParam) ? floorParam : 'Tầng 1';
+
+    const setSelectedFloor = (floor) => {
+        setSearchParams({ floor }, { replace: true });
+    };
 
     return (
         <div className="room-list-page">

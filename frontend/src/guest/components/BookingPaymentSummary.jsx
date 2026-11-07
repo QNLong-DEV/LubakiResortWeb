@@ -15,6 +15,9 @@ import {
     getServiceCost,
     getServiceQuantity,
 } from '../utils/bookingPayment';
+import { useCurrentUser } from '../utils/authStore';
+import { removeFromCart } from '../utils/cartStore';
+import { createOrder } from '../utils/orderStore';
 import { countNights } from '../utils/roomAvailability';
 import '../styles/BookingPaymentSummary.css';
 
@@ -28,8 +31,9 @@ const CostLine = ({ label, detail, amount, hasProblem = false }) => (
     </div>
 );
 
-const BookingPaymentSummary = ({ rooms, services, contact }) => {
+const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => {
     const navigate = useNavigate();
+    const user = useCurrentUser();
     const [vouchers, setVouchers] = useState(vouchersList);
     const [voucherInput, setVoucherInput] = useState('');
     const [submittedCode, setSubmittedCode] = useState('');
@@ -55,17 +59,35 @@ const BookingPaymentSummary = ({ rooms, services, contact }) => {
     );
 
     const discountText = discount > 0 ? `-${formatPrice(discount)}` : formatPrice(0);
-    const blockers = getPaymentBlockers(rooms, contact);
+    const blockers = getPaymentBlockers(rooms, contact, amountOfPeople);
 
     // Chỉ gợi ý mã còn dùng được, chưa xét giá trị đơn tối thiểu
     const suggestedVouchers = vouchers.filter(
         (item) => !checkVoucher(item.voucherCode, item.minValueOfBooking, vouchers).error
     );
 
+    // Chỉ khi bấm thanh toán mới tạo đơn PENDING và bắt đầu giữ phòng 15 phút
     const handleCheckout = () => {
-        navigate('/payment', {
-            state: { order: { contact, rooms, services, voucher: appliedVoucher } },
+        const order = createOrder({
+            accountId: user.accountID,
+            contact,
+            amountOfPeople: parseInt(amountOfPeople, 10),
+            rooms: rooms.map((room) => ({
+                ...room,
+                numberOfNight: countNights(room.checkIn, room.checkOut),
+                cost: getRoomCost(room),
+            })),
+            services: services.map((srv) => ({
+                ...srv,
+                quantity: getServiceQuantity(srv),
+                cost: getServiceCost(srv),
+            })),
+            voucher: appliedVoucher,
+            totals: { discount, total, taxPercent: TAX_PERCENT },
         });
+
+        removeFromCart(rooms.map((room) => room.id));
+        navigate(`/payment/${order.id}`, { replace: true });
     };
 
     const handleInputChange = (value) => {

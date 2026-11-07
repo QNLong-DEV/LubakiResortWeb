@@ -1,20 +1,26 @@
 import React, { useState } from 'react';
 import '../styles/ProfileForm.css';
 
-const ProfileForm = () => {
+const genderLabels = { MALE: 'Nam', FEMALE: 'Nữ' };
+
+const ProfileForm = ({ user }) => {
+    const [birthYear = '2000', birthMonth = '01', birthDay = '01'] = user.dateBorn?.split('-') ?? [];
+
+    // Dữ liệu mẫu lưu họ ở firstName và tên ở lastName
     const [formData, setFormData] = useState({
-        lastName: 'Nguyễn',
-        firstName: 'Minh',
-        username: 'NguyenABC',
+        lastName: user.firstName ?? '',
+        firstName: user.lastName ?? '',
+        username: user.userName,
         password: '***************',
         confirmPassword: '***************',
-        gender: 'Nam',
-        birthDay: '01',
-        birthMonth: '01',
-        birthYear: '2005',
-        email: 'abc123@gmail.com',
-        phone: '09 3335 4446',
+        gender: genderLabels[user.gender] ?? 'Khác',
+        birthDay,
+        birthMonth,
+        birthYear,
+        email: user.email ?? '',
+        phone: user.phone ?? '',
     });
+    const [saveNote, setSaveNote] = useState('');
 
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -31,7 +37,8 @@ const ProfileForm = () => {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        console.log('Dữ liệu cập nhật:', { ...formData, isRobotChecked });
+        // Backend chưa có API cập nhật hồ sơ
+        setSaveNote('Chức năng cập nhật hồ sơ chưa được kết nối với hệ thống nên thay đổi chưa được lưu.');
     };
 
     return (
@@ -265,6 +272,7 @@ const ProfileForm = () => {
                     </div>
 
                     {/* Nút Cập Nhật Thông Tin */}
+                    {saveNote && <p className="profile-save-note" role="status">{saveNote}</p>}
                     <div className="profile-submit-wrap">
                         <button type="submit" className="profile-submit-btn">
                             Cập Nhật Thông Tin

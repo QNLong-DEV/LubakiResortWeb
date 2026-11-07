@@ -1,12 +1,14 @@
 import React from 'react';
 import '../styles/OrderActionFooter.css';
 
-const OrderActionFooter = ({ onEditOrder, onCancelOrder }) => {
+const OrderActionFooter = ({ canPay, onPay, onEditOrder, onCancelOrder }) => {
     return (
         <div className="order-action-footer">
-            <button type="button" className="btn-order-gold">
-                Thanh toán lại
-            </button>
+            {canPay && (
+                <button type="button" className="btn-order-gold" onClick={onPay}>
+                    Thanh toán lại
+                </button>
+            )}
 
             <button
                 type="button"

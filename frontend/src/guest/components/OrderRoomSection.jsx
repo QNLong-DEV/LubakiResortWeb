@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { formatPrice } from '../data/services';
+import { formatDate } from '../utils/roomAvailability';
 import '../styles/OrderRoomSection.css';
 
-const OrderRoomSection = ({ rooms, onOpenReview }) => {
+const OrderRoomSection = ({ rooms, canReview, onOpenReview }) => {
     const [searchTerm, setSearchTerm] = useState('');
+    const navigate = useNavigate();
 
     const filteredRooms = rooms.filter((room) =>
         room.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -26,15 +30,6 @@ const OrderRoomSection = ({ rooms, onOpenReview }) => {
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
-
-                    <button type="button" className="order-icon-filter-btn" aria-label="Lọc phòng">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d4af37" strokeWidth="2">
-                            <line x1="4" y1="8" x2="20" y2="8" />
-                            <line x1="4" y1="16" x2="20" y2="16" />
-                            <circle cx="9" cy="8" r="2" fill="#161616" />
-                            <circle cx="15" cy="16" r="2" fill="#161616" />
-                        </svg>
-                    </button>
                 </div>
             </div>
 
@@ -43,16 +38,17 @@ const OrderRoomSection = ({ rooms, onOpenReview }) => {
                     <table className="order-room-table">
                         <thead>
                             <tr>
-                                <th>Loại phòng</th>
+                                <th>Phòng</th>
                                 <th>Thời gian lưu trú</th>
-                                <th>Số khách</th>
-                                <th>Tổng chi phí</th>
+                                <th>Số đêm</th>
+                                <th>Đơn giá</th>
+                                <th>Thành tiền</th>
                                 <th className="action-col"></th>
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredRooms.map((room, index) => (
-                                <tr key={index}>
+                            {filteredRooms.map((room) => (
+                                <tr key={room.id}>
                                     <td className="room-title-cell">{room.name}</td>
                                     <td>
                                         <div className="stay-date-wrap">
@@ -62,23 +58,30 @@ const OrderRoomSection = ({ rooms, onOpenReview }) => {
                                                 <line x1="8" y1="2" x2="8" y2="6" />
                                                 <line x1="3" y1="10" x2="21" y2="10" />
                                             </svg>
-                                            <span>{room.stayPeriod}</span>
+                                            <span>{formatDate(room.checkIn)} - {formatDate(room.checkOut)}</span>
                                         </div>
                                     </td>
-                                    <td className="room-guests-cell">{room.guests}</td>
-                                    <td className="room-cost-cell">{room.totalCost}</td>
+                                    <td className="room-guests-cell">{room.numberOfNight} đêm</td>
+                                    <td className="room-guests-cell">{formatPrice(room.pricePerNight)}</td>
+                                    <td className="room-cost-cell">{formatPrice(room.cost)}</td>
                                     <td className="room-actions-cell">
                                         <div className="room-btn-group">
-                                            <button type="button" className="btn-gold-sm">
-                                                Chi tiết
-                                            </button>
                                             <button
                                                 type="button"
                                                 className="btn-gold-sm"
-                                                onClick={() => onOpenReview(room)}
+                                                onClick={() => navigate(`/rooms/${room.roomId}`)}
                                             >
-                                                Đánh giá
+                                                Chi tiết
                                             </button>
+                                            {canReview && (
+                                                <button
+                                                    type="button"
+                                                    className="btn-gold-sm"
+                                                    onClick={() => onOpenReview(room)}
+                                                >
+                                                    Đánh giá
+                                                </button>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
