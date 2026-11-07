@@ -1,0 +1,13 @@
+package com.lubaki.service;
+
+import com.lubaki.entity.Voucher;
+
+import java.util.List;
+
+public interface VoucherManagerService {
+
+    List<Voucher> getAll();
+    Voucher update(Integer id,Voucher v);
+    Voucher getById(Integer id);
+    Voucher save(Voucher v);
+}

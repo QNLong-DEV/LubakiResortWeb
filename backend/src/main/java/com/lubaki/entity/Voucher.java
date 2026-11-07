@@ -29,7 +29,7 @@ public class Voucher {
     private String voucherCode;
 
     @Column(name = "discountPercent", nullable = false, precision = 5, scale = 2)
-    private BigDecimal discountPercent;
+        private BigDecimal discountPercent;
 
     @Column(name = "maxDiscountValue", precision = 12, scale = 2)
     private BigDecimal maxDiscountValue;
@@ -38,7 +38,7 @@ public class Voucher {
     private BigDecimal minValueOfBooking = BigDecimal.ZERO;
 
     @Column(name = "startAt", nullable = false)
-    private LocalDateTime startAt;
+            private LocalDateTime startAt;
 
     @Column(name = "endAt", nullable = false)
     private LocalDateTime endAt;

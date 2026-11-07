@@ -1,44 +1,173 @@
-import { Icon } from '../components/Icon';
-import { Badge, Search, Select, ListPage, Pagination } from '../components/UI';
-import { logsData } from '../data/mockData';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import { Badge, Search, ListPage, Pagination } from '../components/UI';
+import { ActivityLogsDTO } from '../types';
 
 export function LogsScreen() {
+  const [logs, setLogs] = useState<ActivityLogsDTO[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<boolean>(false);
+  const [search, setSearch] = useState<string>('');
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
+  const [page, setPage] = useState<number>(1);
+  const pageSize = 8;
+
+  // 1. Tải danh sách nhật ký từ Backend
+  const fetchLogs = async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      const res = await axios.get('http://localhost:8080/api/manager/activityLogs');
+      setLogs(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      console.error('Lỗi tải nhật ký:', err);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchLogs();
+  }, []);
+
+  // 2. Tìm kiếm theo từ khóa và khoảng thời gian (Từ ngày - Đến ngày)
+  const filteredLogs = logs.filter(r => {
+    // Lọc theo từ khóa tìm kiếm
+    const q = search.toLowerCase().trim();
+    if (q) {
+      const matchAction = (r.action || '').toLowerCase().includes(q);
+      const matchTarget = (r.target || '').toLowerCase().includes(q);
+      const matchDesc = (r.description || '').toLowerCase().includes(q);
+      const matchUser = (r.performedBy || '').toLowerCase().includes(q);
+      if (!matchAction && !matchTarget && !matchDesc && !matchUser) return false;
+    }
+
+    // Lọc theo ngày
+    const logDate = (r.createdAt || '').slice(0, 10);
+    if (dateFrom && logDate && logDate < dateFrom) return false;
+    if (dateTo && logDate && logDate > dateTo) return false;
+
+    return true;
+  });
+
+  // 3. Phân trang
+  const paginatedLogs = filteredLogs.slice((page - 1) * pageSize, page * pageSize);
+
+  // Định dạng ngày giờ hiển thị
+  const formatDate = (isoStr: string) => {
+    if (!isoStr) return '—';
+    const d = new Date(isoStr);
+    return isNaN(d.getTime()) ? isoStr : d.toLocaleString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
   return (
     <ListPage 
       title="Nhật ký hoạt động" 
       subtitle="Truy vết các thao tác quan trọng trong hệ thống"
     >
       <div className="filters">
-        <Search placeholder="Tìm hành động, đối tượng..."/>
-        <div className="date-chip">
-          <Icon name="calendar"/> 18/05/2026 – 24/05/2026
+        <Search 
+          value={search}
+          onChange={v => { setSearch(v); setPage(1); }}
+          placeholder="Tìm hành động, đối tượng, mô tả, người thực hiện..."
+        />
+
+        {/* Bộ lọc ngày tháng */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, padding: '5px 12px' }}>
+          <small style={{ color: '#64748b', fontSize: 12, fontWeight: 600 }}>Từ:</small>
+          <input 
+            type="date"
+            value={dateFrom}
+            onChange={e => { setDateFrom(e.target.value); setPage(1); }}
+            style={{ border: 'none', outline: 'none', fontSize: 13, background: 'transparent' }}
+          />
+          <small style={{ color: '#64748b', fontSize: 12, fontWeight: 600 }}>Đến:</small>
+          <input 
+            type="date"
+            value={dateTo}
+            onChange={e => { setDateTo(e.target.value); setPage(1); }}
+            style={{ border: 'none', outline: 'none', fontSize: 13, background: 'transparent' }}
+          />
+          {(dateFrom || dateTo) && (
+            <button 
+              onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }}
+              title="Xóa bộ lọc ngày"
+              style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#ef4444', fontWeight: 'bold', fontSize: 14, marginLeft: 4 }}
+            >
+              ✕
+            </button>
+          )}
         </div>
-        <Select><option>Tất cả quản lý</option></Select>
-        <Select><option>Tất cả hành động</option></Select>
       </div>
 
       <div className="card table-card">
         <table>
           <thead>
             <tr>
-              {['Thời gian', 'Người thực hiện', 'Hành động', 'Đối tượng', 'Mô tả', 'Kết quả'].map(x => (
-                <th key={x}>{x}</th>
-              ))}
+              <th>Thời gian</th>
+              <th>Người thực hiện</th>
+              <th>Hành động</th>
+              <th>Đối tượng</th>
+              <th>Mô tả chi tiết</th>
+              <th>Kết quả</th>
             </tr>
           </thead>
           <tbody>
-            {logsData.map((r, idx) => (
-              <tr key={idx}>
-                {r.map((x, i) => (
-                  <td key={i}>
-                    {i === 2 || i === 3 ? <b>{x}</b> : i === 5 ? <Badge tone="active">{x}</Badge> : x}
-                  </td>
-                ))}
+            {loading ? (
+              <tr>
+                <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: '#94a3b8' }}>
+                  Đang tải nhật ký hoạt động...
+                </td>
               </tr>
-            ))}
+            ) : error ? (
+              <tr>
+                <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: '#ef4444' }}>
+                  Không thể tải nhật ký hoạt động. Vui lòng thử lại sau.
+                </td>
+              </tr>
+            ) : filteredLogs.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: '#94a3b8' }}>
+                  {search || dateFrom || dateTo 
+                    ? 'Không tìm thấy nhật ký nào phù hợp với bộ lọc.' 
+                    : 'Không có dữ liệu nhật ký nào.'}
+                </td>
+              </tr>
+            ) : (
+              paginatedLogs.map(r => (
+                <tr key={r.id}>
+                  <td>
+                    <small style={{ color: '#64748b' }}>{formatDate(r.createdAt)}</small>
+                  </td>
+                  <td><b>{r.performedBy || 'Quản lý'}</b></td>
+                  <td><b>{r.action}</b></td>
+                  <td><code>{r.target || '—'}</code></td>
+                  <td>{r.description || '—'}</td>
+                  <td>
+                    <Badge tone={r.status === 'SUCCESS' ? 'success' : 'danger'}>
+                      {r.status === 'SUCCESS' ? 'Thành công' : 'Thất bại'}
+                    </Badge>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
-        <Pagination/>
+
+        <Pagination 
+          current={page}
+          total={filteredLogs.length}
+          pageSize={pageSize}
+          onChange={setPage}
+        />
       </div>
     </ListPage>
   );

@@ -1,0 +1,34 @@
+package com.lubaki.controller;
+
+import com.lubaki.entity.Voucher;
+import com.lubaki.service.VoucherManagerService;
+import com.lubaki.service.VoucherService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/manager/vouchers")
+@CrossOrigin(origins = "http://localhost:5173")
+public class VoucherManagerController {
+    private final VoucherManagerService voucherManagerService;
+
+    @GetMapping
+    public List<Voucher> getAll(){
+        return voucherManagerService.getAll();
+    }
+    @GetMapping("/{id}")
+    public Voucher getById(@PathVariable Integer id){
+        return voucherManagerService.getById(id);
+    }
+    @PostMapping
+    public Voucher save(@RequestBody Voucher v){
+        return voucherManagerService.save(v);
+    }
+    @PutMapping("/{id}")
+    public Voucher update(@PathVariable Integer id,@RequestBody Voucher v){
+        return voucherManagerService.update(id,v);
+    }
+}

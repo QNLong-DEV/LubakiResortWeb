@@ -231,6 +231,10 @@
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/repo/ProductRepo.java" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/service/CategoryService.java" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/service/ProductService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/ActivityLogManagerController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/ActivityLogRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/ActivityLogManagerService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/ActivityLogManagerServiceImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/Accounts_DAO.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/Classes_DAO.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/EnrollDAO.java" beforeDir="false" />
@@ -864,9 +868,13 @@
       <change beforePath="$PROJECT_DIR$/../../../baiTap/baiTapLyThuyet/Bai3_4/23691591_NguyenTienDat_Tuan4_BTVN/src/main/webapp/product-list.jsp" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../demo1/src/main/java/iuh/fit/demo1/util/JPAUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/../../../demo1/src/main/java/iuh/fit/demo1/util/JPAUtil.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Room.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Room.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/RoomType.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/RoomType.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Zone.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Zone.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/CustomerManagerController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/CustomerManagerController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ActivityLog.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ActivityLog.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/CustomerManagerService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/CustomerManagerService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/BookingServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/BookingManagerServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/CustomerManagerServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/CustomerManagerServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/RoomManagerServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/RoomManagerServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/ServiceManagerImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/ServiceManagerImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -905,61 +913,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0000000000125937" />
-      <entry key="S5" value="1.0000436578319145" />
-      <entry key="S10" value="1.0066090940792687" />
-      <entry key="S30" value="1.2543447398264358" />
-      <entry key="S60" value="2.4697703990614124" />
-      <entry key="M2" value="5.826693475021742" />
-      <entry key="M5" value="11.702222480672162" />
-      <entry key="M10" value="18.447491660320875" />
-      <entry key="M15" value="27.376294497431637" />
-      <entry key="M30" value="60.829407629925875" />
-      <entry key="H1" value="123.64106992043972" />
-      <entry key="H2" value="201.0633908248953" />
-      <entry key="H4" value="267.22434966408355" />
-      <entry key="D1" value="346.5637634128893" />
-      <entry key="W1" value="363.13881710828673" />
+      <entry key="MS100" value="1.0216135166994649E-16" />
+      <entry key="MS500" value="6.338168545403789E-4" />
+      <entry key="S2" value="0.17851283751658137" />
+      <entry key="S5" value="0.6913089211097554" />
+      <entry key="S10" value="1.2115575381155124" />
+      <entry key="S30" value="2.0600879665618193" />
+      <entry key="S60" value="2.6436382536731746" />
+      <entry key="M2" value="4.2054734097764195" />
+      <entry key="M5" value="13.153832147996628" />
+      <entry key="M10" value="31.967055188201552" />
+      <entry key="M15" value="50.49118594857281" />
+      <entry key="M30" value="100.38313888759967" />
+      <entry key="H1" value="180.96122480107715" />
+      <entry key="H2" value="294.227967752033" />
+      <entry key="H4" value="411.0035238263909" />
+      <entry key="D1" value="577.0194350942597" />
+      <entry key="W1" value="615.2729013810377" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="2.8465495896733604E-150" />
-      <entry key="MS500" value="1.2327180381994191E-30" />
-      <entry key="S2" value="3.3584646375671115E-8" />
-      <entry key="S5" value="0.001292881118066433" />
-      <entry key="S10" value="0.06024773723438191" />
-      <entry key="S30" value="1.0029215449111302" />
-      <entry key="S60" value="2.7201892302732196" />
-      <entry key="M2" value="5.823082066654175" />
-      <entry key="M5" value="10.493740684511906" />
-      <entry key="M10" value="15.203914481969582" />
-      <entry key="M15" value="21.054536490395503" />
-      <entry key="M30" value="42.118881442718575" />
-      <entry key="H1" value="81.09633002744111" />
-      <entry key="H2" value="129.6516898399025" />
-      <entry key="H4" value="171.64314942051877" />
-      <entry key="D1" value="222.47954624883718" />
-      <entry key="W1" value="233.15538824754387" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.000002381826901" />
+      <entry key="S5" value="1.0056333155433703" />
+      <entry key="S10" value="1.0750554164825588" />
+      <entry key="S30" value="1.4218201751692614" />
+      <entry key="S60" value="1.6495681739758008" />
+      <entry key="M2" value="1.8383057688380193" />
+      <entry key="M5" value="3.9374217305674337" />
+      <entry key="M10" value="12.518163110187219" />
+      <entry key="M15" value="22.931550801537973" />
+      <entry key="M30" value="53.903084277808084" />
+      <entry key="H1" value="105.84621564248536" />
+      <entry key="H2" value="178.83832019277736" />
+      <entry key="H4" value="253.98689320392745" />
+      <entry key="D1" value="360.96843237404653" />
+      <entry key="W1" value="385.65684136491893" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.00808800721751076" />
-      <entry key="MS500" value="0.3815648022401398" />
-      <entry key="S2" value="0.7859448834755898" />
-      <entry key="S5" value="0.9093348826174311" />
-      <entry key="S10" value="1.0152530824499415" />
-      <entry key="S30" value="2.2104831501048063" />
-      <entry key="S60" value="5.136286169752099" />
-      <entry key="M2" value="11.594347690196924" />
-      <entry key="M5" value="22.156271832486237" />
-      <entry key="M10" value="33.62094624596947" />
-      <entry key="M15" value="48.40064295293579" />
-      <entry key="M30" value="102.91510353076204" />
-      <entry key="H1" value="204.70413998243814" />
-      <entry key="H2" value="330.688075397298" />
-      <entry key="H4" value="438.84950388995657" />
-      <entry key="D1" value="569.0394025973644" />
-      <entry key="W1" value="596.2936199418812" />
+      <entry key="MS100" value="6.875995350741426E-6" />
+      <entry key="MS500" value="0.0931946006492291" />
+      <entry key="S2" value="0.7138220022438551" />
+      <entry key="S5" value="1.461796834187108" />
+      <entry key="S10" value="2.145644538552885" />
+      <entry key="S30" value="3.411155599965868" />
+      <entry key="S60" value="4.249558749008713" />
+      <entry key="M2" value="6.0142838671704615" />
+      <entry key="M5" value="17.0573683833965" />
+      <entry key="M10" value="44.44115428419097" />
+      <entry key="M15" value="73.3749442432099" />
+      <entry key="M30" value="154.23735715268165" />
+      <entry key="H1" value="286.76252614208255" />
+      <entry key="H2" value="473.0291173620734" />
+      <entry key="H4" value="664.9641183097638" />
+      <entry key="D1" value="937.9816326912335" />
+      <entry key="W1" value="1000.9287906853989" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -987,7 +995,7 @@
     "Spring Boot.BackendApplication.executor": "Run",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
-    "git-widget-placeholder": "QuanLyDichVu",
+    "git-widget-placeholder": "ActivityLogs",
     "ignore.virus.scanning.warn.message": "true",
     "junie.onboarding.icon.badge.shown": "true",
     "kotlin-language-version-configured": "true",
