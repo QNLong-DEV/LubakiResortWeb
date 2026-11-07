@@ -5,13 +5,24 @@ dist/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
+# Cache build của TypeScript, mỗi máy tự sinh lại
+*.tsbuildinfo
+.vite/
 
 # Hệ thống Java & Backend Spring Boot
 backend/target/
 target/
+build/
+out/
+.gradle/
 *.class
 *.jar
 *.war
+
+# Log khi chạy ứng dụng
+*.log
+logs/
 
 # Biến môi trường
 .env
@@ -21,6 +32,21 @@ target/
 # Cấu hình IDE & Hệ điều hành
 .idea/
 *.iml
+*.ipr
+*.iws
 .vscode/
+.history/
+*.swp
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Cấu hình riêng của các công cụ AI trên từng máy
+.ai/
+.claude/settings.local.json
+
+# Bản sao lưu database (chứa dữ liệu và hash mật khẩu)
+database/backups/
+
+# File khóa tạm của Microsoft Office khi đang mở tài liệu
+~$*
