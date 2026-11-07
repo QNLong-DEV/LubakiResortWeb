@@ -2,18 +2,11 @@ package com.lubaki.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "Invoices")
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
 public class Invoice {
 
     @Id
@@ -47,6 +40,7 @@ public class Invoice {
     @JsonIgnore
     private Booking booking;
 
+    public Invoice() {}
 
     @PrePersist
     protected void onCreate() {
@@ -55,5 +49,30 @@ public class Invoice {
         }
     }
 
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
 
+    public String getInvoiceType() { return invoiceType; }
+    public void setInvoiceType(String invoiceType) { this.invoiceType = invoiceType; }
+
+    public BigDecimal getTaxPercent() { return taxPercent; }
+    public void setTaxPercent(BigDecimal taxPercent) { this.taxPercent = taxPercent; }
+
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
+
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+
+    public String getNote() { return note; }
+    public void setNote(String note) { this.note = note; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public LocalDateTime getCreateAt() { return createAt; }
+    public void setCreateAt(LocalDateTime createAt) { this.createAt = createAt; }
+
+    public Booking getBooking() { return booking; }
+    public void setBooking(Booking booking) { this.booking = booking; }
 }

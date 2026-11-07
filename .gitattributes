@@ -1,0 +1,20 @@
+# Thống nhất ký tự xuống dòng giữa các máy (Windows CRLF / macOS-Linux LF):
+# trong repo luôn lưu LF, khi checkout Git tự đổi theo hệ điều hành.
+* text=auto
+
+# Script chạy trên Linux/macOS luôn giữ LF, script Windows luôn giữ CRLF
+*.sh   text eol=lf
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+
+# File nhị phân: không so sánh/gộp từng dòng (Git không merge được các file này)
+*.docx binary
+*.xlsx binary
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.jar  binary

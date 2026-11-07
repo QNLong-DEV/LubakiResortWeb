@@ -20,10 +20,10 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
     @Query(value = """
         SELECT 
             b.bookingID AS bookingID,
-            b.checkInTime AS checkInTime,
-            b.checkOutTime AS checkOutTime,
-            COALESCE(NULLIF(bd.checkInDate, '0000-00-00'), b.checkInDate) AS checkInDate,
-            COALESCE(NULLIF(bd.checkOutDate, '0000-00-00'), b.checkOutDate) AS checkOutDate,
+            MIN(bd.checkInTime) AS checkInTime,
+            MAX(bd.checkOutTime) AS checkOutTime,
+            MIN(bd.checkInDate) AS checkInDate,
+            MAX(bd.checkOutDate) AS checkOutDate,
             b.amountOfRoom AS amountOfRoom,
             b.amountOfPeople AS amountOfPeople,
             b.discountAmount AS discountAmount,
@@ -50,10 +50,10 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
     @Query(value = """
         SELECT 
             b.bookingID AS bookingID,
-            b.checkInTime AS checkInTime,
-            b.checkOutTime AS checkOutTime,
-            COALESCE(NULLIF(bd.checkInDate, '0000-00-00'), b.checkInDate) AS checkInDate,
-            COALESCE(NULLIF(bd.checkOutDate, '0000-00-00'), b.checkOutDate) AS checkOutDate,
+            MIN(bd.checkInTime) AS checkInTime,
+            MAX(bd.checkOutTime) AS checkOutTime,
+            MIN(bd.checkInDate) AS checkInDate,
+            MAX(bd.checkOutDate) AS checkOutDate,
             b.amountOfRoom AS amountOfRoom,
             b.amountOfPeople AS amountOfPeople,
             b.discountAmount AS discountAmount,
@@ -126,8 +126,8 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
     @Modifying
     @Transactional
     @Query(value = """
-        INSERT INTO Bookings (amountOfRoom, amountOfPeople, discountAmount, totalOfBooking, isModified, status, nameOfCustomer, phoneOfCustomer, emailOfCustomer, accountID, checkInDate, checkOutDate, createdAt)
-        VALUES (:amountOfRoom, :amountOfPeople, 0, :totalOfBooking, 0, :status, :nameOfCustomer, :phoneOfCustomer, :emailOfCustomer, :accountID, :checkInDate, :checkOutDate, NOW())
+        INSERT INTO Bookings (amountOfRoom, amountOfPeople, discountAmount, totalOfBooking, isModified, status, nameOfCustomer, phoneOfCustomer, emailOfCustomer, accountID, createdAt)
+        VALUES (:amountOfRoom, :amountOfPeople, 0, :totalOfBooking, 0, :status, :nameOfCustomer, :phoneOfCustomer, :emailOfCustomer, :accountID, NOW())
         """, nativeQuery = true)
     int insertBooking(
         @Param("amountOfRoom") Integer amountOfRoom,
@@ -137,9 +137,7 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
         @Param("nameOfCustomer") String nameOfCustomer,
         @Param("phoneOfCustomer") String phoneOfCustomer,
         @Param("emailOfCustomer") String emailOfCustomer,
-        @Param("accountID") Integer accountId,
-        @Param("checkInDate") LocalDate checkInDate,
-        @Param("checkOutDate") LocalDate checkOutDate
+        @Param("accountID") Integer accountId
     );
 
     @Query(value = "SELECT LAST_INSERT_ID()", nativeQuery = true)

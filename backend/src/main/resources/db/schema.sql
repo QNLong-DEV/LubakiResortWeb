@@ -236,10 +236,35 @@ CREATE TABLE IF NOT EXISTS `Invoices` (
         note LONGTEXT NULL,
         status VARCHAR(30) NOT NULL,
         createAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        payerBankName VARCHAR(100) NULL,
+        payerAccountLast4 CHAR(4) NULL,
+        payerAccountHolder VARCHAR(150) NULL,
         bookingID INT NOT NULL,
         CONSTRAINT FK_Invoices_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID),
         CONSTRAINT CK_Invoices_amount CHECK (amount >= 0),
         CONSTRAINT CK_Invoices_tax CHECK (taxPercent IS NULL OR (taxPercent >= 0 AND taxPercent <= 100))
+    );
+
+
+CREATE TABLE IF NOT EXISTS `BookingCancellations` (
+        cancellationID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        reason VARCHAR(255) NOT NULL,
+        note VARCHAR(500) NULL,
+        cancelledAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        penaltyPercent DECIMAL(5,2) NOT NULL,
+        penaltyAmount DECIMAL(12,2) NOT NULL,
+        paidAmount DECIMAL(12,2) NOT NULL,
+        refundAmount DECIMAL(12,2) NOT NULL,
+        refundStatus VARCHAR(30) NOT NULL,
+        refundedAt DATETIME NULL,
+        emailSentAt DATETIME NULL,
+        bookingID INT NOT NULL,
+        cancelledBy INT NOT NULL,
+        CONSTRAINT UQ_BookingCancellations_booking UNIQUE (bookingID),
+        CONSTRAINT FK_BookingCancellations_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID),
+        CONSTRAINT FK_BookingCancellations_Accounts FOREIGN KEY (cancelledBy) REFERENCES Accounts(accountID),
+        CONSTRAINT CK_BookingCancellations_percent CHECK (penaltyPercent >= 0 AND penaltyPercent <= 100),
+        CONSTRAINT CK_BookingCancellations_amounts CHECK (penaltyAmount >= 0 AND paidAmount >= 0 AND refundAmount >= 0)
     );
 
 
