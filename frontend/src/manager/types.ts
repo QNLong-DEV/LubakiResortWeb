@@ -192,3 +192,17 @@ export interface ServiceDTO {
   status: string;
 }
 
+export interface VoucherDTO {
+  id: number;
+  voucherId?: number;
+  voucherCode: string;
+  discountPercent: number;
+  maxDiscountValue?: number;
+  minValueOfBooking?: number;
+  startAt: string;
+  endAt: string;
+  usageLimit?: number;
+  usageCount?: number;
+  status: 'ACTIVE' | 'EXPIRED' | 'INACTIVE' | string;
+  createdAt?: string;
+}

@@ -22,4 +22,6 @@ public class VoucherServiceImpl implements VoucherService {
     public List<Voucher> getAvailableVouchers() {
         return voucherRepository.findAvailable(LocalDateTime.now());
     }
+
+
 }

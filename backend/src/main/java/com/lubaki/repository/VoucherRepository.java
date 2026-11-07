@@ -22,4 +22,5 @@ public interface VoucherRepository extends JpaRepository<Voucher, Integer> {
             ORDER BY v.id
             """)
     List<Voucher> findAvailable(@Param("now") LocalDateTime now);
+    
 }
