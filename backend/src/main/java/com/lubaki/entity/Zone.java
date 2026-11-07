@@ -26,5 +26,18 @@ public class Zone {
     @Column(name = "status", nullable = false, length = 30)
     private String status = "ACTIVE";
 
+    @Column(name = "badge", length = 100)
+    private String badge;
 
+    @Column(name = "subtitle", length = 255)
+    private String subtitle;
+
+    @Column(name = "serviceHours", length = 100)
+    private String serviceHours;
+
+    @Column(name = "capacityInfo", length = 100)
+    private String capacityInfo;
+
+    @Column(name = "galleryCaption", length = 150)
+    private String galleryCaption;
 }

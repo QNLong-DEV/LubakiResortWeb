@@ -244,3 +244,9 @@
         margin-left: 0;
     }
 }
+
+.profile-save-note {
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: #d16806;
+}

@@ -128,3 +128,21 @@
     color: #d4af37;
     font-size: 14px;
 }
+
+.btn-report-payment {
+    width: 100%;
+    margin-bottom: 14px;
+    padding: 13px;
+    background-color: #d4af37;
+    color: #141414;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-report-payment:hover {
+    background-color: #e5c349;
+}

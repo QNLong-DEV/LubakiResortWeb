@@ -134,3 +134,9 @@
     background-color: #1f1f1f;
     border-color: #444444;
 }
+
+.btn-cart-checkout:disabled,
+.btn-cart-cancel:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

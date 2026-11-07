@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { getDisplayName, useCurrentUser } from '../utils/authStore';
+import { formatBookingCode, getOrders } from '../utils/orderStore';
 import '../styles/RoomDetailReviews.css';
 
 const initialReviews = [
@@ -31,28 +33,26 @@ const initialReviews = [
     },
 ];
 
-// Dữ liệu mẫu, trùng với các đơn trong trang Lịch sử đặt phòng
-const mockStays = {
-    'LUB-2023-001': { statusType: 'completed', nights: 3 },
-    'LUB-2023-089': { statusType: 'pending', nights: 3 },
-    'LUB-2023-102': { statusType: 'cancelled', nights: 2 },
-};
-
 const filterOptions = ['Tất cả', '5 sao', '4 sao', '3 sao', '2 sao', '1 sao'];
 
 const unverifiedState = { status: 'idle', message: 'Chưa xác thực', stay: null };
 
-// Backend chưa có API xác thực, sau này thay phần tra cứu mockStays bằng lời gọi API
-const verifyBookingCode = (code) => {
+// Backend chưa có API đánh giá nên tra cứu trong dữ liệu đơn của frontend
+const verifyBookingCode = (code, roomCode, user) => {
     if (!code) {
         return { status: 'error', message: 'Vui lòng nhập mã đặt phòng.', stay: null };
     }
-
-    const stay = mockStays[code];
-    if (!stay) {
-        return { status: 'error', message: 'Không tìm thấy mã đặt phòng này.', stay: null };
+    if (!user) {
+        return { status: 'error', message: 'Vui lòng đăng nhập để xác thực mã đặt phòng.', stay: null };
     }
-    if (stay.statusType !== 'completed') {
+
+    const order = getOrders().find(
+        (item) => formatBookingCode(item) === code && item.accountId === user.accountID
+    );
+    if (!order) {
+        return { status: 'error', message: 'Không tìm thấy mã đặt phòng này trong tài khoản của bạn.', stay: null };
+    }
+    if (order.status !== 'CHECKED_OUT') {
         return {
             status: 'error',
             message: 'Chỉ có thể đánh giá sau khi kỳ lưu trú đã hoàn tất.',
@@ -60,7 +60,12 @@ const verifyBookingCode = (code) => {
         };
     }
 
-    return { status: 'verified', message: `Đã xác thực mã ${code}`, stay };
+    const stay = order.rooms.find((room) => room.id === roomCode);
+    if (!stay) {
+        return { status: 'error', message: 'Đơn này không có kỳ lưu trú tại phòng đang xem.', stay: null };
+    }
+
+    return { status: 'verified', message: `Đã xác thực mã ${code}`, stay: { nights: stay.numberOfNight } };
 };
 
 const StarIcon = ({ filled, size = 14 }) => (
@@ -86,7 +91,11 @@ const renderStars = (count) => (
     </span>
 );
 
-const RoomDetailReviews = () => {
+const getInitials = (name) =>
+    name.split(' ').filter(Boolean).slice(-2).map((word) => word[0].toUpperCase()).join('');
+
+const RoomDetailReviews = ({ roomCode }) => {
+    const user = useCurrentUser();
     const [reviews, setReviews] = useState(initialReviews);
     const [selectedFilter, setSelectedFilter] = useState('Tất cả');
     const [userRating, setUserRating] = useState(4);
@@ -110,7 +119,7 @@ const RoomDetailReviews = () => {
 
     const handleVerify = () => {
         setIsSubmitted(false);
-        setVerification(verifyBookingCode(bookingCode.trim().toUpperCase()));
+        setVerification(verifyBookingCode(bookingCode.trim().toUpperCase(), roomCode, user));
     };
 
     const handleBookingCodeChange = (e) => {
@@ -153,8 +162,8 @@ const RoomDetailReviews = () => {
             id: Date.now(),
             stars: userRating,
             comment,
-            initials: 'NM',
-            author: 'Nguyễn Minh',
+            initials: getInitials(getDisplayName(user)),
+            author: getDisplayName(user),
             nights: verification.stay.nights,
         };
 

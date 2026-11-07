@@ -104,3 +104,8 @@
     font-size: 11.5px;
     color: #888888;
 }
+
+.order-table-empty {
+    text-align: center;
+    color: #8c8c8c;
+}

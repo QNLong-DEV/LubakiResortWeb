@@ -194,3 +194,19 @@
     background-color: #e5c349;
     transform: translateY(-2px);
 }
+
+.btn-gold-action:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.room-action-note {
+    margin-top: 12px;
+    font-size: 13px;
+    text-align: center;
+    color: #a0a0a0;
+}
+
+.room-action-note a {
+    color: #d4af37;
+}

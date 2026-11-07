@@ -24,3 +24,13 @@
     color: #d4af37;
     font-weight: 600;
 }
+
+.room-not-found {
+    padding: 80px 0;
+    text-align: center;
+    color: #a0a0a0;
+}
+
+.room-not-found a {
+    color: #d4af37;
+}

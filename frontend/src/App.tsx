@@ -12,6 +12,10 @@ import PaymentPage from './guest/screens/PaymentPage';
 import BookingHistoryPage from './guest/screens/BookingHistoryPage';
 import BookingCartPage from './guest/screens/BookingCartPage';
 import BookingDetailPage from './guest/screens/BookingDetailPage';
+import BookingConfirmationPage from './guest/screens/BookingConfirmationPage';
+import CancelBookingPage from './guest/screens/CancelBookingPage';
+import ZoneDetailPage from './guest/screens/ZoneDetailPage';
+import RequireLogin from './guest/components/RequireLogin';
 function ViewSwitcher() {
   const location = useLocation();
   const isManager = location.pathname.startsWith('/manager') || location.pathname === '/';
@@ -81,13 +85,19 @@ export default function App() {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/home" element={<LandingPage />} />
         <Route path="/rooms" element={<RoomListPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/roomdetail" element={<RoomDetailPage />} />
-        <Route path="/bookingform" element={<BookingPage />} />
-        <Route path="/payment" element={<PaymentPage />} />
-        <Route path="/bookinghistory" element={<BookingHistoryPage />} />
+        <Route path="/rooms/:id" element={<RoomDetailPage />} />
+        <Route path="/area/:id" element={<ZoneDetailPage />} />
         <Route path="/bookingcart" element={<BookingCartPage />} />
-        <Route path="/bookingdetail" element={<BookingDetailPage />} />
+        <Route path="/profile" element={<RequireLogin><ProfilePage /></RequireLogin>} />
+        <Route path="/bookingform" element={<RequireLogin><BookingPage /></RequireLogin>} />
+        <Route path="/payment/:id" element={<RequireLogin><PaymentPage /></RequireLogin>} />
+        <Route path="/bookinghistory" element={<RequireLogin><BookingHistoryPage /></RequireLogin>} />
+        <Route path="/bookings/:id" element={<RequireLogin><BookingDetailPage /></RequireLogin>} />
+        <Route path="/bookings/:id/confirmation" element={<RequireLogin><BookingConfirmationPage /></RequireLogin>} />
+        <Route path="/bookings/:id/cancel" element={<RequireLogin><CancelBookingPage /></RequireLogin>} />
+        <Route path="/roomdetail" element={<Navigate to="/rooms" replace />} />
+        <Route path="/payment" element={<Navigate to="/bookinghistory" replace />} />
+        <Route path="/bookingdetail" element={<Navigate to="/bookinghistory" replace />} />
         <Route path="/" element={<Navigate to="/manager" replace />} />
         <Route path="*" element={<Navigate to="/manager" replace />} />
       </Routes>

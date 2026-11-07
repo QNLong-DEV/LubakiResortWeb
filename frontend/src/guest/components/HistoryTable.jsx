@@ -1,7 +1,27 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { formatPrice } from '../data/services';
+import { bookingStatusLabels, formatBookingCode } from '../utils/orderStore';
+import { formatDate } from '../utils/roomAvailability';
 import '../styles/HistoryTable.css';
 
+const statusBadgeClasses = {
+    PENDING: 'pending',
+    CONFIRMED: 'confirmed',
+    CHECKED_OUT: 'completed',
+    CANCELLED: 'cancelled',
+};
+
+// Một đơn có nhiều phòng nên lấy từ ngày nhận sớm nhất đến ngày trả muộn nhất
+const getStayPeriod = (rooms) => {
+    const checkIn = rooms.map((room) => room.checkIn).sort()[0];
+    const checkOut = rooms.map((room) => room.checkOut).sort().at(-1);
+    return `${formatDate(checkIn)} - ${formatDate(checkOut)}`;
+};
+
 const HistoryTable = ({ bookings }) => {
+    const navigate = useNavigate();
+
     return (
         <section className="history-table-card">
             <div className="history-table-responsive">
@@ -9,6 +29,7 @@ const HistoryTable = ({ bookings }) => {
                     <thead>
                         <tr>
                             <th>Mã đơn hàng</th>
+                            <th>Ngày đặt</th>
                             <th>Số lượng phòng</th>
                             <th>Thời gian lưu trú</th>
                             <th>Tổng chi phí</th>
@@ -20,10 +41,9 @@ const HistoryTable = ({ bookings }) => {
                         {bookings.length > 0 ? (
                             bookings.map((order) => (
                                 <tr key={order.id}>
-                                    <td className="order-id-cell">
-                                        {order.id.replace(/-(?=\d+$)/, '-\n')}
-                                    </td>
-                                    <td className="room-count-cell">{order.roomCount}</td>
+                                    <td className="order-id-cell">{formatBookingCode(order)}</td>
+                                    <td>{new Date(order.createdAt).toLocaleDateString('vi-VN')}</td>
+                                    <td className="room-count-cell">{order.rooms.length}</td>
                                     <td>
                                         <div className="stay-period-cell">
                                             <svg
@@ -39,19 +59,28 @@ const HistoryTable = ({ bookings }) => {
                                                 <line x1="8" y1="2" x2="8" y2="6" />
                                                 <line x1="3" y1="10" x2="21" y2="10" />
                                             </svg>
-                                            <span>{order.stayPeriod}</span>
+                                            <span>{getStayPeriod(order.rooms)}</span>
                                         </div>
                                     </td>
-                                    <td className="total-cost-cell">{order.totalCost}</td>
+                                    <td className="total-cost-cell">{formatPrice(order.total)}</td>
                                     <td>
                                         <span
-                                            className={`history-status-badge ${order.statusType}`}
+                                            className={`history-status-badge ${statusBadgeClasses[order.status]}`}
                                         >
-                                            {order.status}
+                                            {bookingStatusLabels[order.status]}
                                         </span>
+                                        {order.cancellation && (
+                                            <small className="history-cancel-reason">
+                                                Lý do: {order.cancellation.reason}
+                                            </small>
+                                        )}
                                     </td>
                                     <td className="text-right">
-                                        <button type="button" className="btn-order-detail">
+                                        <button
+                                            type="button"
+                                            className="btn-order-detail"
+                                            onClick={() => navigate(`/bookings/${order.id}`)}
+                                        >
                                             Chi tiết
                                         </button>
                                     </td>
@@ -59,7 +88,7 @@ const HistoryTable = ({ bookings }) => {
                             ))
                         ) : (
                             <tr>
-                                <td colSpan="6" className="empty-table-msg">
+                                <td colSpan="7" className="empty-table-msg">
                                     Không tìm thấy đơn đặt phòng phù hợp.
                                 </td>
                             </tr>

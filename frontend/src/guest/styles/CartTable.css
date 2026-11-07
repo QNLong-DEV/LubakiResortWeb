@@ -99,3 +99,22 @@
     padding: 36px !important;
     color: #777777 !important;
 }
+
+.cart-room-problem {
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: #ff7b7f;
+}
+
+.cart-remove-btn {
+    background: none;
+    border: none;
+    color: #e0e0e0;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.cart-remove-btn:hover {
+    color: #ff7b7f;
+}

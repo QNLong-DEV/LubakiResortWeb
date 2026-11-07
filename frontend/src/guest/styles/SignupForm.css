@@ -215,3 +215,34 @@
 .login-link:hover {
     color: #e6b95c;
 }
+
+.signup-input-field select {
+    height: 52px;
+    width: 435px;
+    background-color: #191919;
+    border: 1px solid #9c8a54;
+    border-radius: 8px;
+    padding: 11px 14px;
+    color: #ffffff;
+    font-size: 21px;
+    outline: none;
+}
+
+.signup-input-field input[type='date'] {
+    padding-right: 14px;
+    color-scheme: dark;
+}
+
+.signup-error {
+    margin-bottom: 12px;
+    color: #d16806;
+    font-size: 14px;
+}
+
+/* Ô nhập theo chiều rộng cột để không tràn sang ảnh bên phải */
+.signup-input-field,
+.signup-input-field input,
+.signup-input-field select,
+.signup-btn-submit {
+    width: 100%;
+}

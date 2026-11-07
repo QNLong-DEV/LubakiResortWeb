@@ -3,7 +3,8 @@ import axios from 'axios';
 import { Icon } from './Icon';
 import { Button, Badge } from './UI';
 import { AddExtraFeeModal } from './AddExtraFeeModal';
-import { Reservation, BookingDTO, BookingDetailDTO, ExtraFeeItem } from '../types';
+import { NoShowModal } from './NoShowModal';
+import { Reservation, BookingDTO, BookingDetailDTO, BookingCancellationInfo, ExtraFeeItem } from '../types';
 
 const feeTypeLabels: Record<string, string> = {
   DAMAGE: 'Hư hại đồ đạc / trang thiết bị',
@@ -11,6 +12,21 @@ const feeTypeLabels: Record<string, string> = {
   LATE_CHECKOUT: 'Phụ thu trả phòng muộn',
   OTHER: 'Chi phí phát sinh khác'
 };
+
+const refundStatusLabels: Record<string, string> = {
+  PENDING: 'Chờ kế toán hoàn tiền',
+  AWAITING_VERIFICATION: 'Chờ đối soát giao dịch',
+  NOT_REQUIRED: 'Không có khoản hoàn',
+  REFUNDED: 'Đã hoàn tiền'
+};
+
+// Không dùng toISOString vì nó đổi sang UTC, có thể lùi về hôm trước theo giờ Việt Nam
+function getTodayValue() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
 
 function getStatusTone(status?: string) {
   switch (status?.toUpperCase()) {
@@ -55,7 +71,9 @@ export function ReservationDrawer({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [showExtraFeeModal, setShowExtraFeeModal] = useState<boolean>(false);
+  const [showNoShowModal, setShowNoShowModal] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
+  const [cancellation, setCancellation] = useState<BookingCancellationInfo | null>(null);
 
   const fetchDetail = () => {
     setLoading(true);
@@ -63,11 +81,14 @@ export function ReservationDrawer({
 
     Promise.all([
       axios.get<BookingDetailDTO>(`http://localhost:8080/api/manager/bookingdetail/${bookingId}`),
-      axios.get<ExtraFeeItem[]>(`http://localhost:8080/api/manager/bookings/${bookingId}/extra-fees`).catch(() => ({ data: [] }))
+      axios.get<ExtraFeeItem[]>(`http://localhost:8080/api/manager/bookings/${bookingId}/extra-fees`).catch(() => ({ data: [] })),
+      // Đơn chưa hủy trả về 404
+      axios.get<BookingCancellationInfo>(`http://localhost:8080/api/manager/bookings/${bookingId}/cancellation`).catch(() => ({ data: null }))
     ])
-      .then(([resDetail, resFees]) => {
+      .then(([resDetail, resFees, resCancellation]) => {
         setDetail(resDetail.data);
         setExtraFees(Array.isArray(resFees.data) ? resFees.data : []);
+        setCancellation(resCancellation.data);
       })
       .catch(err => {
         console.error("Lỗi kết nối API chi tiết đơn đặt phòng:", err);
@@ -148,6 +169,20 @@ export function ReservationDrawer({
                 <Badge tone={getStatusTone(detail.bookingStatus)}>{detail.bookingStatus}</Badge>
                 <span>Thanh toán: <b>{detail.paymentStatus || 'Chưa thanh toán'}</b></span>
               </div>
+
+              {cancellation && (
+                <section>
+                  <h3>Thông tin hủy phòng</h3>
+                  <div className="invoice-lines">
+                    <p><span>Lý do hủy</span><b>{cancellation.reason}</b></p>
+                    {cancellation.note && <p><span>Ghi chú</span><b>{cancellation.note}</b></p>}
+                    <p><span>Thời điểm hủy</span><b>{formatDateTime(cancellation.cancelledAt)}</b></p>
+                    <p><span>Phí hủy ({Number(cancellation.penaltyPercent)}%)</span><b>{formatVND(cancellation.penaltyAmount)}</b></p>
+                    <p><span>Số tiền hoàn lại</span><b>{formatVND(cancellation.refundAmount)}</b></p>
+                    <p><span>Trạng thái hoàn tiền</span><b>{refundStatusLabels[cancellation.refundStatus] || cancellation.refundStatus}</b></p>
+                  </div>
+                </section>
+              )}
 
               {/* Thông tin khách hàng */}
               <section>
@@ -276,6 +311,14 @@ export function ReservationDrawer({
             </Button>
             <div className="spacer"/>
 
+            {/* Từ ngày check-in, nhân viên mới ghi nhận được khách không đến */}
+            {(detail?.bookingStatus === 'PENDING' || detail?.bookingStatus === 'CONFIRMED') &&
+              Boolean(detail.checkInDate) && detail.checkInDate <= getTodayValue() && (
+              <Button tone="danger" onClick={() => setShowNoShowModal(true)} disabled={actionLoading}>
+                Khách không đến
+              </Button>
+            )}
+
             {/* Các nút hành động workflow theo trạng thái */}
             {detail?.bookingStatus === 'PENDING' && (
               <>
@@ -324,6 +367,18 @@ export function ReservationDrawer({
           </footer>
         </aside>
       </div>
+
+      {showNoShowModal && (
+        <NoShowModal
+          bookingId={detail?.bookingID || bookingId}
+          close={() => setShowNoShowModal(false)}
+          onSuccess={() => {
+            fetchDetail();
+            onRefresh?.();
+          }}
+          toast={toast}
+        />
+      )}
 
       {showExtraFeeModal && (
         <AddExtraFeeModal

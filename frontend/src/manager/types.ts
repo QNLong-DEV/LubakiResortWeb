@@ -52,6 +52,18 @@ export interface ExtraFeeItem {
   typeName: string;
 }
 
+export interface BookingCancellationInfo {
+  bookingId: number;
+  reason: string;
+  note?: string | null;
+  cancelledAt: string;
+  penaltyPercent: number;
+  penaltyAmount: number;
+  paidAmount: number;
+  refundAmount: number;
+  refundStatus: string;
+}
+
 export interface BookingDetailDTO {
   bookingID: number;
   bookingStatus: string;

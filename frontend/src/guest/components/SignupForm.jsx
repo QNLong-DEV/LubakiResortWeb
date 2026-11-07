@@ -1,18 +1,110 @@
 import React, { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { register } from '../utils/authStore';
 import '../styles/SignupForm.css';
 
+const emptyForm = {
+    firstName: '',
+    lastName: '',
+    userName: '',
+    phone: '',
+    email: '',
+    dateBorn: '',
+    gender: '',
+    password: '',
+    confirmPassword: '',
+};
+
 const SignupForm = () => {
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
+    const [form, setForm] = useState(emptyForm);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [isRobotChecked, setIsRobotChecked] = useState(false);
+    const [error, setError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const navigate = useNavigate();
+    const from = useLocation().state?.from;
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        console.log({ username, password, confirmPassword, isRobotChecked });
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+        setForm((prev) => ({ ...prev, [name]: value }));
     };
+
+    const validate = () => {
+        const required = [form.firstName, form.lastName, form.userName, form.phone, form.email];
+        if (required.some((value) => !value.trim())) {
+            return 'Vui lòng nhập đủ họ, tên, tên tài khoản, số điện thoại và email.';
+        }
+        // Khớp với quy tắc của RegisterRequest: từ 6 đến 100 ký tự
+        if (form.password.length < 6 || form.password.length > 100) {
+            return 'Mật khẩu phải từ 6 đến 100 ký tự.';
+        }
+        if (form.password !== form.confirmPassword) {
+            return 'Mật khẩu nhập lại không khớp.';
+        }
+        return '';
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        const validationError = validate();
+        setError(validationError);
+        if (validationError) return;
+
+        setIsSubmitting(true);
+        try {
+            await register({
+                userName: form.userName.trim(),
+                passWord: form.password,
+                firstName: form.firstName.trim(),
+                lastName: form.lastName.trim(),
+                phone: form.phone.trim(),
+                email: form.email.trim(),
+                dateBorn: form.dateBorn || null,
+                gender: form.gender || null,
+            });
+            navigate(from?.pathname ?? '/home', { replace: true, state: from?.state });
+        } catch (err) {
+            setError(
+                err.response
+                    ? 'Không tạo được tài khoản. Tên tài khoản hoặc email có thể đã được sử dụng.'
+                    : 'Không kết nối được máy chủ. Vui lòng thử lại sau.'
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const textField = (name, label, placeholder, type = 'text') => (
+        <div className="signup-input-group">
+            <label htmlFor={name}>{label}</label>
+            <div className="signup-input-field">
+                <input
+                    type={type}
+                    id={name}
+                    name={name}
+                    placeholder={placeholder}
+                    value={form[name]}
+                    onChange={handleChange}
+                />
+            </div>
+        </div>
+    );
+
+    const passwordToggle = (isShown, setIsShown, label) => (
+        <button
+            type="button"
+            className="signup-btn-toggle-pwd"
+            onClick={() => setIsShown(!isShown)}
+            aria-label={label}
+        >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d4c485" strokeWidth="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+            </svg>
+        </button>
+    );
 
     return (
         <div className="signup-form-wrapper">
@@ -22,35 +114,23 @@ const SignupForm = () => {
                 <h1 className="signup-page-title">Đăng ký</h1>
             </div>
 
-            {/* Nút Đăng ký với Google */}
-            <button type="button" className="signup-btn-google">
-                <svg className="google-icon" viewBox="0 0 24 24" width="18" height="18">
-                    <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z" />
-                    <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z" />
-                    <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z" />
-                    <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5L1.6 17c1.9 3.9 5.8 7 10.4 7z" />
-                </svg>
-                <span>Đăng ký với Google</span>
-            </button>
-
-            {/* Dòng kẻ phân cách OR */}
-            <div className="signup-divider">
-                <span className="signup-divider-text">OR</span>
-            </div>
-
             {/* Form nhập liệu */}
-            <form onSubmit={handleSubmit} className="signup-form">
-                {/* Tên tài khoản */}
+            <form onSubmit={handleSubmit} className="signup-form" noValidate>
+                {textField('firstName', 'Họ', 'Nhập họ')}
+                {textField('lastName', 'Tên', 'Nhập tên')}
+                {textField('userName', 'Tên tài khoản', 'Nhập tên tài khoản')}
+                {textField('phone', 'Số điện thoại', 'Nhập số điện thoại', 'tel')}
+                {textField('email', 'Email', 'Nhập email', 'email')}
+                {textField('dateBorn', 'Ngày sinh (không bắt buộc)', '', 'date')}
+
                 <div className="signup-input-group">
-                    <label htmlFor="username">Tên tài khoản</label>
+                    <label htmlFor="gender">Giới tính (không bắt buộc)</label>
                     <div className="signup-input-field">
-                        <input
-                            type="text"
-                            id="username"
-                            placeholder="Enter your user name"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                        />
+                        <select id="gender" name="gender" value={form.gender} onChange={handleChange}>
+                            <option value="">Chọn giới tính</option>
+                            <option value="MALE">Nam</option>
+                            <option value="FEMALE">Nữ</option>
+                        </select>
                     </div>
                 </div>
 
@@ -61,23 +141,14 @@ const SignupForm = () => {
                         <input
                             type={showPassword ? 'text' : 'password'}
                             id="password"
-                            placeholder="Enter your password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            name="password"
+                            placeholder="Nhập mật khẩu"
+                            value={form.password}
+                            onChange={handleChange}
                         />
-                        <button
-                            type="button"
-                            className="signup-btn-toggle-pwd"
-                            onClick={() => setShowPassword(!showPassword)}
-                            aria-label="Toggle password visibility"
-                        >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d4c485" strokeWidth="2">
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                <circle cx="12" cy="12" r="3" />
-                            </svg>
-                        </button>
+                        {passwordToggle(showPassword, setShowPassword, 'Ẩn hoặc hiện mật khẩu')}
                     </div>
-                    <span className="signup-helper-text">Mật khẩu phải có 6 chữ số trở lên</span>
+                    <span className="signup-helper-text">Mật khẩu phải có từ 6 ký tự trở lên</span>
                 </div>
 
                 {/* Nhập lại mật khẩu */}
@@ -87,26 +158,16 @@ const SignupForm = () => {
                         <input
                             type={showConfirmPassword ? 'text' : 'password'}
                             id="confirmPassword"
-                            placeholder="Enter your password"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            name="confirmPassword"
+                            placeholder="Nhập lại mật khẩu"
+                            value={form.confirmPassword}
+                            onChange={handleChange}
                         />
-                        <button
-                            type="button"
-                            className="signup-btn-toggle-pwd"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            aria-label="Toggle confirm password visibility"
-                        >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d4c485" strokeWidth="2">
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                <circle cx="12" cy="12" r="3" />
-                            </svg>
-                        </button>
+                        {passwordToggle(showConfirmPassword, setShowConfirmPassword, 'Ẩn hoặc hiện mật khẩu nhập lại')}
                     </div>
-                    <span className="signup-helper-text">Mật khẩu phải có 6 chữ số trở lên</span>
                 </div>
 
-                {/* Khung reCAPTCHA */}
+                {/* Khung reCAPTCHA giả, giữ làm mẫu giao diện */}
                 <div className="signup-recaptcha-box">
                     <div className="signup-recaptcha-left">
                         <input
@@ -127,14 +188,16 @@ const SignupForm = () => {
                     </div>
                 </div>
 
-                {/* Nút Create account */}
-                <button type="submit" className="signup-btn-submit">
-                    Create account
+                {error && <p className="signup-error" role="alert">{error}</p>}
+
+                {/* Nút tạo tài khoản */}
+                <button type="submit" className="signup-btn-submit" disabled={isSubmitting}>
+                    {isSubmitting ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'}
                 </button>
 
                 {/* Link chuyển sang Login */}
                 <p className="login-prompt">
-                    Already have an account? <a href="#login" className="login-link">Login</a>
+                    Đã có tài khoản? <Link to="/login" state={{ from }} className="login-link">Đăng nhập</Link>
                 </p>
             </form>
         </div>

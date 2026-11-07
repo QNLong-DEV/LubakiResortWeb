@@ -94,3 +94,8 @@
     background-color: #d97736;
     transform: scale(1.2);
 }
+
+a.hero-btn {
+    display: inline-block;
+    text-decoration: none;
+}

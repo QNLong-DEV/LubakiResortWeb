@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import LandingHero from '../components/LandingHero';
 import LandingIntro from '../components/LandingIntro';
@@ -10,6 +11,13 @@ import LandingFooter from '../components/LandingFooter';
 import '../styles/LandingPage.css';
 
 const LandingPage = () => {
+    const { hash } = useLocation();
+
+    // Mở /home#area từ trang khác thì cuộn tới đúng mục
+    useEffect(() => {
+        if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    }, [hash]);
+
     return (
         <div className="landing-page">
             <Navbar />

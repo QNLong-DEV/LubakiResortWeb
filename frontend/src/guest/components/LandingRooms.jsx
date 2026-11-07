@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import '../styles/LandingRooms.css';
 
 const roomsData = [
@@ -32,7 +33,7 @@ const LandingRooms = () => {
             <div className="rooms-container">
                 <div className="rooms-header">
                     <h2 className="rooms-title serif-title">Khám Phá Thế Giới Nhỏ Của Chúng Tôi</h2>
-                    <button className="rooms-view-all">Khám Phá</button>
+                    <Link to="/rooms" className="rooms-view-all">Khám Phá</Link>
                 </div>
 
                 <div className="rooms-carousel-wrapper">

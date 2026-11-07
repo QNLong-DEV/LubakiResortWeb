@@ -12,58 +12,147 @@ USE ResortBookingMockDB;
         (4, 'manager01', '$2a$10$NO/ND8bLg7TrU3eUUs0uIu2zKCVj5UfsWjZXvef50cH3Z1GplIwEe', 'MANAGER', 'ACTIVE', 'Phạm', 'Thu Hà', '0900000004', 'manager01@example.com', '1990-02-10', 'FEMALE', '2026-01-04T08:00:00'),
         (5, 'staff01', '$2a$10$EK1tHJxDs5ky4wcXMyu2mO7n/HwMu9izxi6stiIvu/JRqFSuAq7S6', 'STAFF', 'ACTIVE', 'Võ', 'Minh Đức', '0900000005', 'staff01@example.com', '1995-09-09', 'MALE', '2026-01-05T08:00:00');
 
-    INSERT INTO Zones (zoneID, zoneName, zoneDescription, status)
+    INSERT INTO Zones (zoneID, zoneName, zoneDescription, status, badge, subtitle, serviceHours, capacityInfo, galleryCaption)
     VALUES
-        (1, 'Khu Vườn', 'Khu phòng hướng vườn', 'ACTIVE'),
-        (2, 'Khu Biển', 'Khu phòng hướng biển', 'ACTIVE'),
-        (3, 'Khu Gia Đình', 'Khu lưu trú dành cho gia đình', 'ACTIVE');
+        (1, 'Khu Lưu Trú', 'Tòa nhà chính Grand Tower gồm Lối Vào, 4 tầng phòng nghỉ và Sky Bar.', 'ACTIVE', NULL, NULL, NULL, NULL, NULL),
+        (3, 'Hồ Bơi Vô Cực Horizon', 'Hồ bơi vô cực rộng lớn bậc nhất khu vực, nối liền tầm mắt ra đại dương mênh mông. Thích hợp để thư giãn, thưởng thức ly nước ép mát lạnh hay ngắm hoàng hôn ngả màu rực rỡ.', 'ACTIVE', 'Hot spot', 'Hồ bơi tràn bờ hướng biển 1000m² với chòi nghỉ Cabana sang trọng', '06:00 – 22:00', '120 khách', 'Không gian & thư giãn'),
+        (4, 'Aura Beach Club & Private Beach', 'Dải cát trắng tuyệt đẹp nối liền nước biển xanh ngọc bích. Trung tâm giải trí sôi động ban ngày và không gian tiệc ngoài trời đầy mê hoặc khi đêm về.', 'ACTIVE', 'Trải nghiệm biển', 'Bãi biển riêng 500m cát trắng mịn, thể thao dưới nước & Sunset Bar', '07:00 – 23:00', '200 khách', 'Bãi biển riêng & không gian thư giãn'),
+        (5, 'Lotus Spa & Fitness Center', 'Không gian tĩnh lặng tái tạo năng lượng thể chất và tinh thần. Kết hợp giữa tinh hoa trị liệu Đông Y và công nghệ làm đẹp hiện đại từ Thụy Sĩ.', 'ACTIVE', 'Chăm sóc sức khỏe', 'Liệu trình chăm sóc sức khỏe toàn diện & phòng Gym Technogym 5 sao', '06:00 – 21:00', '50 khách/lượt', 'Chăm sóc & tái tạo năng lượng'),
+        (6, 'Nhà hàng Pearl Fine Dining', 'Trải nghiệm hành trình ẩm thực phong phú chế biến từ hải sản tươi sống đánh bắt trực tiếp trong ngày. Bối cảnh lãng mạn hướng ra bãi biển riêng thơ mộng.', 'ACTIVE', 'Ẩm thực 5 sao', 'Ẩm thực biển Á – Âu cao cấp cùng bộ sưu tập vang thế giới', '06:30 – 22:30', '180 thực khách', 'Không gian & ẩm thực'),
+        (7, 'Khu Thể Thao & Sân Tennis', 'Khu phức hợp thể thao ngoài trời nằm giữa khuôn viên cây xanh tươi mát. Sẵn sàng phục vụ du khách đam mê môn thể thao quý tộc bất kể ngày đêm.', 'ACTIVE', 'Thể thao', '2 sân Tennis chuẩn tiêu chuẩn US Open chiếu sáng ban đêm', '06:00 – 22:00', '16 khách', 'Sân Tennis & trải nghiệm thể thao'),
+        (8, 'Bãi Đỗ Xe & Dịch Vụ Valet Parking', 'Bãi đỗ xe hiện đại rộng thoáng kết hợp dịch vụ đón tiễn hành lý chuyên nghiệp ngay khi khách bước chân tới khách sạn.', 'ACTIVE', 'Dịch vụ tiện ích', 'Bãi xe hầm & mặt đất an ninh 24/7 trang bị trạm sạc xe điện EV', '24/7 Toàn thời gian', '100 ô tô & 200 xe máy', 'Bãi đỗ xe & dịch vụ Valet Parking');
 
     INSERT INTO Floors (floorID, floorNumber, zoneID)
-    VALUES (1, 1, 1), (2, 2, 1), (3, 1, 2), (4, 2, 2), (5, 1, 3), (6, 2, 3);
-
-    INSERT INTO RoomTypes (roomTypeID, typeName, maxCapacity, basePriceOfRoomType)
     VALUES
-        (1, 'Standard', 2, 800000),
-        (2, 'Deluxe', 2, 1500000),
-        (3, 'Family', 4, 2500000),
-        (4, 'Suite', 3, 3200000),
-        (5, 'Villa', 6, 5000000);
+        (1, 0, 1),
+        (2, 1, 1),
+        (3, 2, 1),
+        (4, 3, 1),
+        (5, 4, 1),
+        (6, 5, 1);
+
+    INSERT INTO RoomTypes (roomTypeID, typeName, maxCapacity, basePriceOfRoomType, areaM2, bedInfo)
+    VALUES
+        (1, 'Standard', 2, 1950000, 40, '1 Giường Queen Size'),
+        (2, 'Deluxe', 2, 2800000, 52, '1 Giường King Size'),
+        (3, 'Superior', 2, 2400000, 48, '1 Giường King Size'),
+        (4, 'Suite', 4, 4500000, 75, '1 Giường King Size và sofa bed'),
+        (5, 'Penthouse', 4, 8500000, 140, '1 Giường King Size và phòng khách riêng');
 
     INSERT INTO Rooms (roomID, roomNumber, roomName, description, basePrice, status, floorID, roomTypeID)
     VALUES
-        (1, 'A101', 'Standard Garden View', 'Phòng tiêu chuẩn hướng vườn', 800000, 'AVAILABLE', 1, 1),
-        (2, 'A102', 'Standard Garden View 2', 'Phòng tiêu chuẩn hướng vườn', 800000, 'AVAILABLE', 1, 1),
-        (3, 'A201', 'Deluxe Garden View', 'Phòng cao cấp hướng vườn', 1600000, 'AVAILABLE', 2, 2),
-        (4, 'A202', 'Deluxe Garden View 2', 'Phòng cao cấp hướng vườn', 1600000, 'MAINTENANCE', 2, 2),
-        (5, 'B101', 'Deluxe Ocean View', 'Phòng cao cấp hướng biển', 1800000, 'AVAILABLE', 3, 2),
-        (6, 'B102', 'Deluxe Ocean View 2', 'Phòng cao cấp hướng biển', 1800000, 'AVAILABLE', 3, 2),
-        (7, 'B201', 'Suite Ocean View', 'Suite hướng biển', 3200000, 'AVAILABLE', 4, 4),
-        (8, 'B202', 'Suite Ocean View 2', 'Suite hướng biển', 3200000, 'AVAILABLE', 4, 4),
-        (9, 'C101', 'Family Room', 'Phòng gia đình 4 khách', 2500000, 'AVAILABLE', 5, 3),
-        (10, 'C102', 'Family Room 2', 'Phòng gia đình 4 khách', 2500000, 'AVAILABLE', 5, 3),
-        (11, 'C201', 'Family Suite', 'Suite gia đình', 3500000, 'AVAILABLE', 6, 4),
-        (12, 'C202', 'Family Suite 2', 'Suite gia đình', 3500000, 'UNAVAILABLE', 6, 4),
-        (13, 'V001', 'Garden Villa', 'Villa riêng tư hướng vườn', 5000000, 'AVAILABLE', 1, 5),
-        (14, 'V002', 'Ocean Villa', 'Villa hướng biển', 6000000, 'AVAILABLE', 3, 5);
+        (1, 'S101', 'Standard Garden Oasis S101', 'Ấm cúng, tiện nghi và giá cả hợp lý. Chỉ vài bước chân là ra tới khu bể bơi chính của khu nghỉ dưỡng.', 1950000, 'AVAILABLE', 2, 1),
+        (2, 'S102', 'Standard Garden Oasis S102', 'Không gian yên tĩnh hòa mình vào mảng xanh của rừng cây thơ mộng.', 1950000, 'AVAILABLE', 2, 1),
+        (3, 'S103', 'Superior Pool Access S103', 'Đặc quyền bước từ hiên phòng ra làn nước mát lạnh của hồ bơi bất kỳ lúc nào.', 2400000, 'UNAVAILABLE', 2, 3),
+        (4, 'S104', 'Standard Garden View S104', 'Phòng tiêu chuẩn ấm cúng mang lại cảm giác dễ chịu tuyệt đối.', 1950000, 'AVAILABLE', 2, 1),
+        (5, 'D201', 'Deluxe Ocean View D201', 'Ban công riêng hướng biển, đón trọn gió và ánh bình minh mỗi sớm mai.', 2800000, 'AVAILABLE', 3, 2),
+        (6, 'D202', 'Deluxe Ocean View D202', 'Cửa kính tràn viền mở ra tầm nhìn biển khoáng đạt.', 2800000, 'AVAILABLE', 3, 2),
+        (7, 'P401', 'Penthouse Hoàng Gia P401', 'Căn penthouse hướng biển với phòng khách riêng và tầm nhìn toàn cảnh.', 8500000, 'AVAILABLE', 5, 5),
+        (8, 'P402', 'Penthouse Hoàng Gia P402', 'Căn penthouse trên tầng cao nhất, sang trọng và riêng tư tuyệt đối.', 8500000, 'AVAILABLE', 5, 5),
+        (9, 'E301', 'VIP Executive Suite E301', 'Suite rộng rãi có phòng khách riêng, phù hợp cho gia đình và khách công tác.', 4500000, 'AVAILABLE', 4, 4),
+        (10, 'E302', 'VIP Executive Suite E302', 'Không gian làm việc riêng và tầm nhìn thoáng đãng ra vịnh biển.', 4500000, 'AVAILABLE', 4, 4),
+        (11, 'E303', 'VIP Executive Suite E303', 'Nội thất sang trọng cùng góc thư giãn riêng bên cửa sổ lớn.', 4500000, 'AVAILABLE', 4, 4),
+        (12, 'E304', 'VIP Executive Suite E304', 'Suite yên tĩnh ở góc tòa nhà với ánh sáng tự nhiên suốt ngày.', 4500000, 'AVAILABLE', 4, 4),
+        (13, 'D203', 'Deluxe Ocean View D203', 'Thiết kế tối giản với gỗ ấm, đá cẩm thạch và ánh sáng tự nhiên.', 2800000, 'AVAILABLE', 3, 2),
+        (14, 'D204', 'Deluxe Ocean View D204', 'Góc nhìn trực diện biển Bãi Dài từ ban công riêng.', 2800000, 'AVAILABLE', 3, 2);
 
     INSERT INTO RoomImages (imgUrl, roomID)
     VALUES
-        ('https://example.com/mock/rooms/a101-1.jpg', 1),
-        ('https://example.com/mock/rooms/a101-2.jpg', 1),
-        ('https://example.com/mock/rooms/a102-1.jpg', 2),
-        ('https://example.com/mock/rooms/a201-1.jpg', 3),
-        ('https://example.com/mock/rooms/b101-1.jpg', 5),
-        ('https://example.com/mock/rooms/b201-1.jpg', 7),
-        ('https://example.com/mock/rooms/c101-1.jpg', 9),
-        ('https://example.com/mock/rooms/v001-1.jpg', 13);
+        ('https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1000&q=80', 1),
+        ('https://images.unsplash.com/photo-1595576508898-0ad5c879a061?auto=format&fit=crop&w=1000&q=80', 1),
+        ('https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=80', 1),
+        ('https://images.unsplash.com/photo-1595576508898-0ad5c879a061?auto=format&fit=crop&w=1000&q=80', 2),
+        ('https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=80', 2),
+        ('https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1000&q=80', 2),
+        ('https://images.unsplash.com/photo-1560185893-a55cbc8c57e8?auto=format&fit=crop&w=1000&q=80', 3),
+        ('https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1000&q=80', 3),
+        ('https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1000&q=80', 3),
+        ('https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1000&q=80', 4),
+        ('https://images.unsplash.com/photo-1595576508898-0ad5c879a061?auto=format&fit=crop&w=1000&q=80', 4),
+        ('https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=80', 4),
+        ('https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1000&q=80', 5),
+        ('https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1000&q=80', 5),
+        ('https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1000&q=80', 5),
+        ('https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1000&q=80', 6),
+        ('https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1000&q=80', 6),
+        ('https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1000&q=80', 6),
+        ('https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1000&q=80', 7),
+        ('https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1000&q=80', 7),
+        ('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80', 7),
+        ('https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1000&q=80', 8),
+        ('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80', 8),
+        ('https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1000&q=80', 8),
+        ('https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=1000&q=80', 9),
+        ('https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1000&q=80', 9),
+        ('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80', 9),
+        ('https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1000&q=80', 10),
+        ('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80', 10),
+        ('https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=1000&q=80', 10),
+        ('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80', 11),
+        ('https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=1000&q=80', 11),
+        ('https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1000&q=80', 11),
+        ('https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=1000&q=80', 12),
+        ('https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1000&q=80', 12),
+        ('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80', 12),
+        ('https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1000&q=80', 13),
+        ('https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1000&q=80', 13),
+        ('https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1000&q=80', 13),
+        ('https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1000&q=80', 14),
+        ('https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1000&q=80', 14),
+        ('https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1000&q=80', 14);
 
     INSERT INTO ZoneImgs (imgUrl, zoneID)
     VALUES
-        ('https://example.com/mock/zones/garden-1.jpg', 1),
-        ('https://example.com/mock/zones/garden-2.jpg', 1),
-        ('https://example.com/mock/zones/ocean-1.jpg', 2),
-        ('https://example.com/mock/zones/ocean-2.jpg', 2),
-        ('https://example.com/mock/zones/family-1.jpg', 3);
+        ('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1400&q=80', 1),
+        ('https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1400&q=80', 3),
+        ('https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1400&q=80', 3),
+        ('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80', 3),
+        ('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80', 4),
+        ('https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1400&q=80', 4),
+        ('https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1400&q=80', 5),
+        ('https://images.unsplash.com/photo-1600334129128-685c5582fd35?auto=format&fit=crop&w=1400&q=80', 5),
+        ('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1400&q=80', 5),
+        ('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=80', 6),
+        ('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=80', 6),
+        ('https://images.unsplash.com/photo-1544148103-0773bf10d330?auto=format&fit=crop&w=1400&q=80', 6),
+        ('https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1400&q=80', 7),
+        ('https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1400&q=80', 7),
+        ('https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=1400&q=80', 8);
+
+    INSERT INTO ZoneAmenities (amenityName, zoneID)
+    VALUES
+        ('Nước biển lọc sục Ozone', 3),
+        ('Ghế tắm nắng riêng tư', 3),
+        ('Pool Bar phục vụ Cocktail', 3),
+        ('Hồ bơi nước ấm cho trẻ em', 3),
+        ('Khăn tắm & Áo phao miễn phí', 3),
+        ('Trực cứu hộ chuyên nghiệp 24/7', 3),
+        ('Mô tô nước Jet-ski & Chèo SUP', 4),
+        ('Sân bóng chuyền bãi biển', 4),
+        ('Đốt lửa trại & Tiệc BBQ bãi biển', 4),
+        ('DJ Show lúc hoàng hôn', 4),
+        ('Ghế nằm & Ô che nắng phong cách Tropicana', 4),
+        ('Phòng xông hơi đá muối Himalaya', 5),
+        ('Bồn ngâm thảo dược Jacuzzi', 5),
+        ('Trang thiết bị Technogym chuẩn Olympic', 5),
+        ('Lớp học Yoga hướng biển', 5),
+        ('Khu VIP Massage riêng tư', 5),
+        ('Huấn luyện viên cá nhân 1-on-1', 5),
+        ('Buffet sáng hải sản quốc tế', 6),
+        ('Phòng tiệc riêng tư VIP Dining Room', 6),
+        ('Hầm rượu vang hơn 300 nhãn hiệu', 6),
+        ('Đầu bếp Michelin Star tư vấn', 6),
+        ('Ban nhạc Acoustic hằng đêm', 6),
+        ('Mặt sân DecoTurf chống trượt', 7),
+        ('Hệ thống đèn LED công suất cao', 7),
+        ('Cho thuê vợt & bóng cao cấp', 7),
+        ('Nhân viên nhặt bóng hỗ trợ', 7),
+        ('Nước uống điện giải miễn phí', 7),
+        ('Dịch vụ đỗ xe hộ (Valet Parking)', 8),
+        ('10 trạm sạc nhanh VinFast & Porsche EV', 8),
+        ('Camera AI giám sát 24/7', 8),
+        ('Rửa xe tự động miễn phí cho khách lưu trú', 8),
+        ('Khu vực đỗ xe VIP covered lounge', 8);
 
     INSERT INTO Vouchers
         (voucherID, voucherCode, discountPercent, maxDiscountValue, minValueOfBooking, startAt, endAt, usageLimit, usageCount, status, createdAt)
