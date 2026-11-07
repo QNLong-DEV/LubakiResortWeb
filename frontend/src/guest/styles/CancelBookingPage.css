@@ -1,0 +1,545 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@300;400;500;600;700&display=swap');
+
+.cancel-page {
+    background-color: #121212;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 72px;
+}
+
+.cancel-container {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 112px 24px 0;
+}
+
+.cancel-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 13px;
+    color: #8c8c8c;
+    margin-bottom: 12px;
+}
+
+.cancel-breadcrumb a {
+    color: #a0a0a0;
+    text-decoration: none;
+}
+
+.cancel-breadcrumb a:hover {
+    color: #d4af37;
+}
+
+.cancel-breadcrumb-current {
+    color: #d4af37;
+    font-weight: 600;
+}
+
+.cancel-header {
+    margin-bottom: 24px;
+}
+
+.cancel-header h1 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 44px;
+    font-weight: 500;
+    line-height: 1.15;
+    color: #ffffff;
+    margin-bottom: 6px;
+}
+
+.cancel-header p {
+    font-size: 15px;
+    line-height: 1.5;
+    color: #8c8c8c;
+}
+
+.cancel-card {
+    background-color: #1b1b1d;
+    border: 1px solid #2e2e2e;
+    border-radius: 16px;
+    padding: 24px;
+}
+
+.cancel-order-card {
+    margin-bottom: 24px;
+}
+
+.cancel-order-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    margin-bottom: 18px;
+}
+
+.cancel-order-heading h2 {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.cancel-order-heading span {
+    font-size: 13px;
+    color: #8c8c8c;
+}
+
+.cancel-order-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    gap: 16px 28px;
+}
+
+.cancel-order-grid dt,
+.cancel-account-box dt {
+    font-size: 13px;
+    color: #8c8c8c;
+    margin-bottom: 6px;
+}
+
+.cancel-order-grid dd,
+.cancel-account-box dd {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #f2f2f2;
+    overflow-wrap: anywhere;
+}
+
+.cancel-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    margin-bottom: 24px;
+}
+
+.cancel-left-column {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.cancel-card-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #ffffff;
+}
+
+.cancel-card > .cancel-card-title {
+    margin-bottom: 20px;
+}
+
+.cancel-card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.cancel-lock {
+    color: #8c8c8c;
+    flex-shrink: 0;
+}
+
+.cancel-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #a8a8a8;
+    margin-bottom: 8px;
+}
+
+.cancel-input {
+    display: block;
+    width: 100%;
+    background-color: #121212;
+    border: 1px solid #333333;
+    border-radius: 10px;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14.5px;
+    line-height: 1.5;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.cancel-input:focus {
+    border-color: #d4af37;
+}
+
+.cancel-select {
+    appearance: none;
+    height: 50px;
+    padding: 0 42px 0 16px;
+    margin-bottom: 20px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23cccccc' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+}
+
+.cancel-select option {
+    background-color: #1b1b1d;
+    color: #ffffff;
+}
+
+.cancel-textarea {
+    padding: 14px 16px;
+    resize: vertical;
+    min-height: 106px;
+}
+
+.cancel-textarea::placeholder {
+    color: #6f6f6f;
+}
+
+.cancel-account-box {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    background-color: #121212;
+    border: 1px solid #2e2e2e;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+}
+
+.cancel-account-empty {
+    background-color: #121212;
+    border: 1px solid #2e2e2e;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: #c4c4c4;
+}
+
+.cancel-muted-note {
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #8c8c8c;
+}
+
+.cancel-tier-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background-color: #2a2616;
+    border: 1px solid #d4af37;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+}
+
+.cancel-tier-summary strong {
+    font-size: 15.5px;
+    color: #e0bc48;
+}
+
+.cancel-tier-summary span {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #a8a8a8;
+}
+
+.cancel-cost-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.cancel-cost-list > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 14.5px;
+}
+
+.cancel-cost-list dt {
+    color: #a0a0a0;
+}
+
+.cancel-cost-list dd {
+    font-weight: 600;
+    color: #f2f2f2;
+    white-space: nowrap;
+}
+
+.cancel-cost-list dd.cancel-gold {
+    color: #d4af37;
+}
+
+.cancel-cost-total {
+    border-top: 1px solid #2e2e2e;
+    margin-top: 18px;
+    padding-top: 18px;
+}
+
+.cancel-refund-amount {
+    margin-top: 20px;
+}
+
+.cancel-refund-amount span {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #e6e6e6;
+    margin-bottom: 4px;
+}
+
+.cancel-refund-amount strong {
+    display: block;
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #d4af37;
+    overflow-wrap: anywhere;
+}
+
+.cancel-refund-amount small {
+    display: block;
+    font-size: 12.5px;
+    color: #8c8c8c;
+    margin-top: 6px;
+}
+
+.cancel-refund-time {
+    display: flex;
+    gap: 14px;
+    background-color: #121212;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-top: 18px;
+}
+
+.cancel-refund-time svg {
+    flex-shrink: 0;
+}
+
+.cancel-refund-time strong {
+    display: block;
+    font-size: 15px;
+    color: #f2f2f2;
+    margin-bottom: 4px;
+}
+
+.cancel-refund-time span {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #8c8c8c;
+}
+
+.cancel-policy-card {
+    margin-bottom: 24px;
+}
+
+.cancel-policy-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 20px;
+}
+
+.cancel-policy-header span {
+    font-size: 12.5px;
+    color: #8c8c8c;
+}
+
+.cancel-policy-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.cancel-policy-item {
+    background-color: #151515;
+    border: 1px solid #2e2e2e;
+    border-radius: 10px;
+    padding: 18px 20px;
+}
+
+.cancel-policy-item.active {
+    background-color: #2a2616;
+    border-color: #d4af37;
+}
+
+.cancel-policy-item h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 10px;
+}
+
+.cancel-policy-item strong {
+    display: block;
+    font-size: 14px;
+    color: #d4af37;
+    margin-bottom: 10px;
+}
+
+.cancel-policy-item p {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #a0a0a0;
+}
+
+.cancel-agree {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    margin-bottom: 20px;
+}
+
+.cancel-agree input {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    accent-color: #d4af37;
+    cursor: pointer;
+}
+
+.cancel-agree strong {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #f2f2f2;
+}
+
+.cancel-agree small {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #8c8c8c;
+    margin-top: 4px;
+}
+
+.cancel-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid #2e2e2e;
+    padding-top: 20px;
+}
+
+.cancel-footer p {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #a0a0a0;
+}
+
+.cancel-footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.cancel-btn-back,
+.cancel-btn-confirm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 8px;
+    padding: 14px 24px;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.cancel-btn-back {
+    background-color: #1b1b1d;
+    color: #ffffff;
+    border: 1px solid #333333;
+}
+
+.cancel-btn-back:hover {
+    border-color: #d4af37;
+}
+
+.cancel-btn-confirm {
+    background-color: #d4af37;
+    color: #141414;
+    border: 1px solid #d4af37;
+}
+
+.cancel-btn-confirm:hover:not(:disabled) {
+    background-color: #e0bc48;
+}
+
+.cancel-btn-confirm:disabled {
+    background-color: #4a4230;
+    border-color: #4a4230;
+    color: #a39b85;
+    cursor: not-allowed;
+}
+
+.cancel-btn-back:focus-visible,
+.cancel-btn-confirm:focus-visible,
+.cancel-agree input:focus-visible {
+    outline: 2px solid #f2d675;
+    outline-offset: 2px;
+}
+
+@media (max-width: 960px) {
+    .cancel-main-grid,
+    .cancel-policy-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cancel-order-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cancel-order-grid > div:first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 560px) {
+    .cancel-container {
+        padding: 112px 16px 0;
+    }
+
+    .cancel-header h1 {
+        font-size: 34px;
+    }
+
+    .cancel-card {
+        padding: 18px 16px;
+    }
+
+    .cancel-card-title {
+        font-size: 20px;
+    }
+
+    .cancel-order-grid,
+    .cancel-account-box {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cancel-refund-amount strong {
+        font-size: 30px;
+    }
+
+    .cancel-footer-actions,
+    .cancel-btn-back,
+    .cancel-btn-confirm {
+        width: 100%;
+    }
+}

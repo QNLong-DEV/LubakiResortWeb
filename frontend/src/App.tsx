@@ -13,6 +13,7 @@ import BookingHistoryPage from './guest/screens/BookingHistoryPage';
 import BookingCartPage from './guest/screens/BookingCartPage';
 import BookingDetailPage from './guest/screens/BookingDetailPage';
 import BookingConfirmationPage from './guest/screens/BookingConfirmationPage';
+import CancelBookingPage from './guest/screens/CancelBookingPage';
 import ZoneDetailPage from './guest/screens/ZoneDetailPage';
 import RequireLogin from './guest/components/RequireLogin';
 function ViewSwitcher() {
@@ -93,6 +94,7 @@ export default function App() {
         <Route path="/bookinghistory" element={<RequireLogin><BookingHistoryPage /></RequireLogin>} />
         <Route path="/bookings/:id" element={<RequireLogin><BookingDetailPage /></RequireLogin>} />
         <Route path="/bookings/:id/confirmation" element={<RequireLogin><BookingConfirmationPage /></RequireLogin>} />
+        <Route path="/bookings/:id/cancel" element={<RequireLogin><CancelBookingPage /></RequireLogin>} />
         <Route path="/roomdetail" element={<Navigate to="/rooms" replace />} />
         <Route path="/payment" element={<Navigate to="/bookinghistory" replace />} />
         <Route path="/bookingdetail" element={<Navigate to="/bookinghistory" replace />} />
