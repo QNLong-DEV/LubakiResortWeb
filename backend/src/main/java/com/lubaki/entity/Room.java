@@ -4,8 +4,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
-import lombok.NoArgsConstructor;
-
 import java.math.BigDecimal;
 
 @Entity
@@ -15,7 +13,6 @@ import java.math.BigDecimal;
                 @UniqueConstraint(name = "UQ_Rooms_roomNumber", columnNames = {"roomNumber"})
         }
 )
-@NoArgsConstructor
 public class Room {
 
     @Id
@@ -51,6 +48,8 @@ public class Room {
     @Transient
     @JsonProperty("imageUrl")
     private String imageUrl;
+
+    public Room() {}
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
