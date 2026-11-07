@@ -8,10 +8,10 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(
-    name = "Rooms",
-    uniqueConstraints = {
-        @UniqueConstraint(name = "UQ_Rooms_roomNumber", columnNames = {"roomNumber"})
-    }
+        name = "Rooms",
+        uniqueConstraints = {
+                @UniqueConstraint(name = "UQ_Rooms_roomNumber", columnNames = {"roomNumber"})
+        }
 )
 public class Room {
 

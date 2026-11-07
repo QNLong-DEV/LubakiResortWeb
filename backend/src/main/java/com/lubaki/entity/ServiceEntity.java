@@ -2,10 +2,17 @@ package com.lubaki.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "Services")
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class ServiceEntity {
 
     @Id
@@ -30,23 +37,5 @@ public class ServiceEntity {
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private TypeOfService serviceType;
 
-    public ServiceEntity() {}
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
-    public String getServiceName() { return serviceName; }
-    public void setServiceName(String serviceName) { this.serviceName = serviceName; }
-
-    public String getServiceDescription() { return serviceDescription; }
-    public void setServiceDescription(String serviceDescription) { this.serviceDescription = serviceDescription; }
-
-    public BigDecimal getServicePrice() { return servicePrice; }
-    public void setServicePrice(BigDecimal servicePrice) { this.servicePrice = servicePrice; }
-
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-
-    public TypeOfService getServiceType() { return serviceType; }
-    public void setServiceType(TypeOfService serviceType) { this.serviceType = serviceType; }
 }

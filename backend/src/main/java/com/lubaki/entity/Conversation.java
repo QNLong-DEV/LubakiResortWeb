@@ -2,10 +2,17 @@ package com.lubaki.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "Conversations")
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class Conversation {
 
     @Id
@@ -29,7 +36,6 @@ public class Conversation {
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "passWord"})
     private Account manager;
 
-    public Conversation() {}
 
     @PrePersist
     protected void onCreate() {
@@ -41,18 +47,5 @@ public class Conversation {
         }
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
-    public Account getCustomer() { return customer; }
-    public void setCustomer(Account customer) { this.customer = customer; }
-
-    public Account getManager() { return manager; }
-    public void setManager(Account manager) { this.manager = manager; }
 }

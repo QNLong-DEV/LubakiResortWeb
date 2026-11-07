@@ -2,9 +2,15 @@ package com.lubaki.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "PromotionalProgramImages")
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class PromotionalProgramImage {
 
     @Id
@@ -20,14 +26,5 @@ public class PromotionalProgramImage {
     @JsonIgnore
     private Voucher voucher;
 
-    public PromotionalProgramImage() {}
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
-    public String getImgUrl() { return imgUrl; }
-    public void setImgUrl(String imgUrl) { this.imgUrl = imgUrl; }
-
-    public Voucher getVoucher() { return voucher; }
-    public void setVoucher(Voucher voucher) { this.voucher = voucher; }
 }
