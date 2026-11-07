@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import PickerModal from './PickerModal';
 import { roomsList } from '../data/rooms';
 
-const roomTypes = ['Tất cả', 'Standard', 'Superior', 'Deluxe'].map((type) => ({
+const roomTypes = ['Tất cả', 'Standard', 'Superior', 'Deluxe', 'Suite', 'Penthouse'].map((type) => ({
     value: type,
     label: type,
 }));
@@ -43,7 +43,7 @@ const RoomPickerModal = ({ addedRoomCodes, onConfirm, onClose }) => {
         if (!room.isAvailable) {
             return (
                 <button type="button" className="picker-btn" disabled>
-                    Hết phòng
+                    {room.statusLabel}
                 </button>
             );
         }

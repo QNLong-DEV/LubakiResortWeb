@@ -1,17 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import '../styles/PaymentTopSection.css';
 
-const PaymentTopSection = () => {
-    // Khởi tạo bộ đếm ngược 15 phút (900 giây)
-    const [secondsLeft, setSecondsLeft] = useState(15 * 60);
+const getSecondsLeft = (expiresAt) =>
+    Math.max(Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 1000), 0);
+
+const PaymentTopSection = ({ orderCode, expiresAt, onExpire }) => {
+    // Tính từ hạn giữ phòng của đơn nên tải lại trang không làm đồng hồ đếm lại
+    const [secondsLeft, setSecondsLeft] = useState(() => getSecondsLeft(expiresAt));
 
     useEffect(() => {
-        if (secondsLeft <= 0) return;
         const timer = setInterval(() => {
-            setSecondsLeft((prev) => prev - 1);
+            const seconds = getSecondsLeft(expiresAt);
+            setSecondsLeft(seconds);
+            if (seconds === 0) {
+                clearInterval(timer);
+                onExpire();
+            }
         }, 1000);
         return () => clearInterval(timer);
-    }, [secondsLeft]);
+    }, [expiresAt, onExpire]);
 
     const formatTime = (totalSeconds) => {
         const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
@@ -69,7 +76,7 @@ const PaymentTopSection = () => {
                 <div className="qr-display-area">
                     <div className="qr-frame">
                         <img
-                            src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=LUBAKI-DM-001234"
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${orderCode}`}
                             alt="QR Chuyển khoản minh họa"
                             className="qr-image"
                         />

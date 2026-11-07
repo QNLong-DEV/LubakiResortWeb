@@ -127,3 +127,9 @@
     padding: 36px !important;
     color: #777777 !important;
 }
+
+.history-status-badge.confirmed {
+    background-color: rgba(84, 170, 120, 0.12);
+    border: 1px solid #3f7a58;
+    color: #8fd3aa;
+}

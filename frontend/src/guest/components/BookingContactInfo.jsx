@@ -1,7 +1,7 @@
 import React from 'react';
 import '../styles/BookingContactInfo.css';
 
-const BookingContactInfo = ({ contact, setContact }) => {
+const BookingContactInfo = ({ contact, setContact, amountOfPeople, setAmountOfPeople }) => {
     const handleChange = (e) => {
         const { name, value } = e.target;
         setContact((prev) => ({ ...prev, [name]: value }));
@@ -57,7 +57,7 @@ const BookingContactInfo = ({ contact, setContact }) => {
                     </div>
                 </div>
 
-                <div className="contact-field-group full-width">
+                <div className="contact-field-group">
                     <label>Email</label>
                     <div className="contact-input-box">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d4af37" strokeWidth="2">
@@ -69,6 +69,24 @@ const BookingContactInfo = ({ contact, setContact }) => {
                             name="email"
                             value={contact.email}
                             onChange={handleChange}
+                        />
+                    </div>
+                </div>
+
+                <div className="contact-field-group">
+                    <label htmlFor="amount-of-people">Số khách</label>
+                    <div className="contact-input-box">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d4af37" strokeWidth="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                        </svg>
+                        <input
+                            id="amount-of-people"
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={amountOfPeople}
+                            onChange={(e) => setAmountOfPeople(e.target.value)}
                         />
                     </div>
                 </div>

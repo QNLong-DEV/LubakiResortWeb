@@ -1,13 +1,37 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import '../styles/RoomBanner.css';
 
-const floorsData = [
-    { id: 'Tất cả', name: 'MỞ RỘNG', desc: 'Xem toàn bộ phòng', icon: '🏢' },
-    { id: 'Tầng 4', name: 'Tầng 4', desc: 'Penthouse & Suite Cao Cấp (2 phòng)', icon: '🛏️' },
-    { id: 'Tầng 3', name: 'Tầng 3', desc: 'Phòng Deluxe Ocean View (4 phòng)', icon: '🛏️' },
-    { id: 'Tầng 2', name: 'Tầng 2', desc: 'Phòng Superior Pool/Garden (4 phòng)', icon: '🛏️' },
-    { id: 'Tầng 1', name: 'Tầng 1', desc: 'Phòng Standard & Garden (4 phòng)', icon: '🛏️' },
-    { id: 'Lối Vào', name: 'Lối Vào', desc: 'Sảnh Chính & Lễ Tân (Không gian chung)', icon: '🚪' },
+const bedIcon = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6" />
+        <path d="M3 15h18" />
+        <path d="M6 10V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+        <path d="M12 10V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+    </svg>
+);
+
+const skyBarIcon = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+        <path d="M18.4 6.6a9 9 0 1 1-12.8 0" />
+        <path d="M12 2v8" />
+    </svg>
+);
+
+const entranceIcon = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+    </svg>
+);
+
+// floorId khớp với Floors trong data.sql, sắp xếp từ tầng cao xuống theo thiết kế
+export const floorsData = [
+    { id: 'Sky Bar', floorId: 6, name: 'SKY BAR', desc: 'Không gian chung', icon: skyBarIcon },
+    { id: 'Tầng 4', floorId: 5, name: 'Tầng 4', desc: 'Penthouse Hoàng Gia', count: '2 phòng', icon: bedIcon },
+    { id: 'Tầng 3', floorId: 4, name: 'Tầng 3', desc: 'Phòng VIP Executive Suite', count: '4 phòng', icon: bedIcon },
+    { id: 'Tầng 2', floorId: 3, name: 'Tầng 2', desc: 'Phòng Deluxe Ocean View', count: '4 phòng', icon: bedIcon },
+    { id: 'Tầng 1', floorId: 2, name: 'Tầng 1', desc: 'Phòng Standard & Superior', count: '4 phòng', icon: bedIcon },
+    { id: 'Lối Vào', floorId: 1, name: 'Lối Vào', desc: 'Main Entrance & Lobby', count: 'Không gian chung', icon: entranceIcon },
 ];
 
 const RoomBanner = ({ selectedFloor, setSelectedFloor }) => {
@@ -38,17 +62,20 @@ const RoomBanner = ({ selectedFloor, setSelectedFloor }) => {
                     </p>
                     <div className="floor-buttons-grid">
                         {floorsData.map((floor) => (
-                            <div
+                            <button
                                 key={floor.id}
+                                type="button"
                                 className={`floor-item ${selectedFloor === floor.id ? 'active' : ''}`}
+                                aria-pressed={selectedFloor === floor.id}
                                 onClick={() => setSelectedFloor(floor.id)}
                             >
                                 <span className="floor-icon">{floor.icon}</span>
-                                <div className="floor-info">
-                                    <h4>{floor.name}</h4>
-                                    <p>{floor.desc}</p>
-                                </div>
-                            </div>
+                                <span className="floor-info">
+                                    <span className="floor-name">{floor.name}</span>
+                                    <span className="floor-desc">{floor.desc}</span>
+                                    {floor.count && <span className="floor-desc">{floor.count}</span>}
+                                </span>
+                            </button>
                         ))}
                     </div>
                 </div>
@@ -57,11 +84,11 @@ const RoomBanner = ({ selectedFloor, setSelectedFloor }) => {
             {/* Thanh điều hướng quay lại bản đồ */}
             <div className="breadcrumb-wrapper">
                 <div className="breadcrumb-bar">
-                    <a href="#map" className="back-to-map">
-                        <span>←</span> Quay lại bản đồ
-                    </a>
+                    <Link to="/home#area" className="back-to-map">
+                        <span className="back-to-map-icon">↩</span> Quay lại bản đồ
+                    </Link>
                     <div className="breadcrumb-path">
-                        <span>Khu vực & Kiến trúc</span> / <strong>Tòa nhà chính</strong>
+                        <span>Khu vực & tiện ích</span> / <strong>Tòa nhà chính</strong>
                     </div>
                 </div>
             </div>

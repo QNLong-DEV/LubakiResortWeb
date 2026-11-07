@@ -20,6 +20,21 @@ public class Zone {
     @Column(name = "status", nullable = false, length = 30)
     private String status = "ACTIVE";
 
+    @Column(name = "badge", length = 100)
+    private String badge;
+
+    @Column(name = "subtitle", length = 255)
+    private String subtitle;
+
+    @Column(name = "serviceHours", length = 100)
+    private String serviceHours;
+
+    @Column(name = "capacityInfo", length = 100)
+    private String capacityInfo;
+
+    @Column(name = "galleryCaption", length = 150)
+    private String galleryCaption;
+
     public Zone() {}
 
     public Integer getId() { return id; }
@@ -33,4 +48,19 @@ public class Zone {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getBadge() { return badge; }
+    public void setBadge(String badge) { this.badge = badge; }
+
+    public String getSubtitle() { return subtitle; }
+    public void setSubtitle(String subtitle) { this.subtitle = subtitle; }
+
+    public String getServiceHours() { return serviceHours; }
+    public void setServiceHours(String serviceHours) { this.serviceHours = serviceHours; }
+
+    public String getCapacityInfo() { return capacityInfo; }
+    public void setCapacityInfo(String capacityInfo) { this.capacityInfo = capacityInfo; }
+
+    public String getGalleryCaption() { return galleryCaption; }
+    public void setGalleryCaption(String galleryCaption) { this.galleryCaption = galleryCaption; }
 }

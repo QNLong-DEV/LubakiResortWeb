@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { getDisplayName, logout, useCurrentUser } from '../utils/authStore';
 import '../styles/Navbar.css';
 
 // Danh sách các mục trên Navbar và id tương ứng của từng section
@@ -13,6 +15,10 @@ const navItems = [
 
 const Navbar = () => {
     const [isChoose, setIsChoose] = useState('Home');
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const menuRef = useRef(null);
+    const user = useCurrentUser();
+    const { pathname } = useLocation();
 
     useEffect(() => {
         const handleScroll = () => {
@@ -42,22 +48,67 @@ const Navbar = () => {
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (!menuRef.current?.contains(e.target)) setIsMenuOpen(false);
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    // Tải lại trang để RequireLogin không chuyển hướng sang /login khi đang ở trang cần đăng nhập
+    const handleLogout = () => {
+        logout();
+        window.location.assign('/home');
+    };
+
     return (
         <header className="navbar">
-            <div className="navbar-logo">LUBAKI RESORT</div>
+            <Link to="/home" className="navbar-logo">LUBAKI RESORT</Link>
             <nav className="navbar-links">
                 {navItems.map((item) => (
-                    <a
+                    <Link
                         key={item.id}
-                        href={`#${item.id}`}
-                        className={isChoose === item.name ? 'active' : ''}
+                        to={`/home#${item.id}`}
+                        className={pathname === '/home' && isChoose === item.name ? 'active' : ''}
                         onClick={() => setIsChoose(item.name)}
                     >
                         {item.name}
-                    </a>
+                    </Link>
                 ))}
             </nav>
-            <button className="navbar-btn">Đăng nhập</button>
+
+            {user ? (
+                <div className="navbar-user" ref={menuRef}>
+                    <button
+                        type="button"
+                        className="navbar-user-btn"
+                        aria-expanded={isMenuOpen}
+                        onClick={() => setIsMenuOpen((prev) => !prev)}
+                    >
+                        <span className="navbar-user-avatar" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                                <circle cx="12" cy="8" r="4" />
+                                <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
+                            </svg>
+                        </span>
+                        <span className="navbar-user-name">{getDisplayName(user)}</span>
+                        <span className="navbar-user-arrow" aria-hidden="true">⌄</span>
+                    </button>
+
+                    {isMenuOpen && (
+                        <div className="navbar-user-menu">
+                            <Link to="/profile" onClick={() => setIsMenuOpen(false)}>Thông tin cá nhân</Link>
+                            <Link to="/bookingcart" onClick={() => setIsMenuOpen(false)}>Giỏ hàng</Link>
+                            <Link to="/bookinghistory" onClick={() => setIsMenuOpen(false)}>Lịch sử đặt phòng</Link>
+                            <button type="button" onClick={handleLogout}>Đăng xuất</button>
+                        </div>
+                    )}
+                </div>
+            ) : (
+                <Link to="/login" className="navbar-btn">Đăng nhập</Link>
+            )}
         </header>
     );
 };

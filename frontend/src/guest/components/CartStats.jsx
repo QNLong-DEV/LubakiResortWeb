@@ -26,7 +26,7 @@ const refreshIcon = (
     </svg>
 );
 
-const CartStats = ({ totalRooms, pendingCount, timeRemaining, totalAmount }) => {
+const CartStats = ({ totalRooms, totalNights, totalAmount }) => {
     const statsData = [
         {
             label: 'Tổng số phòng',
@@ -35,19 +35,13 @@ const CartStats = ({ totalRooms, pendingCount, timeRemaining, totalAmount }) => 
             isGold: false,
         },
         {
-            label: 'Chờ thanh toán',
-            value: pendingCount,
-            icon: calendarIcon,
+            label: 'Tổng số đêm',
+            value: totalNights,
+            icon: clockIcon,
             isGold: false,
         },
         {
-            label: 'Thời hạn giữ phòng',
-            value: timeRemaining,
-            icon: clockIcon,
-            isGold: true,
-        },
-        {
-            label: 'Tổng chi phí',
+            label: 'Tạm tính',
             value: totalAmount,
             icon: refreshIcon,
             isGold: true,

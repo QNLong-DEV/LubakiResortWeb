@@ -42,3 +42,16 @@
         display: none;
     }
 }
+
+/* Form đăng ký dài hơn màn hình nên cuộn cột trái, ảnh bên phải giữ nguyên */
+.signup-page-left {
+    justify-content: flex-start;
+    padding: 32px 0;
+}
+
+.signup-page-right {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+}

@@ -1,3 +1,5 @@
+import { getHeldStays } from './orderStore';
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // Mọi ngày trong file này dùng định dạng YYYY-MM-DD của input type="date",
@@ -41,7 +43,6 @@ export const defaultStay = {
 
 // Lịch đặt mẫu, tính theo ngày hiện tại. Backend chưa có API nên sau này thay bằng lời gọi API
 const mockRoomBookings = {
-    'Phòng V201': [{ checkIn: addDays(today, 14), checkOut: addDays(today, 18) }],
     'Phòng S101': [{ checkIn: addDays(today, 20), checkOut: addDays(today, 23) }],
     'Phòng S102': [{ checkIn: addDays(today, 9), checkOut: addDays(today, 12) }],
     'Phòng S104': [
@@ -62,7 +63,7 @@ export const getStayStatus = (roomId, checkIn, checkOut) => {
     }
 
     // Trả phòng và nhận phòng cùng một ngày không bị tính là trùng lịch
-    const conflict = (mockRoomBookings[roomId] ?? []).find(
+    const conflict = [...(mockRoomBookings[roomId] ?? []), ...getHeldStays(roomId)].find(
         (booking) => checkIn < booking.checkOut && checkOut > booking.checkIn
     );
     if (conflict) {

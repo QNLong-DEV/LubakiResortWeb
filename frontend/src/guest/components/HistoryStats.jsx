@@ -17,14 +17,17 @@ const statusCircleIcon = (
     </svg>
 );
 
-const statsItems = [
-    { label: 'Tổng số đơn', value: 12, icon: calendarIcon },
-    { label: 'Đang chờ xác nhận', value: 3, icon: calendarIcon },
-    { label: 'Đã hoàn tất', value: 8, icon: statusCircleIcon },
-    { label: 'Đã hủy', value: 1, icon: statusCircleIcon },
-];
+const HistoryStats = ({ bookings }) => {
+    const countByStatus = (status) => bookings.filter((order) => order.status === status).length;
 
-const HistoryStats = () => {
+    const statsItems = [
+        { label: 'Tổng số đơn', value: bookings.length, icon: calendarIcon },
+        { label: 'Đang chờ xác nhận', value: countByStatus('PENDING'), icon: calendarIcon },
+        { label: 'Đã xác nhận', value: countByStatus('CONFIRMED'), icon: statusCircleIcon },
+        { label: 'Đã hoàn tất', value: countByStatus('CHECKED_OUT'), icon: statusCircleIcon },
+        { label: 'Đã hủy', value: countByStatus('CANCELLED'), icon: statusCircleIcon },
+    ];
+
     return (
         <section className="history-stats-grid">
             {statsItems.map((stat, index) => (

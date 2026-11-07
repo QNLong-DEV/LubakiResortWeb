@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import RoomPickerModal from './RoomPickerModal';
 import { formatPrice } from '../data/services';
-import { addDays, countNights, defaultStay, getStayStatus, getToday } from '../utils/roomAvailability';
+import { toBookingRoom } from '../utils/bookingPayment';
+import { addDays, countNights, getStayStatus, getToday } from '../utils/roomAvailability';
 import '../styles/BookingRoomList.css';
 
 const today = getToday();
@@ -35,14 +36,7 @@ const BookingRoomList = ({ rooms, setRooms }) => {
     const handleClosePicker = useCallback(() => setIsPickerOpen(false), []);
 
     const handleAddRooms = (selectedRooms) => {
-        const newRooms = selectedRooms.map((room) => ({
-            id: room.code,
-            name: room.name,
-            ...defaultStay,
-            // Giá trong roomsList là chuỗi hiển thị như "1.950.000 ₫"
-            pricePerNight: Number(room.price.replace(/\D/g, '')),
-        }));
-        setRooms((prev) => [...prev, ...newRooms]);
+        setRooms((prev) => [...prev, ...selectedRooms.map(toBookingRoom)]);
         setIsPickerOpen(false);
     };
 

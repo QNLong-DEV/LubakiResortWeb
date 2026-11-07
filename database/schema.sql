@@ -27,7 +27,12 @@ CREATE TABLE IF NOT EXISTS `Zones` (
         zoneID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
         zoneName VARCHAR(150) NOT NULL,
         zoneDescription LONGTEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE'
+        status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+        badge VARCHAR(100) NULL,
+        subtitle VARCHAR(255) NULL,
+        serviceHours VARCHAR(100) NULL,
+        capacityInfo VARCHAR(100) NULL,
+        galleryCaption VARCHAR(150) NULL
     );
 
 
@@ -45,6 +50,8 @@ CREATE TABLE IF NOT EXISTS `RoomTypes` (
         typeName VARCHAR(100) NOT NULL,
         maxCapacity INT NOT NULL,
         basePriceOfRoomType DECIMAL(12,2) NOT NULL,
+        areaM2 INT NULL,
+        bedInfo VARCHAR(150) NULL,
         CONSTRAINT CK_RoomTypes_capacity CHECK (maxCapacity > 0),
         CONSTRAINT CK_RoomTypes_price CHECK (basePriceOfRoomType >= 0)
     );
@@ -71,6 +78,14 @@ CREATE TABLE IF NOT EXISTS `RoomImages` (
         imgUrl VARCHAR(1000) NOT NULL,
         roomID INT NOT NULL,
         CONSTRAINT FK_RoomImages_Rooms FOREIGN KEY (roomID) REFERENCES Rooms(roomID)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `ZoneAmenities` (
+        zoneAmenityID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        amenityName VARCHAR(255) NOT NULL,
+        zoneID INT NOT NULL,
+        CONSTRAINT FK_ZoneAmenities_Zones FOREIGN KEY (zoneID) REFERENCES Zones(zoneID)
     );
 
 

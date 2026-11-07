@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
+import { bookingStatusLabels } from '../utils/orderStore';
 import '../styles/HistoryHeaderFilter.css';
 
-const statusOptions = ['Tất cả', 'Đã hoàn tất', 'Đang chờ xác nhận', 'Đã hủy'];
+const statusOptions = [
+    { value: 'ALL', label: 'Tất cả' },
+    ...Object.entries(bookingStatusLabels).map(([value, label]) => ({ value, label })),
+];
 
 const HistoryHeaderFilter = ({
     searchTerm,
@@ -63,9 +67,9 @@ const HistoryHeaderFilter = ({
                             <circle cx="15" cy="16" r="2" fill="#161616" />
                         </svg>
                         <span>
-                            {statusFilter === 'Tất cả'
+                            {statusFilter === 'ALL'
                                 ? 'Lọc theo trạng thái'
-                                : statusFilter}
+                                : bookingStatusLabels[statusFilter]}
                         </span>
                     </button>
 
@@ -73,14 +77,14 @@ const HistoryHeaderFilter = ({
                         <ul className="filter-dropdown-menu">
                             {statusOptions.map((option) => (
                                 <li
-                                    key={option}
-                                    className={statusFilter === option ? 'active' : ''}
+                                    key={option.value}
+                                    className={statusFilter === option.value ? 'active' : ''}
                                     onClick={() => {
-                                        setStatusFilter(option);
+                                        setStatusFilter(option.value);
                                         setShowDropdown(false);
                                     }}
                                 >
-                                    {option}
+                                    {option.label}
                                 </li>
                             ))}
                         </ul>

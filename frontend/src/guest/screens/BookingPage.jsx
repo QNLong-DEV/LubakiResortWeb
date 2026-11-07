@@ -4,36 +4,23 @@ import BookingContactInfo from '../components/BookingContactInfo';
 import BookingRoomList from '../components/BookingRoomList';
 import BookingExtraServices from '../components/BookingExtraServices';
 import BookingPaymentSummary from '../components/BookingPaymentSummary';
-import { servicesList } from '../data/services';
-import { toBookingService } from '../utils/bookingPayment';
-import { defaultStay } from '../utils/roomAvailability';
+import { useLocation } from 'react-router-dom';
+import { getDisplayName, useCurrentUser } from '../utils/authStore';
 import '../styles/BookingPage.css';
 
-const initialRooms = [
-    {
-        id: 'Phòng V201',
-        name: 'Villa Biển 2 Phòng Ngủ',
-        ...defaultStay,
-        pricePerNight: 12500000,
-    },
-    {
-        id: 'Phòng V202',
-        name: 'Villa Biển 2 Phòng Ngủ',
-        ...defaultStay,
-        pricePerNight: 12500000,
-    },
-];
-
-const initialServices = [toBookingService(servicesList[2], 4), toBookingService(servicesList[0], 1)];
-
 const BookingPage = () => {
+    const user = useCurrentUser();
+    // Phòng đến từ nút Đặt ngay hoặc từ giỏ hàng
+    const selectedRooms = useLocation().state?.rooms ?? [];
+
     // Giữ ở trang cha để phần thanh toán tính tiền từ đúng dữ liệu khách đang chọn
-    const [rooms, setRooms] = useState(initialRooms);
-    const [services, setServices] = useState(initialServices);
+    const [rooms, setRooms] = useState(selectedRooms);
+    const [services, setServices] = useState([]);
+    const [amountOfPeople, setAmountOfPeople] = useState('1');
     const [contact, setContact] = useState({
-        fullName: 'Nguyễn Minh',
-        phone: '090 123 4567',
-        email: 'nguyenminh@example.com',
+        fullName: getDisplayName(user),
+        phone: user.phone ?? '',
+        email: user.email ?? '',
     });
 
     return (
@@ -51,10 +38,20 @@ const BookingPage = () => {
                 </div>
 
                 {/* Các khối thông tin */}
-                <BookingContactInfo contact={contact} setContact={setContact} />
+                <BookingContactInfo
+                    contact={contact}
+                    setContact={setContact}
+                    amountOfPeople={amountOfPeople}
+                    setAmountOfPeople={setAmountOfPeople}
+                />
                 <BookingRoomList rooms={rooms} setRooms={setRooms} />
                 <BookingExtraServices services={services} setServices={setServices} />
-                <BookingPaymentSummary rooms={rooms} services={services} contact={contact} />
+                <BookingPaymentSummary
+                    rooms={rooms}
+                    services={services}
+                    contact={contact}
+                    amountOfPeople={amountOfPeople}
+                />
             </main>
         </div>
     );

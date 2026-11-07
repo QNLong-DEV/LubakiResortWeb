@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { formatPrice } from '../data/services';
 import '../styles/PaymentBankInfo.css';
 
-const PaymentBankInfo = ({ amount, customerName }) => {
+const PaymentBankInfo = ({ amount, transferContent, onReportPayment }) => {
     const [copiedField, setCopiedField] = useState('');
-    const transferContent = `LUBAKI-DM-001234 / ${customerName}`;
 
     const handleCopy = (text, fieldName) => {
         navigator.clipboard.writeText(text);
@@ -122,6 +121,10 @@ const PaymentBankInfo = ({ amount, customerName }) => {
                     </li>
                 </ul>
             </div>
+
+            <button type="button" className="btn-report-payment" onClick={onReportPayment}>
+                Tôi đã chuyển khoản
+            </button>
 
             {/* Lưu ý dưới cùng */}
             <div className="bank-expiry-notice">

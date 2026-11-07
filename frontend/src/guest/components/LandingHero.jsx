@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import '../styles/LandingHero.css';
 
 // Danh sách dữ liệu cho 3 slide tương ứng với 3 dấu chấm
@@ -54,7 +55,7 @@ const LandingHero = () => {
                     <p className="hero-desc">
                         {heroSlides[currentSlide].desc}
                     </p>
-                    <button className="hero-btn">Khám Phá</button>
+                    <Link to="/rooms" className="hero-btn">Khám Phá</Link>
                 </div>
             </div>
 

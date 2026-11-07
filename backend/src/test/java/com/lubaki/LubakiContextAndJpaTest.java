@@ -33,9 +33,9 @@ public class LubakiContextAndJpaTest {
         assertNotNull(rooms);
         assertFalse(rooms.isEmpty(), "Bảng Rooms phải có dữ liệu sau khi seeder chạy");
 
-        Room room1 = rooms.stream().filter(r -> "A101".equals(r.getRoomNumber())).findFirst().orElse(null);
+        Room room1 = rooms.stream().filter(r -> "S101".equals(r.getRoomNumber())).findFirst().orElse(null);
         assertNotNull(room1);
-        assertEquals("Standard Garden View", room1.getRoomName());
+        assertEquals("Standard Garden Oasis S101", room1.getRoomName());
         assertNotNull(room1.getBasePrice());
         assertNotNull(room1.getFloor());
         assertNotNull(room1.getRoomType());
