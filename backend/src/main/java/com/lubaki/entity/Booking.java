@@ -1,5 +1,6 @@
 package com.lubaki.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
@@ -47,7 +48,9 @@ public class Booking {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "accountID", nullable = false, foreignKey = @ForeignKey(name = "FK_Bookings_Accounts"))
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "passWord"})
+//    @JsonIgnore
     private Account account;
+
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "voucherID", foreignKey = @ForeignKey(name = "FK_Bookings_Vouchers"))

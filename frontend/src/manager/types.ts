@@ -22,3 +22,150 @@ export interface Reservation {
   tone: 'pending' | 'paid' | 'checkedin' | 'gray' | 'danger' | string;
   new?: boolean;
 }
+
+export interface BookingDTO {
+  bookingID: number;
+  checkInTime?: string;
+  checkOutTime?: string;
+  checkInDate?: string;
+  checkOutDate?: string;
+  amountOfRoom: number;
+  amountOfPeople: number;
+  discountAmount: number;
+  totalOfBooking: number;
+  isModified: boolean;
+  status: string;
+  nameOfCustomer: string;
+  phoneOfCustomer: string;
+  emailOfCustomer: string;
+  createdAt: string;
+  accountID?: number;
+  voucherID?: number;
+  roomNumber?: string;
+  roomTypeName?: string;
+}
+
+export interface ExtraFeeItem {
+  id: number;
+  amount: number;
+  note?: string;
+  typeName: string;
+}
+
+export interface BookingDetailDTO {
+  bookingID: number;
+  bookingStatus: string;
+  paymentStatus: string;
+
+  // Khách hàng
+  customerName: string;
+  customerID?: number;
+  customerEmail?: string;
+  customerPhone?: string;
+
+  // Lưu trú
+  roomNumber: string;
+  roomTypeName?: string;
+  roomImageUrl?: string;
+  numberOfNight: number;
+  checkInDate: string;
+  checkOutDate: string;
+  pricePerNight: number;
+
+  // Tiền tệ
+  roomTotalAmount: number;
+  serviceTotalAmount: number;
+  extraFeeTotalAmount: number;
+  discountAmount: number;
+  totalOfBooking: number;
+
+  // Thời gian
+  createdAt: string;
+}
+
+export interface RoomDTO {
+  roomID: number;
+  roomNumber: string;
+  roomName: string;
+  description?: string;
+  basePrice: number;
+  status: string;
+  roomTypeID: number;
+  roomTypeName: string;
+  maxCapacity: number;
+  floorID: number;
+  floorNumber: number;
+  zoneID: number;
+  zoneName: string;
+  imageUrl?: string;
+}
+
+export interface RoomDetailDTO {
+  roomID: number;
+  roomNumber: string;
+  roomName: string;
+  description?: string;
+  basePrice: number;
+  status: string;
+
+  // Loại phòng & Sức chứa
+  roomTypeID: number;
+  roomTypeName: string;
+  maxCapacity: number;
+  basePriceOfRoomType: number;
+
+  // Vị trí Tầng & Phân khu
+  floorID: number;
+  floorNumber: number;
+  zoneID: number;
+  zoneName: string;
+  zoneDescription?: string;
+
+  // Ảnh đại diện
+  imageUrl?: string;
+
+  // Thống kê khai thác
+  totalBookings: number;
+  currentBookingID?: number;
+  currentCustomerName?: string;
+}
+
+export interface ConversationDTO {
+  conversationID: number;
+  status: 'OPEN' | 'CLOSED' | string;
+  createdAt: string;
+  customerID: number;
+  customerName: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  lastMessage?: string;
+  lastMessageAt?: string;
+  unreadCount?: number;
+}
+
+export interface ChatMessageDTO {
+  messageID: number;
+  conversationID: number;
+  content: string;
+  isRead: boolean;
+  createdAt: string;
+  accountID: number;
+  senderName: string;
+  senderRole: 'CUSTOMER' | 'MANAGER' | 'STAFF' | string;
+}
+
+export interface CustomerDTO {
+  accountID: number;
+  userName: string;
+  firstName?: string;
+  lastName?: string;
+  customerName: string;
+  phone?: string;
+  email?: string;
+  dateBorn?: string;
+  gender?: string;
+  status: 'ACTIVE' | 'LOCKED' | string;
+  createdAt: string;
+  totalBookings?: number;
+  totalSpent?: number;
+}

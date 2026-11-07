@@ -1,95 +1,341 @@
+import { useState, useEffect } from 'react';
+import axios from 'axios';
 import { Icon } from './Icon';
 import { Button, Badge } from './UI';
-import { FormModal } from './FormModal';
-import { Reservation } from '../types';
+import { AddExtraFeeModal } from './AddExtraFeeModal';
+import { Reservation, BookingDTO, BookingDetailDTO, ExtraFeeItem } from '../types';
+
+const feeTypeLabels: Record<string, string> = {
+  DAMAGE: 'Hư hại đồ đạc / trang thiết bị',
+  MINIBAR: 'Sử dụng đồ uống Minibar',
+  LATE_CHECKOUT: 'Phụ thu trả phòng muộn',
+  OTHER: 'Chi phí phát sinh khác'
+};
+
+function getStatusTone(status?: string) {
+  switch (status?.toUpperCase()) {
+    case 'CONFIRMED':
+    case 'PAID':
+    case 'CHECKED_OUT':
+    case 'CHECKED_IN':
+    case 'ĐÃ THANH TOÁN':
+    case 'ĐÃ TRẢ PHÒNG':
+    case 'ĐÃ NHẬN PHÒNG':
+      return 'success';
+    case 'PENDING':
+    case 'CHỜ THANH TOÁN':
+      return 'warning';
+    case 'CANCELLED':
+    case 'HỦY':
+    case 'KHÁCH ĐÃ HỦY':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
 
 export function ReservationDrawer({
   item,
   close,
-  toast
+  toast,
+  onRefresh
 }: {
-  item: Reservation;
+  item: Reservation | BookingDTO | any;
   close: () => void;
   toast: (x: string) => void;
+  onRefresh?: () => void;
 }) {
-  if (item?.new) {
-    return <FormModal title="Tạo đặt phòng" close={close} toast={toast} />;
-  }
+  const bookingId = 
+    item?.bookingID || 
+    (typeof item?.id === 'number' ? item.id : parseInt(String(item?.id || '').replace(/\D/g, ''), 10)) || 
+    1;
+
+  const [detail, setDetail] = useState<BookingDetailDTO | null>(null);
+  const [extraFees, setExtraFees] = useState<ExtraFeeItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string>('');
+  const [showExtraFeeModal, setShowExtraFeeModal] = useState<boolean>(false);
+  const [actionLoading, setActionLoading] = useState<boolean>(false);
+
+  const fetchDetail = () => {
+    setLoading(true);
+    setError('');
+
+    Promise.all([
+      axios.get<BookingDetailDTO>(`http://localhost:8080/api/manager/bookingdetail/${bookingId}`),
+      axios.get<ExtraFeeItem[]>(`http://localhost:8080/api/manager/bookings/${bookingId}/extra-fees`).catch(() => ({ data: [] }))
+    ])
+      .then(([resDetail, resFees]) => {
+        setDetail(resDetail.data);
+        setExtraFees(Array.isArray(resFees.data) ? resFees.data : []);
+      })
+      .catch(err => {
+        console.error("Lỗi kết nối API chi tiết đơn đặt phòng:", err);
+        setError('Không thể tải dữ liệu thời gian thực từ máy chủ.');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    fetchDetail();
+  }, [bookingId]);
+
+  const handleUpdateStatus = (newStatus: string, msg: string) => {
+    setActionLoading(true);
+    axios.put(`http://localhost:8080/api/manager/bookings/${bookingId}/status`, null, {
+      params: { status: newStatus }
+    })
+      .then(() => {
+        toast(msg);
+        fetchDetail();
+        onRefresh?.();
+      })
+      .catch(err => {
+        console.error('Lỗi cập nhật trạng thái:', err);
+        toast('Cập nhật trạng thái thất bại, vui lòng thử lại.');
+      })
+      .finally(() => {
+        setActionLoading(false);
+      });
+  };
+
+  const formatVND = (val?: number | null) => `${Number(val || 0).toLocaleString('vi-VN')} ₫`;
+
+  const formatDateTime = (val?: string | null) => {
+    if (!val) return '—';
+    try {
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return val;
+      return d.toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch {
+      return val;
+    }
+  };
 
   return (
-    <div className="overlay" onMouseDown={e => e.target === e.currentTarget && close()}>
-      <aside className="drawer">
-        <header>
-          <div>
-            <p>CHI TIẾT ĐẶT PHÒNG</p>
-            <h2>{item.id}</h2>
-          </div>
-          <button className="close" onClick={close}>×</button>
-        </header>
-        <div className="drawer-body">
-          <div className="status-panel">
-            <Badge tone={item.tone}>{item.status}</Badge>
-            <span>Thanh toán: <b>{item.status === 'Chờ thanh toán' ? 'Chưa thanh toán' : 'Đã thanh toán'}</b></span>
-          </div>
-          <section>
-            <h3>Thông tin khách hàng</h3>
-            <div className="info-grid">
-              <label>Họ và tên<b>{item.name}</b></label>
-              <label>Mã khách hàng<b>{item.customer}</b></label>
-              <label>Email<b>minhanh.n***@gmail.com</b></label>
-              <label>Số điện thoại<b>090 *** 6812</b></label>
+    <>
+      <div className="overlay" onMouseDown={e => e.target === e.currentTarget && close()}>
+        <aside className="drawer">
+          <header>
+            <div>
+              <p>CHI TIẾT ĐẶT PHÒNG</p>
+              <h2>#{detail?.bookingID || bookingId}</h2>
             </div>
-          </section>
-          <section>
-            <h3>Thông tin lưu trú</h3>
-            <div className="room-summary">
-              <img 
-                src="https://images.unsplash.com/photo-1655265172896-8eeedaf38e32?auto=format&fit=crop&w=300&q=80" 
-                alt="Room preview"
-              />
-              <div>
-                <b>{item.room} · {item.type}</b>
-                <p>2 khách · 1 giường King · Hướng vườn</p>
-                <small>{item.in} — {item.out} · 3 đêm</small>
+            <button className="close" onClick={close} type="button">×</button>
+          </header>
+
+          {loading ? (
+            <div className="drawer-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
+              <p style={{ color: '#888', fontStyle: 'italic' }}>Đang tải dữ liệu từ máy chủ...</p>
+            </div>
+          ) : error && !detail ? (
+            <div className="drawer-body" style={{ padding: 24 }}>
+              <div style={{ color: '#e53e3e', marginBottom: 12 }}>{error}</div>
+              <Button onClick={() => fetchDetail()}>Thử lại</Button>
+            </div>
+          ) : detail ? (
+            <div className="drawer-body">
+              {/* Thanh trạng thái */}
+              <div className="status-panel">
+                <Badge tone={getStatusTone(detail.bookingStatus)}>{detail.bookingStatus}</Badge>
+                <span>Thanh toán: <b>{detail.paymentStatus || 'Chưa thanh toán'}</b></span>
               </div>
+
+              {/* Thông tin khách hàng */}
+              <section>
+                <h3>Thông tin khách hàng</h3>
+                <div className="info-grid">
+                  <label>Họ và tên<b>{detail.customerName || 'Khách vãng lai'}</b></label>
+                  <label>Mã khách hàng<b>{detail.customerID ? `KH-${String(detail.customerID).padStart(4, '0')}` : 'Vãng lai'}</b></label>
+                  <label>Email<b>{detail.customerEmail || '—'}</b></label>
+                  <label>Số điện thoại<b>{detail.customerPhone || '—'}</b></label>
+                </div>
+              </section>
+
+              {/* Thông tin lưu trú */}
+              <section>
+                <h3>Thông tin lưu trú</h3>
+                <div className="room-summary">
+                  <img 
+                    src={detail.roomImageUrl || "https://images.unsplash.com/photo-1655265172896-8eeedaf38e32?auto=format&fit=crop&w=300&q=80"} 
+                    alt={detail.roomNumber || 'Phòng'}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1655265172896-8eeedaf38e32?auto=format&fit=crop&w=300&q=80";
+                    }}
+                  />
+                  <div>
+                    <b>Phòng {detail.roomNumber} · {detail.roomTypeName || 'Phòng tiêu chuẩn'}</b>
+                    <p>{detail.numberOfNight} đêm · {formatVND(detail.pricePerNight)} / đêm</p>
+                    <small>{detail.checkInDate || '—'} đến {detail.checkOutDate || '—'}</small>
+                  </div>
+                </div>
+              </section>
+
+              {/* Chi tiết phụ phí phát sinh */}
+              <section>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <h3 style={{ margin: 0 }}>Chi phí phát sinh ({extraFees.length})</h3>
+                  <button 
+                    type="button" 
+                    className="add-charge" 
+                    style={{ margin: 0, padding: '4px 10px', fontSize: 12 }}
+                    onClick={() => setShowExtraFeeModal(true)}
+                  >
+                    <Icon name="plus"/> Thêm phụ phí
+                  </button>
+                </div>
+
+                {extraFees.length === 0 ? (
+                  <p style={{ color: '#888', fontStyle: 'italic', fontSize: 13, margin: '8px 0' }}>
+                    Chưa có chi phí phát sinh nào được ghi nhận.
+                  </p>
+                ) : (
+                  <div className="invoice-lines" style={{ background: '#f8faf9', padding: '10px 14px', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+                    {extraFees.map(ef => (
+                      <p key={ef.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                        <span>
+                          <b>{feeTypeLabels[ef.typeName] || ef.typeName}</b>
+                          {ef.note && <small style={{ display: 'block', color: '#64748b' }}>{ef.note}</small>}
+                        </span>
+                        <b style={{ color: '#e53e3e' }}>+{formatVND(ef.amount)}</b>
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Chi tiết thanh toán */}
+              <section>
+                <h3>Chi tiết thanh toán</h3>
+                <div className="invoice-lines">
+                  <p>
+                    <span>Tiền phòng ({detail.numberOfNight} đêm)</span>
+                    <b>{formatVND(detail.roomTotalAmount)}</b>
+                  </p>
+                  <p>
+                    <span>Dịch vụ bổ sung</span>
+                    <b>{formatVND(detail.serviceTotalAmount)}</b>
+                  </p>
+                  <p>
+                    <span>Chi phí phát sinh ({extraFees.length} mục)</span>
+                    <b style={{ color: Number(detail.extraFeeTotalAmount || 0) > 0 ? '#e53e3e' : undefined }}>
+                      {formatVND(detail.extraFeeTotalAmount)}
+                    </b>
+                  </p>
+                  {Number(detail.discountAmount || 0) > 0 && (
+                    <p style={{ color: '#10b981' }}>
+                      <span>Giảm giá voucher</span>
+                      <b>-{formatVND(detail.discountAmount)}</b>
+                    </p>
+                  )}
+                  <p className="total">
+                    <span>Tổng thanh toán</span>
+                    <b>{formatVND(detail.totalOfBooking)}</b>
+                  </p>
+                </div>
+              </section>
+
+              {/* Lịch sử trạng thái */}
+              <section>
+                <h3>Lịch sử trạng thái</h3>
+                <div className="history">
+                  <p>
+                    <i/>
+                    <span>
+                      <b>Tạo yêu cầu đặt phòng</b>
+                      <small>{formatDateTime(detail.createdAt)}</small>
+                    </span>
+                  </p>
+                  <p>
+                    <i/>
+                    <span>
+                      <b>Trạng thái: {detail.bookingStatus}</b>
+                      <small>Thanh toán: {detail.paymentStatus || 'Chưa thanh toán'}</small>
+                    </span>
+                  </p>
+                </div>
+              </section>
             </div>
-          </section>
-          <section>
-            <h3>Chi tiết thanh toán</h3>
-            <div className="invoice-lines">
-              <p><span>Tiền phòng (3 đêm)</span><b>7.440.000 ₫</b></p>
-              <p><span>Dịch vụ bổ sung</span><b>1.200.000 ₫</b></p>
-              <p className="total"><span>Tổng thanh toán</span><b>{item.total}</b></p>
+          ) : (
+            <div className="drawer-body" style={{ padding: 24, color: '#888' }}>
+              Không tìm thấy thông tin đơn đặt phòng #{bookingId}.
             </div>
-            <button className="add-charge" onClick={() => toast('Đã mở biểu mẫu thêm chi phí phát sinh')}>
-              <Icon name="plus"/> Thêm chi phí phát sinh
-            </button>
-          </section>
-          <section>
-            <h3>Lịch sử trạng thái</h3>
-            <div className="history">
-              <p><i/><span><b>Tạo yêu cầu đặt phòng</b><small>24/05/2026 · 08:32</small></span></p>
-              <p><i/><span><b>Đang chờ thanh toán</b><small>Hết hạn lúc 20:32 hôm nay</small></span></p>
-            </div>
-          </section>
-        </div>
-        <footer>
-          <Button tone="secondary" icon="print" onClick={() => toast('Đã mở bản xem trước hóa đơn')}>
-            In hóa đơn
-          </Button>
-          <div className="spacer"/>
-          {item.status === 'Chờ thanh toán' && (
-            <>
-              <Button tone="danger" onClick={() => toast('Cần xác nhận trước khi từ chối đặt phòng')}>
-                Từ chối
-              </Button>
-              <Button onClick={() => toast('Đã xác nhận đặt phòng thành công')}>
-                Xác nhận đặt phòng
-              </Button>
-            </>
           )}
-        </footer>
-      </aside>
-    </div>
+
+          <footer>
+            <Button tone="secondary" icon="print" onClick={() => toast('Đã mở bản xem trước hóa đơn')}>
+              In hóa đơn
+            </Button>
+            <div className="spacer"/>
+
+            {/* Các nút hành động workflow theo trạng thái */}
+            {detail?.bookingStatus === 'PENDING' && (
+              <>
+                <Button 
+                  tone="danger" 
+                  onClick={() => handleUpdateStatus('CANCELLED', 'Đã hủy đơn đặt phòng')}
+                  disabled={actionLoading}
+                >
+                  Từ chối
+                </Button>
+                <Button 
+                  onClick={() => handleUpdateStatus('CONFIRMED', 'Đã xác nhận đặt phòng thành công')}
+                  disabled={actionLoading}
+                >
+                  Xác nhận đặt phòng
+                </Button>
+              </>
+            )}
+
+            {detail?.bookingStatus === 'CONFIRMED' && (
+              <>
+                <Button 
+                  tone="danger" 
+                  onClick={() => handleUpdateStatus('CANCELLED', 'Đã hủy đơn đặt phòng')}
+                  disabled={actionLoading}
+                >
+                  Hủy đơn
+                </Button>
+                <Button 
+                  onClick={() => handleUpdateStatus('CHECKED_IN', 'Khách đã nhận phòng thành công (Check-in)')}
+                  disabled={actionLoading}
+                >
+                  Nhận phòng (Check-in)
+                </Button>
+              </>
+            )}
+
+            {detail?.bookingStatus === 'CHECKED_IN' && (
+              <Button 
+                onClick={() => handleUpdateStatus('CHECKED_OUT', 'Khách đã trả phòng thành công (Check-out)')}
+                disabled={actionLoading}
+              >
+                Trả phòng (Check-out)
+              </Button>
+            )}
+          </footer>
+        </aside>
+      </div>
+
+      {showExtraFeeModal && (
+        <AddExtraFeeModal
+          bookingId={detail?.bookingID || bookingId}
+          close={() => setShowExtraFeeModal(false)}
+          onSuccess={() => {
+            fetchDetail();
+            onRefresh?.();
+          }}
+          toast={toast}
+        />
+      )}
+    </>
   );
 }

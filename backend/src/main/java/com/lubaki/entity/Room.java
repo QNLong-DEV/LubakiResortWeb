@@ -1,5 +1,6 @@
 package com.lubaki.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
@@ -44,6 +45,10 @@ public class Room {
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private RoomType roomType;
 
+    @Transient
+    @JsonProperty("imageUrl")
+    private String imageUrl;
+
     public Room() {}
 
     public Integer getId() { return id; }
@@ -64,19 +69,47 @@ public class Room {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
+    @JsonIgnore
     public Floor getFloor() { return floor; }
     public void setFloor(Floor floor) { this.floor = floor; }
 
+    @JsonIgnore
     public RoomType getRoomType() { return roomType; }
     public void setRoomType(RoomType roomType) { this.roomType = roomType; }
+
+    @JsonProperty("roomTypeName")
+    public String getRoomTypeName() {
+        return roomType != null ? roomType.getTypeName() : null;
+    }
 
     @JsonProperty("floorId")
     public Integer getFloorId() {
         return floor != null ? floor.getId() : null;
     }
 
+    @JsonProperty("floorId")
+    public void setFloorId(Integer floorId) {
+        if (floorId != null) {
+            Floor f = new Floor();
+            f.setId(floorId);
+            this.floor = f;
+        }
+    }
+
     @JsonProperty("roomTypeId")
     public Integer getRoomTypeId() {
         return roomType != null ? roomType.getId() : null;
     }
+
+    @JsonProperty("roomTypeId")
+    public void setRoomTypeId(Integer roomTypeId) {
+        if (roomTypeId != null) {
+            RoomType rt = new RoomType();
+            rt.setId(roomTypeId);
+            this.roomType = rt;
+        }
+    }
+
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 }
