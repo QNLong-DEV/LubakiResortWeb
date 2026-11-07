@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { addDays, countNights, defaultStay, getToday } from '../utils/roomAvailability';
 import '../styles/RoomFilter.css';
 
 const roomTypes = ['Tất cả', 'Standard', 'Superior', 'Deluxe'];
@@ -12,14 +13,20 @@ const calendarIcon = (
     </svg>
 );
 
-const chevronIcon = (
-    <svg className="filter-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="m6 9 6 6 6-6" />
-    </svg>
-);
-
 const RoomFilter = () => {
     const [selectedType, setSelectedType] = useState('Tất cả');
+    const [checkIn, setCheckIn] = useState(defaultStay.checkIn);
+    const [checkOut, setCheckOut] = useState(defaultStay.checkOut);
+
+    const nights = countNights(checkIn, checkOut);
+
+    // Dời ngày trả khi ngày nhận mới không còn trước ngày trả, để luôn có ít nhất 1 đêm
+    const handleCheckInChange = (value) => {
+        setCheckIn(value);
+        if (value && checkOut && checkOut <= value) {
+            setCheckOut(addDays(value, 1));
+        }
+    };
 
     return (
         <section className="room-filter-card">
@@ -44,8 +51,13 @@ const RoomFilter = () => {
                     <label htmlFor="filter-check-in">Ngày nhận</label>
                     <div className="input-with-icon">
                         {calendarIcon}
-                        <input id="filter-check-in" type="text" defaultValue="12/10/2026" />
-                        {chevronIcon}
+                        <input
+                            id="filter-check-in"
+                            type="date"
+                            min={getToday()}
+                            value={checkIn}
+                            onChange={(e) => handleCheckInChange(e.target.value)}
+                        />
                     </div>
                 </div>
 
@@ -53,14 +65,25 @@ const RoomFilter = () => {
                     <label htmlFor="filter-check-out">Ngày trả</label>
                     <div className="input-with-icon">
                         {calendarIcon}
-                        <input id="filter-check-out" type="text" defaultValue="15/10/2026" />
-                        {chevronIcon}
+                        <input
+                            id="filter-check-out"
+                            type="date"
+                            min={checkIn ? addDays(checkIn, 1) : getToday()}
+                            value={checkOut}
+                            onChange={(e) => setCheckOut(e.target.value)}
+                        />
                     </div>
                 </div>
 
                 <div className="filter-group">
                     <label htmlFor="filter-nights">Số đêm</label>
-                    <input id="filter-nights" type="text" className="nights-input" defaultValue="3 đêm" readOnly />
+                    <input
+                        id="filter-nights"
+                        type="text"
+                        className="nights-input"
+                        value={nights > 0 ? `${nights} đêm` : '—'}
+                        readOnly
+                    />
                 </div>
             </div>
 

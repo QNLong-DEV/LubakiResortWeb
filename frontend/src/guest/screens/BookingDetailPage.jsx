@@ -7,7 +7,9 @@ import OrderActionFooter from '../components/OrderActionFooter';
 import OrderActionModal from '../components/OrderActionModal';
 import { formatPrice } from '../data/services';
 import { useCurrentUser } from '../utils/authStore';
-import { bookingStatusLabels, formatBookingCode, getOrder } from '../utils/orderStore';
+import { canCancelOrder } from '../utils/cancellationPolicy';
+import { bookingStatusLabels, formatBookingCode, getOrder, getOrderCosts } from '../utils/orderStore';
+import { useAccountCancellations } from '../utils/useAccountCancellations';
 import '../styles/BookingDetailPage.css';
 
 const feeTypeLabels = {
@@ -32,12 +34,20 @@ const serviceColumns = ['Dịch vụ', 'Số lượng', 'Đơn giá', 'Thành ti
 const feeColumns = ['Loại phí', 'Ghi chú', 'Số tiền'];
 const summaryColumns = ['Khoản mục', 'Số tiền'];
 const invoiceColumns = ['Hóa đơn', 'Phương thức', 'Thuế', 'Số tiền', 'Trạng thái', 'Ngày tạo'];
+const cancellationColumns = ['Nội dung', 'Thông tin'];
+
+const refundStatusLabels = {
+    PENDING: 'Chờ kế toán hoàn tiền',
+    AWAITING_VERIFICATION: 'Chờ đối soát giao dịch',
+    NOT_REQUIRED: 'Không có khoản hoàn',
+};
 
 const BookingDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const user = useCurrentUser();
-    const [activeModal, setActiveModal] = useState(null); // 'review' | 'cancel' | 'edit' | null
+    useAccountCancellations(user.accountID);
+    const [activeModal, setActiveModal] = useState(null); // 'review' | 'edit' | null
     const [selectedRoom, setSelectedRoom] = useState(null);
 
     const order = getOrder(id);
@@ -47,9 +57,8 @@ const BookingDetailPage = () => {
     }
 
     const orderCode = formatBookingCode(order);
-    const roomTotal = order.rooms.reduce((sum, room) => sum + room.cost, 0);
-    const serviceTotal = order.services.reduce((sum, srv) => sum + srv.cost, 0);
-    const tax = order.total - (roomTotal + serviceTotal - order.discountAmount);
+    const { roomTotal, serviceTotal, tax } = getOrderCosts(order);
+    const { cancellation } = order;
     const feeTotal = order.fees.reduce((sum, fee) => sum + fee.amountOfFee, 0);
 
     const handleOpenReview = (room) => {
@@ -142,12 +151,29 @@ const BookingDetailPage = () => {
                     />
                 )}
 
-                {/* Cụm 3 nút hành động dưới cùng */}
+                {cancellation && (
+                    <OrderCostSection
+                        title="Thông tin hủy phòng"
+                        showSearch={false}
+                        columns={cancellationColumns}
+                        rows={[
+                            ['Thời điểm hủy', new Date(cancellation.cancelledAt).toLocaleString('vi-VN')],
+                            ['Lý do hủy', cancellation.reason],
+                            ...(cancellation.note ? [['Thông tin bổ sung', cancellation.note]] : []),
+                            [`Phí hủy phòng (${cancellation.penaltyPercent}%)`, formatPrice(cancellation.penaltyAmount)],
+                            ['Số tiền hoàn lại', formatPrice(cancellation.refundAmount)],
+                            ['Trạng thái hoàn tiền', refundStatusLabels[cancellation.refundStatus]],
+                        ]}
+                    />
+                )}
+
+                {/* Cụm nút hành động dưới cùng */}
                 <OrderActionFooter
                     canPay={order.status === 'PENDING' && !order.paymentReported}
+                    canCancel={canCancelOrder(order)}
                     onPay={() => navigate(`/payment/${order.id}`)}
                     onEditOrder={() => setActiveModal('edit')}
-                    onCancelOrder={() => setActiveModal('cancel')}
+                    onCancelOrder={() => navigate(`/bookings/${order.id}/cancel`)}
                 />
             </main>
 

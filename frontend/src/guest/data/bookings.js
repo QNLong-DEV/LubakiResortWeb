@@ -37,6 +37,7 @@ export const seedBookings = [
         discountAmount: 326000,
         total: 3168720,
         invoice: { invoiceType: 'BOOKING', taxPercent: 8, amount: 3168720, paymentMethod: 'MOCK_CARD', note: 'Hóa đơn đặt phòng mẫu', status: 'PAID', createAt: '2026-10-20T10:30:00' },
+        paymentAccount: { bankName: 'Vietcombank', accountLast4: '6789', accountHolder: 'NGUYEN VAN AN' },
     },
     {
         id: 2,
@@ -71,6 +72,7 @@ export const seedBookings = [
         discountAmount: 300000,
         total: 11221200,
         invoice: { invoiceType: 'BOOKING', taxPercent: 8, amount: 11221200, paymentMethod: 'MOCK_MOMO', note: 'Hóa đơn booking gia đình', status: 'PAID', createAt: '2026-10-22T10:30:00' },
+        paymentAccount: { bankName: 'MoMo', accountLast4: '4321', accountHolder: 'LE QUOC CUONG' },
     },
     {
         id: 4,
@@ -86,6 +88,7 @@ export const seedBookings = [
         discountAmount: 0,
         total: 1728000,
         invoice: null,
+        cancellation: { cancelledAt: '2026-07-25T09:00:00', reason: 'Thay đổi kế hoạch cá nhân', note: null, penaltyPercent: 0, penaltyAmount: 0, paidAmount: 0, refundAmount: 0, refundStatus: 'NOT_REQUIRED' },
     },
     {
         id: 5,
@@ -104,5 +107,6 @@ export const seedBookings = [
         discountAmount: 0,
         total: 3672000,
         invoice: { invoiceType: 'BOOKING', taxPercent: 8, amount: 3672000, paymentMethod: 'MOCK_CARD', note: 'Hóa đơn đã thanh toán', status: 'PAID', createAt: '2026-08-20T10:30:00' },
+        paymentAccount: { bankName: 'Techcombank', accountLast4: '2468', accountHolder: 'TRAN THI BINH' },
     },
 ];

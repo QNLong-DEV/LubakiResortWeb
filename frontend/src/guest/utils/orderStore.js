@@ -5,6 +5,8 @@ export const HOLD_MINUTES = 15;
 
 // Backend chưa có API tạo đơn nên đơn mới tạm lưu ở trình duyệt, chưa ghi vào database
 const orderStore = createLocalStore('lubaki_orders', []);
+// Đơn mẫu nằm trong code nên thông tin hủy của chúng lưu riêng theo mã đơn
+const seedCancellationStore = createLocalStore('lubaki_seed_cancellations', {});
 
 export const bookingStatusLabels = {
     PENDING: 'Đang chờ xác nhận',
@@ -38,7 +40,12 @@ const releaseExpiredOrders = () => {
     return orderStore.get();
 };
 
-export const getOrders = () => [...seedBookings, ...releaseExpiredOrders()];
+const withSeedCancellation = (order) => {
+    const cancellation = seedCancellationStore.get()[order.id];
+    return cancellation ? { ...order, status: 'CANCELLED', cancellation } : order;
+};
+
+export const getOrders = () => [...seedBookings.map(withSeedCancellation), ...releaseExpiredOrders()];
 
 export const getOrder = (id) => getOrders().find((order) => order.id === Number(id));
 
@@ -95,6 +102,43 @@ export const reportPayment = (id) => {
     orderStore.set(
         orderStore.get().map((order) =>
             order.id === Number(id) ? { ...order, paymentReported: true } : order
+        )
+    );
+};
+
+export const getOrderCosts = (order) => {
+    const roomTotal = order.rooms.reduce((sum, room) => sum + room.cost, 0);
+    const serviceTotal = order.services.reduce((sum, srv) => sum + srv.cost, 0);
+    const tax = order.total - (roomTotal + serviceTotal - order.discountAmount);
+    return { roomTotal, serviceTotal, tax };
+};
+
+export const useSeedCancellations = seedCancellationStore.useValue;
+
+// Nhân viên ghi nhận khách không đến trong database. Mã trong database chỉ trùng với đơn mẫu,
+// đơn tạo ở trình duyệt chưa có trong database nên không ghép theo mã được.
+export const mergeServerCancellations = (cancellations) => {
+    const merged = { ...seedCancellationStore.get() };
+    cancellations
+        .filter(({ bookingId }) => seedBookings.some((order) => order.id === bookingId))
+        .forEach(({ bookingId, ...cancellation }) => {
+            merged[bookingId] = cancellation;
+        });
+    seedCancellationStore.set(merged);
+};
+
+// Backend chưa có API để khách tự hủy và gửi mail nên tạm ghi nhận ở trình duyệt, chưa ghi vào database
+export const cancelOrder = (id, cancellation) => {
+    const orderId = Number(id);
+
+    if (seedBookings.some((order) => order.id === orderId)) {
+        seedCancellationStore.set({ ...seedCancellationStore.get(), [orderId]: cancellation });
+        return;
+    }
+
+    orderStore.set(
+        orderStore.get().map((order) =>
+            order.id === orderId ? { ...order, status: 'CANCELLED', cancellation } : order
         )
     );
 };

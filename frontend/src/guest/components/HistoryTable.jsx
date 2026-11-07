@@ -69,6 +69,11 @@ const HistoryTable = ({ bookings }) => {
                                         >
                                             {bookingStatusLabels[order.status]}
                                         </span>
+                                        {order.cancellation && (
+                                            <small className="history-cancel-reason">
+                                                Lý do: {order.cancellation.reason}
+                                            </small>
+                                        )}
                                     </td>
                                     <td className="text-right">
                                         <button

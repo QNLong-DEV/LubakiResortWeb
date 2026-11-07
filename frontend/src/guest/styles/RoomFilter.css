@@ -59,6 +59,7 @@
 }
 
 .input-with-icon {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -74,8 +75,25 @@
     flex-shrink: 0;
 }
 
-.filter-chevron {
-    color: #cfcfcf;
+.input-with-icon input[type='date'] {
+    color-scheme: dark;
+    cursor: pointer;
+}
+
+/* Ẩn icon mặc định nhưng giữ vùng bấm phủ cả ô, nên bấm icon lịch vàng vẫn mở được lịch */
+.input-with-icon input[type='date']::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.input-with-icon:focus-within {
+    border-color: #d4af37;
 }
 
 .input-with-icon input,
