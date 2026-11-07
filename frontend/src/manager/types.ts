@@ -169,3 +169,14 @@ export interface CustomerDTO {
   totalBookings?: number;
   totalSpent?: number;
 }
+
+export interface ServiceDTO {
+  serviceId: number;
+  serviceName: string;
+  serviceDescription?: string;
+  servicePrice: number;
+  serviceTypeName?: string;
+  serviceTypeId?: number;
+  status: string;
+}
+

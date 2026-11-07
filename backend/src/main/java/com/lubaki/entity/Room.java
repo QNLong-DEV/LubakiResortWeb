@@ -4,6 +4,10 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.math.BigDecimal;
 
 @Entity
@@ -13,6 +17,9 @@ import java.math.BigDecimal;
         @UniqueConstraint(name = "UQ_Rooms_roomNumber", columnNames = {"roomNumber"})
     }
 )
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class Room {
 
     @Id
@@ -49,33 +56,7 @@ public class Room {
     @JsonProperty("imageUrl")
     private String imageUrl;
 
-    public Room() {}
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
-    public String getRoomNumber() { return roomNumber; }
-    public void setRoomNumber(String roomNumber) { this.roomNumber = roomNumber; }
-
-    public String getRoomName() { return roomName; }
-    public void setRoomName(String roomName) { this.roomName = roomName; }
-
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-
-    public BigDecimal getBasePrice() { return basePrice; }
-    public void setBasePrice(BigDecimal basePrice) { this.basePrice = basePrice; }
-
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-
-    @JsonIgnore
-    public Floor getFloor() { return floor; }
-    public void setFloor(Floor floor) { this.floor = floor; }
-
-    @JsonIgnore
-    public RoomType getRoomType() { return roomType; }
-    public void setRoomType(RoomType roomType) { this.roomType = roomType; }
 
     @JsonProperty("roomTypeName")
     public String getRoomTypeName() {
@@ -109,7 +90,4 @@ public class Room {
             this.roomType = rt;
         }
     }
-
-    public String getImageUrl() { return imageUrl; }
-    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 }

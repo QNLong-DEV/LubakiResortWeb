@@ -1,9 +1,15 @@
 package com.lubaki.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "Zones")
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class Zone {
 
     @Id
@@ -20,17 +26,5 @@ public class Zone {
     @Column(name = "status", nullable = false, length = 30)
     private String status = "ACTIVE";
 
-    public Zone() {}
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
-    public String getZoneName() { return zoneName; }
-    public void setZoneName(String zoneName) { this.zoneName = zoneName; }
-
-    public String getZoneDescription() { return zoneDescription; }
-    public void setZoneDescription(String zoneDescription) { this.zoneDescription = zoneDescription; }
-
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
 }

@@ -3,6 +3,10 @@ package com.lubaki.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -14,6 +18,9 @@ import java.time.LocalTime;
         @Index(name = "IX_BookingDetails_room_dates", columnList = "roomID, checkInDate, checkOutDate")
     }
 )
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class BookingDetail {
 
     @Id
@@ -49,32 +56,4 @@ public class BookingDetail {
     @JsonIgnore
     private Booking booking;
 
-    public BookingDetail() {}
-
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
-    public BigDecimal getPricePerNight() { return pricePerNight; }
-    public void setPricePerNight(BigDecimal pricePerNight) { this.pricePerNight = pricePerNight; }
-
-    public Integer getNumberOfNight() { return numberOfNight; }
-    public void setNumberOfNight(Integer numberOfNight) { this.numberOfNight = numberOfNight; }
-
-    public LocalTime getCheckInTime() { return checkInTime; }
-    public void setCheckInTime(LocalTime checkInTime) { this.checkInTime = checkInTime; }
-
-    public LocalTime getCheckOutTime() { return checkOutTime; }
-    public void setCheckOutTime(LocalTime checkOutTime) { this.checkOutTime = checkOutTime; }
-
-    public LocalDate getCheckInDate() { return checkInDate; }
-    public void setCheckInDate(LocalDate checkInDate) { this.checkInDate = checkInDate; }
-
-    public LocalDate getCheckOutDate() { return checkOutDate; }
-    public void setCheckOutDate(LocalDate checkOutDate) { this.checkOutDate = checkOutDate; }
-
-    public Room getRoom() { return room; }
-    public void setRoom(Room room) { this.room = room; }
-
-    public Booking getBooking() { return booking; }
-    public void setBooking(Booking booking) { this.booking = booking; }
 }

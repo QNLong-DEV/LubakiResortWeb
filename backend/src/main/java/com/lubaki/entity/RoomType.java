@@ -1,10 +1,17 @@
 package com.lubaki.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "RoomTypes")
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class RoomType {
 
     @Id
@@ -21,17 +28,5 @@ public class RoomType {
     @Column(name = "basePriceOfRoomType", nullable = false, precision = 12, scale = 2)
     private BigDecimal basePriceOfRoomType;
 
-    public RoomType() {}
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
-    public String getTypeName() { return typeName; }
-    public void setTypeName(String typeName) { this.typeName = typeName; }
-
-    public Integer getMaxCapacity() { return maxCapacity; }
-    public void setMaxCapacity(Integer maxCapacity) { this.maxCapacity = maxCapacity; }
-
-    public BigDecimal getBasePriceOfRoomType() { return basePriceOfRoomType; }
-    public void setBasePriceOfRoomType(BigDecimal basePriceOfRoomType) { this.basePriceOfRoomType = basePriceOfRoomType; }
 }

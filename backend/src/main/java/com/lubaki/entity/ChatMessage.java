@@ -3,10 +3,17 @@ package com.lubaki.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "ChatMessages")
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class ChatMessage {
 
     @Id
@@ -33,7 +40,6 @@ public class ChatMessage {
     @JsonIgnore
     private Conversation conversation;
 
-    public ChatMessage() {}
 
     @PrePersist
     protected void onCreate() {
@@ -45,21 +51,5 @@ public class ChatMessage {
         }
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
 
-    public String getContent() { return content; }
-    public void setContent(String content) { this.content = content; }
-
-    public Boolean getIsRead() { return isRead; }
-    public void setIsRead(Boolean isRead) { this.isRead = isRead; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
-    public Account getAccount() { return account; }
-    public void setAccount(Account account) { this.account = account; }
-
-    public Conversation getConversation() { return conversation; }
-    public void setConversation(Conversation conversation) { this.conversation = conversation; }
 }
