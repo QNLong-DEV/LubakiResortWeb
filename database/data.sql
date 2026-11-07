@@ -233,12 +233,16 @@ USE ResortBookingMockDB;
         (1, 450000, 3, 4),
         (1, 200000, 5, 8);
 
-    INSERT INTO Invoices (invoiceType, taxPercent, amount, paymentMethod, note, status, createAt, bookingID)
+    INSERT INTO Invoices (invoiceType, taxPercent, amount, paymentMethod, note, status, createAt, payerBankName, payerAccountLast4, payerAccountHolder, bookingID)
     VALUES
-        ('BOOKING', 8, 3168720, 'MOCK_CARD', 'Hóa đơn đặt phòng mẫu', 'PAID', '2026-10-20T10:30:00', 1),
-        ('BOOKING', 8, 3888000, 'BANK_TRANSFER', 'Đang chờ thanh toán', 'PENDING', '2026-10-21T10:30:00', 2),
-        ('BOOKING', 8, 11221200, 'MOCK_MOMO', 'Hóa đơn booking gia đình', 'PAID', '2026-10-22T10:30:00', 3),
-        ('BOOKING', 8, 3672000, 'MOCK_CARD', 'Hóa đơn đã thanh toán', 'PAID', '2026-08-20T10:30:00', 5);
+        ('BOOKING', 8, 3168720, 'MOCK_CARD', 'Hóa đơn đặt phòng mẫu', 'PAID', '2026-10-20T10:30:00', 'Vietcombank', '6789', 'NGUYEN VAN AN', 1),
+        ('BOOKING', 8, 3888000, 'BANK_TRANSFER', 'Đang chờ thanh toán', 'PENDING', '2026-10-21T10:30:00', NULL, NULL, NULL, 2),
+        ('BOOKING', 8, 11221200, 'MOCK_MOMO', 'Hóa đơn booking gia đình', 'PAID', '2026-10-22T10:30:00', 'MoMo', '4321', 'LE QUOC CUONG', 3),
+        ('BOOKING', 8, 3672000, 'MOCK_CARD', 'Hóa đơn đã thanh toán', 'PAID', '2026-08-20T10:30:00', 'Techcombank', '2468', 'TRAN THI BINH', 5);
+
+    INSERT INTO BookingCancellations (reason, note, cancelledAt, penaltyPercent, penaltyAmount, paidAmount, refundAmount, refundStatus, bookingID, cancelledBy)
+    VALUES
+        ('Thay đổi kế hoạch cá nhân', NULL, '2026-07-25T09:00:00', 0, 0, 0, 0, 'NOT_REQUIRED', 4, 1);
 
     INSERT INTO ExtraFees (feeID, amountOfFee, note, typeOfFeeID, bookingID)
     VALUES

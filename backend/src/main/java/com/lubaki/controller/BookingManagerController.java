@@ -1,7 +1,11 @@
 package com.lubaki.controller;
 
+import com.lubaki.dto.BookingCancellationResponse;
 import com.lubaki.dto.BookingDTO;
+import com.lubaki.dto.NoShowRequest;
+import com.lubaki.service.BookingCancellationService;
 import com.lubaki.service.BookingService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,10 +23,24 @@ import java.util.Map;
 public class BookingManagerController {
 
     private final BookingService bookingService;
+    private final BookingCancellationService cancellationService;
 
     @GetMapping
     public List<BookingDTO> getAll() {
         return bookingService.getAll();
+    }
+
+    @PostMapping("/{id}/no-show")
+    public BookingCancellationResponse recordNoShow(
+            @PathVariable("id") Integer id,
+            @Valid @RequestBody NoShowRequest request
+    ) {
+        return cancellationService.recordNoShow(id, request);
+    }
+
+    @GetMapping("/{id}/cancellation")
+    public ResponseEntity<BookingCancellationResponse> getCancellation(@PathVariable("id") Integer id) {
+        return ResponseEntity.of(cancellationService.getByBooking(id));
     }
 
     @GetMapping("/rooms")

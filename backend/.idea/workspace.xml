@@ -5,76 +5,18 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="facd2f96-4a8b-44b3-a576-3028fa6d363f" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/RoomType.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/RoomType.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Zone.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Zone.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/BookingController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/BookingController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/BookingManagerController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/BookingManagerController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Invoice.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Invoice.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/BookingDetailRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/BookingDetailRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/BookingRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/BookingRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/BookingServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/BookingServiceImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/db/data.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/db/data.sql" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/db/schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/db/schema.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/java/com/lubaki/LubakiContextAndJpaTest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/java/com/lubaki/LubakiContextAndJpaTest.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../database/data.sql" beforeDir="false" afterPath="$PROJECT_DIR$/../database/data.sql" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../database/schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/../database/schema.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/App.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/BookingContactInfo.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/BookingContactInfo.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/BookingPaymentSummary.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/BookingPaymentSummary.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/BookingRoomList.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/BookingRoomList.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/CartHeaderFilter.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/CartHeaderFilter.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/CartStats.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/CartStats.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/CartSummary.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/CartSummary.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/CartTable.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/CartTable.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/HistoryHeaderFilter.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/HistoryHeaderFilter.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/HistoryStats.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/HistoryStats.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/HistoryTable.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/HistoryTable.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/LandingArea.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/LandingArea.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/LandingHero.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/LandingHero.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/LandingRooms.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/LandingRooms.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/LoginForm.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/LoginForm.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/Navbar.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/Navbar.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/OrderActionFooter.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/OrderActionFooter.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/OrderCostSection.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/OrderCostSection.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/OrderRoomSection.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/OrderRoomSection.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/PaymentBankInfo.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/PaymentBankInfo.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/PaymentOrderSummary.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/PaymentOrderSummary.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/PaymentTopSection.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/PaymentTopSection.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/ProfileForm.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/ProfileForm.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/RoomBanner.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/RoomBanner.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/RoomDetailGallery.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/RoomDetailGallery.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/RoomDetailInfo.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/RoomDetailInfo.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/RoomDetailReviews.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/RoomDetailReviews.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/RoomFilter.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/RoomFilter.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/RoomGrid.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/RoomGrid.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/RoomPickerModal.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/RoomPickerModal.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/components/SignupForm.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/components/SignupForm.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/data/rooms.js" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/data/rooms.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/screens/BookingCartPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/screens/BookingCartPage.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/screens/BookingDetailPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/screens/BookingDetailPage.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/screens/BookingHistoryPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/screens/BookingHistoryPage.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/screens/BookingPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/screens/BookingPage.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/screens/LandingPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/screens/LandingPage.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/screens/PaymentPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/screens/PaymentPage.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/screens/ProfilePage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/screens/ProfilePage.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/screens/RoomDetailPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/screens/RoomDetailPage.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/screens/RoomListPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/screens/RoomListPage.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/CartStats.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/CartStats.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/CartSummary.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/CartSummary.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/CartTable.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/CartTable.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/HistoryStats.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/HistoryStats.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/HistoryTable.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/HistoryTable.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/LandingArea.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/LandingArea.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/LandingHero.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/LandingHero.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/LandingRooms.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/LandingRooms.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/Navbar.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/Navbar.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/OrderCostSection.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/OrderCostSection.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/PaymentBankInfo.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/PaymentBankInfo.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/PaymentPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/PaymentPage.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/ProfileForm.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/ProfileForm.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/RoomBanner.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/RoomBanner.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/RoomDetailInfo.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/RoomDetailInfo.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/RoomDetailPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/RoomDetailPage.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/RoomFilter.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/RoomFilter.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/RoomGrid.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/RoomGrid.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/SignupForm.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/SignupForm.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/styles/SignupPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/styles/SignupPage.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/utils/bookingPayment.js" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/utils/bookingPayment.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/guest/utils/roomAvailability.js" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/guest/utils/roomAvailability.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../documents/Frame.docx" beforeDir="false" afterPath="$PROJECT_DIR$/../documents/Frame.docx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -195,7 +137,7 @@
     "Spring Boot.BackendApplication.executor": "Run",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
-    "git-widget-placeholder": "customerFe",
+    "git-widget-placeholder": "customerFe-formHuyPhong",
     "ignore.virus.scanning.warn.message": "true",
     "junie.onboarding.icon.badge.shown": "true",
     "kotlin-language-version-configured": "true",

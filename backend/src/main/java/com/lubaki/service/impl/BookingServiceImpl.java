@@ -83,9 +83,7 @@ public class BookingServiceImpl implements BookingService {
                 nameOfCustomer,
                 phone,
                 email,
-                1, // Default customer account
-                checkInDate,
-                checkOutDate
+                1 // Default customer account
         );
 
         Integer bookingId = bookingRepository.getLastInsertId();

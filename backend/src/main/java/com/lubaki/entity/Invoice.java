@@ -2,6 +2,8 @@ package com.lubaki.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -34,6 +36,17 @@ public class Invoice {
 
     @Column(name = "createAt", nullable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createAt;
+
+    @Column(name = "payerBankName", length = 100)
+    private String payerBankName;
+
+    // Chỉ lưu 4 số cuối, không lưu số tài khoản đầy đủ
+    @Column(name = "payerAccountLast4", length = 4)
+    @JdbcTypeCode(SqlTypes.CHAR)
+    private String payerAccountLast4;
+
+    @Column(name = "payerAccountHolder", length = 150)
+    private String payerAccountHolder;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "bookingID", nullable = false, foreignKey = @ForeignKey(name = "FK_Invoices_Bookings"))
@@ -72,6 +85,15 @@ public class Invoice {
 
     public LocalDateTime getCreateAt() { return createAt; }
     public void setCreateAt(LocalDateTime createAt) { this.createAt = createAt; }
+
+    public String getPayerBankName() { return payerBankName; }
+    public void setPayerBankName(String payerBankName) { this.payerBankName = payerBankName; }
+
+    public String getPayerAccountLast4() { return payerAccountLast4; }
+    public void setPayerAccountLast4(String payerAccountLast4) { this.payerAccountLast4 = payerAccountLast4; }
+
+    public String getPayerAccountHolder() { return payerAccountHolder; }
+    public void setPayerAccountHolder(String payerAccountHolder) { this.payerAccountHolder = payerAccountHolder; }
 
     public Booking getBooking() { return booking; }
     public void setBooking(Booking booking) { this.booking = booking; }
