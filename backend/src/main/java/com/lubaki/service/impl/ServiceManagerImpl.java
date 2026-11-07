@@ -1,24 +1,40 @@
 package com.lubaki.service.impl;
 
 import com.lubaki.dto.ServiceDTO;
+import com.lubaki.entity.ActivityLog;
 import com.lubaki.entity.ServiceEntity;
 import com.lubaki.repository.ServiceRepository;
+import com.lubaki.service.ActivityLogManagerService;
 import com.lubaki.service.ServiceManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class ServiceManagerImpl implements ServiceManagerService {
     private final ServiceRepository serviceRepository;
-
+    private final ActivityLogManagerService activityLogManagerService;
     @Override
     public ServiceEntity save(ServiceEntity s) {
         if (s.getStatus() == null || s.getStatus().trim().isEmpty()) {
             s.setStatus("ACTIVE");
         }
+        String actionName = switch (s.getStatus()) {
+            case "ACTIVE" -> "dich vu san sang";
+            case "INACTIVE" -> "Dich vu khong san sang";
+            default -> "Cập nhật trạng thái  Service";
+        };
+        ActivityLog log = new ActivityLog();
+        log.setAction(actionName);
+        log.setTarget("Dich vu #" + s.getId());
+        log.setDescription("Chuyển trạng thái sang " +s.getStatus());
+        log.setPerformedBy("Quản lý");
+        log.setStatus("SUCCESS");
+        log.setCreatedAt(LocalDateTime.now());
+        activityLogManagerService.save(log);
         return serviceRepository.save(s);
     }
 
@@ -53,6 +69,19 @@ public class ServiceManagerImpl implements ServiceManagerService {
         if (s.getServiceType() != null) {
             existing.setServiceType(s.getServiceType());
         }
+        String actionName = switch (s.getStatus()) {
+            case "ACTIVE" -> "dich vu san sang";
+            case "INACTIVE" -> "Dich vu khong san sang";
+            default -> "Cập nhật trạng thái  Service";
+        };
+        ActivityLog log = new ActivityLog();
+        log.setAction(actionName);
+        log.setTarget("Dich vu #" + s.getId());
+        log.setDescription("Chuyển trạng thái sang " +s.getStatus());
+        log.setPerformedBy("Quản lý");
+        log.setStatus("SUCCESS");
+        log.setCreatedAt(LocalDateTime.now());
+        activityLogManagerService.save(log);
         return serviceRepository.save(existing);
     }
 

@@ -27,7 +27,7 @@ public class ActivityLog {
     private String description; // Chi tiết thao tác
 
     @Column(name = "performedBy", nullable = false, length = 100)
-    private String performedBy = "Quản lý hệ thống"; // Người thực hiện
+        private String performedBy = "Quản lý hệ thống"; // Người thực hiện
 
     @Column(name = "status", nullable = false, length = 30)
     private String status = "SUCCESS"; // SUCCESS hoặc FAILED

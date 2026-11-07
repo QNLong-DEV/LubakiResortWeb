@@ -206,3 +206,13 @@ export interface VoucherDTO {
   status: 'ACTIVE' | 'EXPIRED' | 'INACTIVE' | string;
   createdAt?: string;
 }
+
+export interface ActivityLogsDTO{
+  id: number;
+  action : string;
+  target : string;
+  description : string;
+  performedBy : string;
+  status : "SUCCESS" | string;
+  createdAt : string;
+}

@@ -2,30 +2,33 @@ package com.lubaki.service.impl;
 
 import com.lubaki.dto.RoomDTO;
 import com.lubaki.dto.RoomDetailDTO;
+import com.lubaki.entity.ActivityLog;
 import com.lubaki.entity.Floor;
 import com.lubaki.entity.Room;
 import com.lubaki.entity.RoomType;
 import com.lubaki.repository.RoomRepository;
+import com.lubaki.service.ActivityLogManagerService;
 import com.lubaki.service.RoomService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 @Service
+@RequiredArgsConstructor
 public class RoomManagerServiceImpl implements RoomService {
 
     private final RoomRepository roomRepository;
-
+    private final ActivityLogManagerService activityLogManagerService;
     @PersistenceContext
     private EntityManager entityManager;
 
-    public RoomManagerServiceImpl(RoomRepository roomRepository) {
-        this.roomRepository = roomRepository;
-    }
+
 
     @Override
     public List<Room> getAllRooms() {
@@ -65,6 +68,20 @@ public class RoomManagerServiceImpl implements RoomService {
                 roomRepository.insertRoomImage(room.getImageUrl().trim(), r.getId());
             }
         }
+        String actionName = switch (room.getStatus()) {
+            case "BOOKED" -> "Phòng được đặt";
+            case "AVAILABLE" -> "Phòng sẵn sàng";
+            case "MAINTENANCE" -> "Phòng bảo trì";
+            default -> "Cập nhật trạng thái  phòng";
+        };
+        ActivityLog log = new ActivityLog();
+        log.setAction(actionName);
+        log.setTarget("Đơn #" + roomId);
+        log.setDescription("Chuyển trạng thái sang " +room.getStatus());
+        log.setPerformedBy("Quản lý");
+        log.setStatus("SUCCESS");
+        log.setCreatedAt(LocalDateTime.now());
+        activityLogManagerService.save(log);
         return updated;
     }
 
@@ -85,6 +102,20 @@ public class RoomManagerServiceImpl implements RoomService {
         if (r.getImageUrl() != null && !r.getImageUrl().trim().isEmpty()) {
             roomRepository.insertRoomImage(r.getImageUrl().trim(), savedRoom.getId());
         }
+        String actionName = switch (r.getStatus()) {
+            case "BOOKED" -> "Phòng được đặt";
+            case "AVAILABLE" -> "Phòng sẵn sàng";
+            case "MAINTENANCE" -> "Phòng bảo trì";
+            default -> "Cập nhật trạng thái  phòng";
+        };
+        ActivityLog log = new ActivityLog();
+        log.setAction(actionName);
+        log.setTarget("Room #" + r.getId());
+        log.setDescription("Chuyển trạng thái sang " +r.getStatus());
+        log.setPerformedBy("Quản lý");
+        log.setStatus("SUCCESS");
+        log.setCreatedAt(LocalDateTime.now());
+        activityLogManagerService.save(log);
         return savedRoom;
     }
 
