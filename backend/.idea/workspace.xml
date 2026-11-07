@@ -231,9 +231,7 @@
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/repo/ProductRepo.java" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/service/CategoryService.java" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/../../../onTap/onTapTH3/onTap9/src/main/java/com/hotel/ontap9/service/ProductService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/VoucherManagerController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/VoucherManagerService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/VoucherManagerServiceImpl.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/ActivityLog.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/Accounts_DAO.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/Classes_DAO.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../../DAO/EnrollDAO.java" beforeDir="false" />
@@ -867,15 +865,6 @@
       <change beforePath="$PROJECT_DIR$/../../../baiTap/baiTapLyThuyet/Bai3_4/23691591_NguyenTienDat_Tuan4_BTVN/src/main/webapp/product-list.jsp" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/../../../demo1/src/main/java/iuh/fit/demo1/util/JPAUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/../../../demo1/src/main/java/iuh/fit/demo1/util/JPAUtil.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/BookingDetailController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/BookingDetailManagerController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/VoucherController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/controller/VoucherController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Voucher.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/entity/Voucher.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/VoucherRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/repository/VoucherRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/VoucherService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/VoucherService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/VoucherServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/lubaki/service/impl/VoucherServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/dist/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/dist/index.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/manager/screens/VouchersScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/manager/screens/VouchersScreen.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/src/manager/types.ts" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/manager/types.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -996,7 +985,7 @@
     "Spring Boot.BackendApplication.executor": "Run",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
-    "git-widget-placeholder": "QuanLyDichVu",
+    "git-widget-placeholder": "QuanLyVoucher",
     "ignore.virus.scanning.warn.message": "true",
     "junie.onboarding.icon.badge.shown": "true",
     "kotlin-language-version-configured": "true",
