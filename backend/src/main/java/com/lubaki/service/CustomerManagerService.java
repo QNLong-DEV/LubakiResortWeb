@@ -1,5 +1,6 @@
 package com.lubaki.service;
 
+import com.lubaki.enums.AccountStatus;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.CustomerDTO;
 import com.lubaki.entity.Account;
@@ -17,7 +18,7 @@ public interface CustomerManagerService {
     List<BookingDTO> getCustomerBookings(Integer customerId);
 
     // 4. Cập nhật trạng thái (ACTIVE / LOCKED)
-    void updateCustomerStatus(Integer id, String status);
+    void updateCustomerStatus(Integer id, AccountStatus status);
 
     // 5. Cập nhật thông tin khách hàng
     CustomerDTO updateCustomer(Integer id, Account c);

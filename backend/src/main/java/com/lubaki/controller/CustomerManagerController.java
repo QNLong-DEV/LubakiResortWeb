@@ -1,5 +1,6 @@
 package com.lubaki.controller;
 
+import com.lubaki.enums.AccountStatus;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.CustomerDTO;
 import com.lubaki.entity.Account;
@@ -41,7 +42,7 @@ public class CustomerManagerController {
     @PutMapping("/{id}/status")
     public ResponseEntity<Map<String, String>> updateStatus(
             @PathVariable("id") Integer id,
-            @RequestParam("status") String status
+            @RequestParam("status") AccountStatus status
     ) {
         customerManagerService.updateCustomerStatus(id, status);
         return ResponseEntity.ok(Map.of("message", "Cập nhật trạng thái khách hàng thành công"));

@@ -14,7 +14,10 @@ public interface BookingDTO {
     Integer getAmountOfRoom();
     Integer getAmountOfPeople();
     BigDecimal getDiscountAmount();
+    // Giá trị đơn chưa thuế: phòng + dịch vụ - giảm giá + phụ thu
     BigDecimal getTotalOfBooking();
+    // Tổng khách phải trả: mọi hóa đơn (đã có thuế) + phụ thu chưa lập hóa đơn
+    BigDecimal getGrandTotalAmount();
     Boolean getIsModified();
     String getStatus();
     String getNameOfCustomer();

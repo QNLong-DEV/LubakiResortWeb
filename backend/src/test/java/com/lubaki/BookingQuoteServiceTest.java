@@ -1,5 +1,8 @@
 package com.lubaki;
 
+import com.lubaki.enums.RoomStatus;
+import com.lubaki.enums.ServiceStatus;
+import com.lubaki.enums.VoucherStatus;
 import com.lubaki.dto.BookingQuoteRequest;
 import com.lubaki.dto.BookingQuoteResponse;
 import com.lubaki.entity.Room;
@@ -43,12 +46,12 @@ public class BookingQuoteServiceTest {
         bookingDetailRepository = mock(BookingDetailRepository.class);
         service = new BookingQuoteServiceImpl(roomRepository, serviceRepository, voucherRepository, bookingDetailRepository);
 
-        when(roomRepository.findById(1)).thenReturn(Optional.of(room(1, "800000", "AVAILABLE")));
-        when(roomRepository.findById(9)).thenReturn(Optional.of(room(9, "2500000", "AVAILABLE")));
-        when(serviceRepository.findById(5)).thenReturn(Optional.of(serviceEntity(5, "120000", "ACTIVE")));
+        when(roomRepository.findById(1)).thenReturn(Optional.of(room(1, "800000", RoomStatus.ACTIVE)));
+        when(roomRepository.findById(9)).thenReturn(Optional.of(room(9, "2500000", RoomStatus.ACTIVE)));
+        when(serviceRepository.findById(5)).thenReturn(Optional.of(serviceEntity(5, "120000", ServiceStatus.ACTIVE)));
     }
 
-    private Room room(int id, String price, String status) {
+    private Room room(int id, String price, RoomStatus status) {
         Room room = new Room();
         room.setId(id);
         room.setBasePrice(new BigDecimal(price));
@@ -56,7 +59,7 @@ public class BookingQuoteServiceTest {
         return room;
     }
 
-    private ServiceEntity serviceEntity(int id, String price, String status) {
+    private ServiceEntity serviceEntity(int id, String price, ServiceStatus status) {
         ServiceEntity entity = new ServiceEntity();
         entity.setId(id);
         entity.setServicePrice(new BigDecimal(price));
@@ -64,7 +67,7 @@ public class BookingQuoteServiceTest {
         return entity;
     }
 
-    private void stubVoucher(String code, String percent, String maxDiscount, String min, String status) {
+    private void stubVoucher(String code, String percent, String maxDiscount, String min, VoucherStatus status) {
         Voucher voucher = new Voucher();
         voucher.setVoucherCode(code);
         voucher.setDiscountPercent(new BigDecimal(percent));
@@ -88,7 +91,7 @@ public class BookingQuoteServiceTest {
 
     @Test
     void testDiscountIsCappedByMaxDiscountValue() {
-        stubVoucher("FAMILY5", "5", "300000", "1500000", "ACTIVE");
+        stubVoucher("FAMILY5", "5", "300000", "1500000", VoucherStatus.ACTIVE);
 
         BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(
                 List.of(stay(9, 4)),
@@ -106,7 +109,7 @@ public class BookingQuoteServiceTest {
 
     @Test
     void testDiscountBelowCapUsesPercent() {
-        stubVoucher("WELCOME10", "10", "500000", "1000000", "ACTIVE");
+        stubVoucher("WELCOME10", "10", "500000", "1000000", VoucherStatus.ACTIVE);
 
         BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(1, 3)), null, "WELCOME10"));
 
@@ -116,7 +119,7 @@ public class BookingQuoteServiceTest {
 
     @Test
     void testVoucherWithoutMaxDiscountIsNotCapped() {
-        stubVoucher("NOCAP", "50", null, "0", "ACTIVE");
+        stubVoucher("NOCAP", "50", null, "0", VoucherStatus.ACTIVE);
 
         BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(9, 4)), null, "NOCAP"));
 
@@ -135,8 +138,8 @@ public class BookingQuoteServiceTest {
 
     @Test
     void testInvalidVouchersGiveNoDiscount() {
-        stubVoucher("EXPIRED20", "20", "1000000", "1000000", "EXPIRED");
-        stubVoucher("BIGORDER", "10", "500000", "99000000", "ACTIVE");
+        stubVoucher("EXPIRED20", "20", "1000000", "1000000", VoucherStatus.EXPIRED);
+        stubVoucher("BIGORDER", "10", "500000", "99000000", VoucherStatus.ACTIVE);
         when(voucherRepository.findByVoucherCode("KHONGCO")).thenReturn(Optional.empty());
 
         for (String code : List.of("EXPIRED20", "BIGORDER", "KHONGCO")) {
@@ -170,7 +173,7 @@ public class BookingQuoteServiceTest {
 
     @Test
     void testInvalidDatesAndUnavailableRoomBlockPayment() {
-        when(roomRepository.findById(4)).thenReturn(Optional.of(room(4, "1600000", "MAINTENANCE")));
+        when(roomRepository.findById(4)).thenReturn(Optional.of(room(4, "1600000", RoomStatus.OUT_OF_SERVICE)));
 
         List<BookingQuoteRequest.RoomItem> badStays = List.of(
                 new BookingQuoteRequest.RoomItem(1, CHECK_IN, CHECK_IN),
@@ -187,7 +190,7 @@ public class BookingQuoteServiceTest {
     @Test
     void testUnknownRoomOrInactiveServiceIsRejected() {
         when(roomRepository.findById(404)).thenReturn(Optional.empty());
-        when(serviceRepository.findById(6)).thenReturn(Optional.of(serviceEntity(6, "80000", "INACTIVE")));
+        when(serviceRepository.findById(6)).thenReturn(Optional.of(serviceEntity(6, "80000", ServiceStatus.INACTIVE)));
 
         assertThrows(ResponseStatusException.class,
                 () -> service.quote(new BookingQuoteRequest(List.of(stay(404, 1)), null, null)));

@@ -1,6 +1,9 @@
 package com.lubaki.dto;
 
 import com.lubaki.entity.Account;
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.AccountStatus;
+import com.lubaki.enums.Gender;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -8,14 +11,14 @@ public class AccountResponse {
 
     private Integer accountID;
     private String userName;
-    private String role;
-    private String status;
+    private AccountRole role;
+    private AccountStatus status;
     private String firstName;
     private String lastName;
     private String phone;
     private String email;
     private LocalDate dateBorn;
-    private String gender;
+    private Gender gender;
     private LocalDateTime createdAt;
 
     public AccountResponse() {}
@@ -45,11 +48,11 @@ public class AccountResponse {
     public String getUserName() { return userName; }
     public void setUserName(String userName) { this.userName = userName; }
 
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public AccountRole getRole() { return role; }
+    public void setRole(AccountRole role) { this.role = role; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public AccountStatus getStatus() { return status; }
+    public void setStatus(AccountStatus status) { this.status = status; }
 
     public String getFirstName() { return firstName; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
@@ -66,8 +69,8 @@ public class AccountResponse {
     public LocalDate getDateBorn() { return dateBorn; }
     public void setDateBorn(LocalDate dateBorn) { this.dateBorn = dateBorn; }
 
-    public String getGender() { return gender; }
-    public void setGender(String gender) { this.gender = gender; }
+    public Gender getGender() { return gender; }
+    public void setGender(Gender gender) { this.gender = gender; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

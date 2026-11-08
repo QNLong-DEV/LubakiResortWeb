@@ -1,6 +1,8 @@
 package com.lubaki.dto;
 
+import com.lubaki.enums.Gender;
 import jakarta.validation.constraints.NotBlank;
+import com.lubaki.enums.Gender;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
@@ -19,7 +21,7 @@ public class RegisterRequest {
     private String phone;
     private String email;
     private LocalDate dateBorn;
-    private String gender;
+    private Gender gender;
 
     public RegisterRequest() {}
 
@@ -44,6 +46,6 @@ public class RegisterRequest {
     public LocalDate getDateBorn() { return dateBorn; }
     public void setDateBorn(LocalDate dateBorn) { this.dateBorn = dateBorn; }
 
-    public String getGender() { return gender; }
-    public void setGender(String gender) { this.gender = gender; }
+    public Gender getGender() { return gender; }
+    public void setGender(Gender gender) { this.gender = gender; }
 }

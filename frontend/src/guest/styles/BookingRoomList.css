@@ -120,6 +120,13 @@
     color: #ef7d7d;
 }
 
+/* Đang tải hoặc chưa tải được lịch phòng */
+.stay-status.info {
+    background-color: rgba(212, 175, 55, 0.08);
+    border-color: rgba(212, 175, 55, 0.35);
+    color: #d4af37;
+}
+
 @media (max-width: 768px) {
     .room-details-grid {
         grid-template-columns: 1fr;

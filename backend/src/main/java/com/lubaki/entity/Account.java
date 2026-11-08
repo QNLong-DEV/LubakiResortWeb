@@ -1,7 +1,12 @@
 package com.lubaki.entity;
 
+import com.lubaki.enums.Gender;
+import com.lubaki.enums.AccountStatus;
+import com.lubaki.enums.AccountRole;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -34,11 +39,17 @@ public class Account {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String passWord;
 
-    @Column(name = "role", nullable = false, length = 30)
-    private String role;
+    @Enumerated(EnumType.STRING)
 
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "role", nullable = false, length = 30)
+    private AccountRole role;
+
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 30)
-    private String status = "ACTIVE";
+    private AccountStatus status = AccountStatus.ACTIVE;
 
     @Column(name = "firstName", length = 100)
     private String firstName;
@@ -55,8 +66,11 @@ public class Account {
     @Column(name = "dateBorn")
     private LocalDate dateBorn;
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "gender", length = 20)
-    private String gender;
+    private Gender gender;
 
     @Column(name = "createdAt", nullable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
@@ -67,7 +81,7 @@ public class Account {
             createdAt = LocalDateTime.now();
         }
         if (status == null) {
-            status = "ACTIVE";
+            status = AccountStatus.ACTIVE;
         }
     }
 }

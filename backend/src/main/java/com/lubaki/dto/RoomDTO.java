@@ -20,4 +20,7 @@ public interface RoomDTO {
     String getZoneName();
     // 4. Ảnh đại diện
     String getImageUrl();
+
+    // 1 = phòng đang có khách (có đơn CHECKED_IN), 0 = trống
+    Integer getOccupied();
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
 import { VoucherDTO } from '../types';
+import { VOUCHER_STATUS, statusMeta, statusOptions } from '../statuses';
 
 export function VouchersScreen({ openForm }: { openForm?: (title: string) => void }) {
   const [vouchers, setVouchers] = useState<VoucherDTO[]>([]);
@@ -176,9 +177,9 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
           style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
         >
           <option value="ALL">Tất cả trạng thái</option>
-          <option value="ACTIVE">Đang hoạt động</option>
-          <option value="EXPIRED">Hết hạn</option>
-          <option value="INACTIVE">Tạm ngưng</option>
+          {statusOptions(VOUCHER_STATUS).map(o => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
         </select>
       </div>
 
@@ -235,8 +236,8 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
                       </small>
                     </td>
                     <td>
-                      <Badge tone={v.status === 'ACTIVE' ? 'success' : (v.status === 'EXPIRED' ? 'neutral' : 'danger')}>
-                        {v.status === 'ACTIVE' ? 'Đang hoạt động' : (v.status === 'EXPIRED' ? 'Hết hạn' : 'Tạm ngưng')}
+                      <Badge tone={statusMeta(VOUCHER_STATUS, v.status).tone}>
+                        {statusMeta(VOUCHER_STATUS, v.status).label}
                       </Badge>
                     </td>
                     <td>
@@ -362,8 +363,9 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
                   value={createForm.status}
                   onChange={e => setCreateForm({ ...createForm, status: e.target.value })}
                 >
-                  <option value="ACTIVE">Đang hoạt động (ACTIVE)</option>
-                  <option value="INACTIVE">Tạm ngưng (INACTIVE)</option>
+                  {statusOptions(VOUCHER_STATUS).filter(o => o.value !== 'EXPIRED').map(o => (
+                    <option key={o.value} value={o.value}>{o.label} ({o.value})</option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -459,9 +461,9 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
                   value={editForm.status}
                   onChange={e => setEditForm({ ...editForm, status: e.target.value })}
                 >
-                  <option value="ACTIVE">Đang hoạt động (ACTIVE)</option>
-                  <option value="EXPIRED">Hết hạn (EXPIRED)</option>
-                  <option value="INACTIVE">Tạm ngưng (INACTIVE)</option>
+                  {statusOptions(VOUCHER_STATUS).map(o => (
+                    <option key={o.value} value={o.value}>{o.label} ({o.value})</option>
+                  ))}
                 </select>
               </label>
             </div>

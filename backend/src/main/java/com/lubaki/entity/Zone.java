@@ -1,6 +1,9 @@
 package com.lubaki.entity;
 
+import com.lubaki.enums.ZoneStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "Zones")
@@ -17,8 +20,11 @@ public class Zone {
     @Column(name = "zoneDescription", columnDefinition = "LONGTEXT")
     private String zoneDescription;
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 30)
-    private String status = "ACTIVE";
+    private ZoneStatus status = ZoneStatus.ACTIVE;
 
     @Column(name = "badge", length = 100)
     private String badge;
@@ -46,8 +52,8 @@ public class Zone {
     public String getZoneDescription() { return zoneDescription; }
     public void setZoneDescription(String zoneDescription) { this.zoneDescription = zoneDescription; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public ZoneStatus getStatus() { return status; }
+    public void setStatus(ZoneStatus status) { this.status = status; }
 
     public String getBadge() { return badge; }
     public void setBadge(String badge) { this.badge = badge; }

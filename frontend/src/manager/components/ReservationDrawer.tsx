@@ -4,14 +4,10 @@ import { Icon } from './Icon';
 import { Button, Badge } from './UI';
 import { AddExtraFeeModal } from './AddExtraFeeModal';
 import { NoShowModal } from './NoShowModal';
+import { getFeeTypeLabel } from '../../shared/feeTypes';
+import { BOOKING_STATUS, INVOICE_STATUS, statusMeta } from '../statuses';
 import { Reservation, BookingDTO, BookingDetailDTO, BookingCancellationInfo, ExtraFeeItem } from '../types';
 
-const feeTypeLabels: Record<string, string> = {
-  DAMAGE: 'Hư hại đồ đạc / trang thiết bị',
-  MINIBAR: 'Sử dụng đồ uống Minibar',
-  LATE_CHECKOUT: 'Phụ thu trả phòng muộn',
-  OTHER: 'Chi phí phát sinh khác'
-};
 
 const refundStatusLabels: Record<string, string> = {
   PENDING: 'Chờ kế toán hoàn tiền',
@@ -29,25 +25,7 @@ function getTodayValue() {
 }
 
 function getStatusTone(status?: string) {
-  switch (status?.toUpperCase()) {
-    case 'CONFIRMED':
-    case 'PAID':
-    case 'CHECKED_OUT':
-    case 'CHECKED_IN':
-    case 'ĐÃ THANH TOÁN':
-    case 'ĐÃ TRẢ PHÒNG':
-    case 'ĐÃ NHẬN PHÒNG':
-      return 'success';
-    case 'PENDING':
-    case 'CHỜ THANH TOÁN':
-      return 'warning';
-    case 'CANCELLED':
-    case 'HỦY':
-    case 'KHÁCH ĐÃ HỦY':
-      return 'danger';
-    default:
-      return 'neutral';
-  }
+  return statusMeta(BOOKING_STATUS, status?.toUpperCase()).tone;
 }
 
 export function ReservationDrawer({
@@ -166,8 +144,8 @@ export function ReservationDrawer({
             <div className="drawer-body">
               {/* Thanh trạng thái */}
               <div className="status-panel">
-                <Badge tone={getStatusTone(detail.bookingStatus)}>{detail.bookingStatus}</Badge>
-                <span>Thanh toán: <b>{detail.paymentStatus || 'Chưa thanh toán'}</b></span>
+                <Badge tone={getStatusTone(detail.bookingStatus)}>{statusMeta(BOOKING_STATUS, detail.bookingStatus).label}</Badge>
+                <span>Thanh toán: <b>{statusMeta(INVOICE_STATUS, detail.paymentStatus).label}</b></span>
               </div>
 
               {cancellation && (
@@ -237,8 +215,11 @@ export function ReservationDrawer({
                     {extraFees.map(ef => (
                       <p key={ef.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                         <span>
-                          <b>{feeTypeLabels[ef.typeName] || ef.typeName}</b>
+                          <b>{getFeeTypeLabel(ef.typeName)}</b>
                           {ef.note && <small style={{ display: 'block', color: '#64748b' }}>{ef.note}</small>}
+                          <small style={{ display: 'block', color: ef.invoiceID ? '#059669' : '#b45309' }}>
+                            {ef.invoiceID ? `Đã lập hóa đơn #${ef.invoiceID}` : 'Chưa lập hóa đơn · thu khi trả phòng'}
+                          </small>
                         </span>
                         <b style={{ color: '#e53e3e' }}>+{formatVND(ef.amount)}</b>
                       </p>
@@ -259,22 +240,40 @@ export function ReservationDrawer({
                     <span>Dịch vụ bổ sung</span>
                     <b>{formatVND(detail.serviceTotalAmount)}</b>
                   </p>
-                  <p>
-                    <span>Chi phí phát sinh ({extraFees.length} mục)</span>
-                    <b style={{ color: Number(detail.extraFeeTotalAmount || 0) > 0 ? '#e53e3e' : undefined }}>
-                      {formatVND(detail.extraFeeTotalAmount)}
-                    </b>
-                  </p>
                   {Number(detail.discountAmount || 0) > 0 && (
                     <p style={{ color: '#10b981' }}>
                       <span>Giảm giá voucher</span>
                       <b>-{formatVND(detail.discountAmount)}</b>
                     </p>
                   )}
-                  <p className="total">
-                    <span>Tổng thanh toán</span>
+                  <p>
+                    <span>Thuế VAT (trên phòng + dịch vụ)</span>
+                    <b>{formatVND(detail.taxAmount)}</b>
+                  </p>
+                  <p>
+                    <span>Phụ thu phát sinh ({extraFees.length} mục · không tính thuế)</span>
+                    <b style={{ color: Number(detail.extraFeeTotalAmount || 0) > 0 ? '#e53e3e' : undefined }}>
+                      {formatVND(detail.extraFeeTotalAmount)}
+                    </b>
+                  </p>
+                  <p style={{ color: '#64748b' }}>
+                    <span>Giá trị đơn chưa thuế</span>
                     <b>{formatVND(detail.totalOfBooking)}</b>
                   </p>
+                  <p className="total">
+                    <span>Tổng thanh toán</span>
+                    <b>{formatVND(detail.grandTotalAmount ?? detail.totalOfBooking)}</b>
+                  </p>
+                  <p>
+                    <span>Đã thanh toán</span>
+                    <b style={{ color: '#059669' }}>{formatVND(detail.paidAmount)}</b>
+                  </p>
+                  {Number(detail.uninvoicedExtraFeeAmount || 0) > 0 && (
+                    <p style={{ color: '#b45309' }}>
+                      <span>Phụ thu chờ thu khi trả phòng</span>
+                      <b>{formatVND(detail.uninvoicedExtraFeeAmount)}</b>
+                    </p>
+                  )}
                 </div>
               </section>
 
@@ -292,8 +291,8 @@ export function ReservationDrawer({
                   <p>
                     <i/>
                     <span>
-                      <b>Trạng thái: {detail.bookingStatus}</b>
-                      <small>Thanh toán: {detail.paymentStatus || 'Chưa thanh toán'}</small>
+                      <b>Trạng thái: {statusMeta(BOOKING_STATUS, detail.bookingStatus).label}</b>
+                      <small>Thanh toán: {statusMeta(INVOICE_STATUS, detail.paymentStatus).label}</small>
                     </span>
                   </p>
                 </div>
@@ -324,7 +323,7 @@ export function ReservationDrawer({
               <>
                 <Button 
                   tone="danger" 
-                  onClick={() => handleUpdateStatus('CANCELLED', 'Đã hủy đơn đặt phòng')}
+                  onClick={() => handleUpdateStatus('REJECTED', 'Đã từ chối đơn đặt phòng')}
                   disabled={actionLoading}
                 >
                   Từ chối

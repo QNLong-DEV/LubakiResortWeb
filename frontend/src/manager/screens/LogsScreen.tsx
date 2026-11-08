@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Badge, Search, ListPage, Pagination } from '../components/UI';
 import { ActivityLogsDTO } from '../types';
+import { ACTIVITY_LOG_STATUS, statusMeta } from '../statuses';
 
 export function LogsScreen() {
   const [logs, setLogs] = useState<ActivityLogsDTO[]>([]);
@@ -152,8 +153,8 @@ export function LogsScreen() {
                   <td><code>{r.target || '—'}</code></td>
                   <td>{r.description || '—'}</td>
                   <td>
-                    <Badge tone={r.status === 'SUCCESS' ? 'success' : 'danger'}>
-                      {r.status === 'SUCCESS' ? 'Thành công' : 'Thất bại'}
+                    <Badge tone={statusMeta(ACTIVITY_LOG_STATUS, r.status).tone}>
+                      {statusMeta(ACTIVITY_LOG_STATUS, r.status).label}
                     </Badge>
                   </td>
                 </tr>

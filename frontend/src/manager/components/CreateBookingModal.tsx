@@ -67,8 +67,10 @@ export function CreateBookingModal({
             roomName: r.roomName || r.roomTypeName || `Phòng ${r.roomNumber}`,
             basePrice: Number(r.basePrice || 0),
             roomTypeName: r.roomTypeName || (r.roomType ? r.roomType.typeName : ''),
-            status: r.status || 'AVAILABLE'
-          }));
+            status: r.status || 'ACTIVE'
+          }))
+            // Chỉ phòng đang hoạt động mới nhận đặt (phòng bảo trì/tạm ngưng bị ẩn)
+            .filter((r: RoomOption) => r.status === 'ACTIVE');
           setRooms(mapped);
           if (mapped.length > 0) {
             setRoomId(mapped[0].id);

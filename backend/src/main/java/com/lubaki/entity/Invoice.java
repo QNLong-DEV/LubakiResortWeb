@@ -1,7 +1,12 @@
 package com.lubaki.entity;
 
+import com.lubaki.enums.InvoiceStatus;
+import com.lubaki.enums.PaymentMethod;
+import com.lubaki.enums.InvoiceType;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -14,8 +19,11 @@ public class Invoice {
     @Column(name = "invoiceID")
     private Integer id;
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "invoiceType", length = 50)
-    private String invoiceType;
+    private InvoiceType invoiceType;
 
     @Column(name = "taxPercent", precision = 5, scale = 2)
     private BigDecimal taxPercent;
@@ -23,17 +31,33 @@ public class Invoice {
     @Column(name = "amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "paymentMethod", length = 50)
-    private String paymentMethod;
+    private PaymentMethod paymentMethod;
 
     @Column(name = "note", columnDefinition = "LONGTEXT")
     private String note;
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 30)
-    private String status;
+    private InvoiceStatus status;
 
     @Column(name = "createAt", nullable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createAt;
+
+
+    @Column(name = "payerBankName", length = 100)
+    private String payerBankName;
+
+    @Column(name = "payerAccountLast4", length = 4, columnDefinition = "CHAR(4)")
+    private String payerAccountLast4;
+
+    @Column(name = "payerAccountHolder", length = 150)
+    private String payerAccountHolder;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "bookingID", nullable = false, foreignKey = @ForeignKey(name = "FK_Invoices_Bookings"))
@@ -52,8 +76,8 @@ public class Invoice {
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
 
-    public String getInvoiceType() { return invoiceType; }
-    public void setInvoiceType(String invoiceType) { this.invoiceType = invoiceType; }
+    public InvoiceType getInvoiceType() { return invoiceType; }
+    public void setInvoiceType(InvoiceType invoiceType) { this.invoiceType = invoiceType; }
 
     public BigDecimal getTaxPercent() { return taxPercent; }
     public void setTaxPercent(BigDecimal taxPercent) { this.taxPercent = taxPercent; }
@@ -61,18 +85,27 @@ public class Invoice {
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
 
-    public String getPaymentMethod() { return paymentMethod; }
-    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+    public PaymentMethod getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(PaymentMethod paymentMethod) { this.paymentMethod = paymentMethod; }
 
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public InvoiceStatus getStatus() { return status; }
+    public void setStatus(InvoiceStatus status) { this.status = status; }
 
     public LocalDateTime getCreateAt() { return createAt; }
     public void setCreateAt(LocalDateTime createAt) { this.createAt = createAt; }
 
     public Booking getBooking() { return booking; }
     public void setBooking(Booking booking) { this.booking = booking; }
+
+    public String getPayerBankName() { return payerBankName; }
+    public void setPayerBankName(String payerBankName) { this.payerBankName = payerBankName; }
+
+    public String getPayerAccountLast4() { return payerAccountLast4; }
+    public void setPayerAccountLast4(String payerAccountLast4) { this.payerAccountLast4 = payerAccountLast4; }
+
+    public String getPayerAccountHolder() { return payerAccountHolder; }
+    public void setPayerAccountHolder(String payerAccountHolder) { this.payerAccountHolder = payerAccountHolder; }
 }

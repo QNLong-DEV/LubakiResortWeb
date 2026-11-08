@@ -1,0 +1,9 @@
+package com.lubaki.enums;
+
+/** Phương thức thanh toán (Invoices.paymentMethod). */
+public enum PaymentMethod {
+    CASH,
+    BANK_TRANSFER,
+    MOCK_CARD,
+    MOCK_MOMO
+}

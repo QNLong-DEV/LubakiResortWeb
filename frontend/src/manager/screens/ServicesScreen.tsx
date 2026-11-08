@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
 import { ServiceDTO } from '../types';
+import { SERVICE_STATUS, statusMeta, statusOptions } from '../statuses';
 
 export function ServicesScreen({ openForm }: { openForm?: (title: string) => void }) {
   const [services, setServices] = useState<ServiceDTO[]>([]);
@@ -153,8 +154,9 @@ export function ServicesScreen({ openForm }: { openForm?: (title: string) => voi
           style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
         >
           <option value="ALL">Tất cả trạng thái</option>
-          <option value="ACTIVE">Đang hoạt động</option>
-          <option value="INACTIVE">Tạm ngưng</option>
+          {statusOptions(SERVICE_STATUS).map(o => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
         </select>
       </div>
 
@@ -201,8 +203,8 @@ export function ServicesScreen({ openForm }: { openForm?: (title: string) => voi
                     </small>
                   </td>
                   <td>
-                    <Badge tone={s.status === 'ACTIVE' ? 'success' : 'danger'}>
-                      {s.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm ngưng'}
+                    <Badge tone={statusMeta(SERVICE_STATUS, s.status).tone}>
+                      {statusMeta(SERVICE_STATUS, s.status).label}
                     </Badge>
                   </td>
                   <td>
@@ -287,8 +289,9 @@ export function ServicesScreen({ openForm }: { openForm?: (title: string) => voi
                   value={createForm.status}
                   onChange={e => setCreateForm({ ...createForm, status: e.target.value })}
                 >
-                  <option value="ACTIVE">Đang hoạt động</option>
-                  <option value="INACTIVE">Tạm ngưng</option>
+                  {statusOptions(SERVICE_STATUS).map(o => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
                 </select>
               </label>
 
@@ -359,8 +362,9 @@ export function ServicesScreen({ openForm }: { openForm?: (title: string) => voi
                   value={editForm.status}
                   onChange={e => setEditForm({ ...editForm, status: e.target.value })}
                 >
-                  <option value="ACTIVE">Đang hoạt động</option>
-                  <option value="INACTIVE">Tạm ngưng</option>
+                  {statusOptions(SERVICE_STATUS).map(o => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
                 </select>
               </label>
 

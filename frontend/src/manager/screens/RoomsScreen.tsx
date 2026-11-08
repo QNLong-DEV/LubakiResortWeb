@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ROOM_STATUS, statusMeta, statusOptions } from '../statuses';
 import { Icon } from '../components/Icon';
 import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
 import { RoomDTO } from '../types';
@@ -88,7 +89,9 @@ export function RoomsScreen({
       }
     }
 
-    if (statusFilter !== 'ALL') {
+    if (statusFilter === 'OCCUPIED') {
+      if (!r.occupied) return false;
+    } else if (statusFilter !== 'ALL') {
       if (r.status?.toUpperCase() !== statusFilter.toUpperCase()) {
         return false;
       }
@@ -117,9 +120,9 @@ export function RoomsScreen({
       >
         <div className="overview-strip">
           <div><b>{rooms.length}</b><span>Tổng số phòng</span></div>
-          <div><b>{rooms.filter(r => r.status === 'AVAILABLE').length}</b><span>Còn trống hôm nay</span></div>
-          <div><b>{rooms.filter(r => r.status === 'BOOKED').length}</b><span>Đang có khách</span></div>
-          <div><b>{rooms.filter(r => r.status === 'MAINTENANCE' || r.status === 'UNAVAILABLE').length}</b><span>Bảo trì / Tạm ngưng</span></div>
+          <div><b>{rooms.filter(r => r.status === 'ACTIVE' && !r.occupied).length}</b><span>Còn trống hôm nay</span></div>
+          <div><b>{rooms.filter(r => !!r.occupied).length}</b><span>Đang có khách</span></div>
+          <div><b>{rooms.filter(r => r.status === 'OUT_OF_SERVICE' || r.status === 'INACTIVE').length}</b><span>Bảo trì / Tạm ngưng</span></div>
         </div>
 
         <div className="filters">
@@ -151,10 +154,10 @@ export function RoomsScreen({
             style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
           >
             <option value="ALL">Tất cả trạng thái</option>
-            <option value="AVAILABLE">Sẵn sàng (AVAILABLE)</option>
-            <option value="BOOKED">Đang có khách (BOOKED)</option>
-            <option value="MAINTENANCE">Bảo trì (MAINTENANCE)</option>
-            <option value="UNAVAILABLE">Tạm ngưng (UNAVAILABLE)</option>
+            {statusOptions(ROOM_STATUS).map(o => (
+              <option key={o.value} value={o.value}>{o.label} ({o.value})</option>
+            ))}
+            <option value="OCCUPIED">Đang có khách</option>
           </select>
 
           {/* Dropdown khoảng giá */}
@@ -258,9 +261,10 @@ export function RoomsScreen({
                       <td><b style={{ color: '#0d9488' }}>{Number(r.basePrice).toLocaleString('vi-VN')} ₫</b></td>
                       <td>{r.maxCapacity} khách</td>
                       <td>
-                        <Badge tone={r.status === 'AVAILABLE' ? 'success' : (r.status === 'BOOKED' ? 'primary' : (r.status === 'MAINTENANCE' ? 'warning' : 'danger'))}>
-                          {r.status === 'AVAILABLE' ? 'Sẵn sàng' : (r.status === 'BOOKED' ? 'Đang có khách' : (r.status === 'MAINTENANCE' ? 'Bảo trì' : r.status))}
+                        <Badge tone={statusMeta(ROOM_STATUS, r.status).tone}>
+                          {statusMeta(ROOM_STATUS, r.status).label}
                         </Badge>
+                        {!!r.occupied && <Badge tone="checkedin">Đang có khách</Badge>}
                       </td>
                       <td>
                         <Button 

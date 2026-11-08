@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Button } from './UI';
 import { DEFAULT_ROOM_IMAGES } from '../screens/RoomsScreen';
+import { ROOM_STATUS, statusOptions } from '../statuses';
 
 interface RoomTypeOption {
   id: number;
@@ -52,7 +53,7 @@ export function CreateRoomModal({
   const [roomTypeId, setRoomTypeId] = useState<number>(1);
   const [floorId, setFloorId] = useState<number>(1);
   const [basePrice, setBasePrice] = useState<number>(800000);
-  const [status, setStatus] = useState<string>('AVAILABLE');
+  const [status, setStatus] = useState<string>('ACTIVE');
   const [imageUrl, setImageUrl] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -272,10 +273,9 @@ export function CreateRoomModal({
                 value={status}
                 onChange={e => setStatus(e.target.value)}
               >
-                <option value="AVAILABLE">Sẵn sàng đón khách (AVAILABLE)</option>
-                <option value="MAINTENANCE">Đang bảo trì (MAINTENANCE)</option>
-                <option value="UNAVAILABLE">Tạm ngưng hoạt động (UNAVAILABLE)</option>
-                <option value="BOOKED">Đang có khách (BOOKED)</option>
+                {statusOptions(ROOM_STATUS).map(o => (
+                  <option key={o.value} value={o.value}>{o.label} ({o.value})</option>
+                ))}
               </select>
             </label>
 

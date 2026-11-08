@@ -1,5 +1,7 @@
 package com.lubaki.repository;
 
+import com.lubaki.enums.RoomStatus;
+import java.util.Optional;
 import com.lubaki.dto.RoomDTO;
 import com.lubaki.dto.RoomDetailDTO;
 import com.lubaki.entity.Room;
@@ -20,6 +22,13 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
     @EntityGraph(attributePaths = {"roomType", "floor"})
     @Override
     List<Room> findAll();
+
+    // Phòng cho khách: kèm loại phòng, tầng và khu vực trong 1 câu truy vấn
+    @EntityGraph(attributePaths = {"roomType", "floor", "floor.zone"})
+    List<Room> findByStatusOrderByRoomNumberAsc(RoomStatus status);
+
+    @EntityGraph(attributePaths = {"roomType", "floor", "floor.zone"})
+    Optional<Room> findWithDetailsById(Integer id);
 
     @Query(value = """
         SELECT 
@@ -55,7 +64,9 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
             f.floorNumber AS floorNumber,
             z.zoneID AS zoneID,
             z.zoneName AS zoneName,
-            (SELECT ri.imgUrl FROM RoomImages ri WHERE ri.roomID = r.roomID LIMIT 1) AS imageUrl
+            (SELECT ri.imgUrl FROM RoomImages ri WHERE ri.roomID = r.roomID LIMIT 1) AS imageUrl,
+            (SELECT COUNT(*) FROM BookingDetails bd JOIN Bookings b ON b.bookingID = bd.bookingID
+             WHERE bd.roomID = r.roomID AND b.status = 'CHECKED_IN') > 0 AS occupied
         FROM Rooms r
         LEFT JOIN RoomTypes rt ON r.roomTypeID = rt.roomTypeID
         LEFT JOIN Floors f ON r.floorID = f.floorID

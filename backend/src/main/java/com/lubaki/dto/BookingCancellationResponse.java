@@ -1,6 +1,7 @@
 package com.lubaki.dto;
 
 import com.lubaki.entity.BookingCancellation;
+import com.lubaki.enums.RefundStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -14,7 +15,7 @@ public record BookingCancellationResponse(
         BigDecimal penaltyAmount,
         BigDecimal paidAmount,
         BigDecimal refundAmount,
-        String refundStatus
+        RefundStatus refundStatus
 ) {
     public static BookingCancellationResponse from(BookingCancellation cancellation) {
         return new BookingCancellationResponse(

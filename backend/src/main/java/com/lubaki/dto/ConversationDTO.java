@@ -9,6 +9,8 @@ public interface ConversationDTO {
 
     // Thông tin khách hàng
     Integer getCustomerID();
+    // Quản lý phụ trách cuộc hội thoại (có thể null nếu chưa có người nhận)
+    Integer getManagerID();
     String getCustomerName();
     String getCustomerPhone();
     String getCustomerEmail();

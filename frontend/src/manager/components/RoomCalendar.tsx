@@ -43,7 +43,7 @@ export function RoomCalendar({
     const dateStr = day.toISOString().split('T')[0];
     return bookings.find(b => 
       b.roomNumber === roomNumber &&
-      b.status !== 'CANCELLED' &&
+      !['CANCELLED', 'REJECTED', 'EXPIRED'].includes(b.status) &&
       b.checkInDate && b.checkOutDate &&
       dateStr >= b.checkInDate && dateStr < b.checkOutDate
     );
@@ -118,11 +118,11 @@ export function RoomCalendar({
                 );
               }
 
-              if (r.status === 'MAINTENANCE') {
+              if (r.status === 'OUT_OF_SERVICE') {
                 return <span key={i} style={{ background: '#fef3c7', color: '#b45309' }}>Bảo trì</span>;
               }
 
-              if (r.status === 'UNAVAILABLE') {
+              if (r.status === 'INACTIVE') {
                 return <span key={i} style={{ background: '#fee2e2', color: '#b91c1c' }}>Tạm ngưng</span>;
               }
 

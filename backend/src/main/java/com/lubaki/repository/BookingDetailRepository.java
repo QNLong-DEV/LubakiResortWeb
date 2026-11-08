@@ -1,5 +1,9 @@
 package com.lubaki.repository;
 
+import java.util.List;
+import com.lubaki.dto.StayRange;
+import com.lubaki.enums.BookingStatus;
+import java.util.Collection;
 import com.lubaki.dto.BookingDetailDTO;
 import com.lubaki.entity.BookingDetail;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,11 +15,14 @@ import java.time.LocalDate;
 @Repository
 public interface BookingDetailRepository extends JpaRepository<BookingDetail, Integer> {
 
-    // Trả phòng và nhận phòng cùng một ngày không bị tính là trùng lịch
+    // Trả phòng và nhận phòng cùng một ngày không bị tính là trùng lịch.
+    // Chỉ đơn đang giữ phòng mới chặn (đơn hủy, bị từ chối, hết hạn, đã trả phòng thì không)
     @Query("""
             SELECT COUNT(d) > 0 FROM BookingDetail d
             WHERE d.room.id = :roomId
-              AND d.booking.status <> 'CANCELLED'
+              AND d.booking.status IN (com.lubaki.enums.BookingStatus.PENDING,
+                                       com.lubaki.enums.BookingStatus.CONFIRMED,
+                                       com.lubaki.enums.BookingStatus.CHECKED_IN)
               AND d.checkInDate < :checkOut
               AND d.checkOutDate > :checkIn
             """)
@@ -23,13 +30,36 @@ public interface BookingDetailRepository extends JpaRepository<BookingDetail, In
                           @Param("checkIn") LocalDate checkIn,
                           @Param("checkOut") LocalDate checkOut);
 
+    // Các khoảng ngày còn giữ phòng tính từ fromDate (checkOut sau fromDate)
+    @Query("""
+            SELECT new com.lubaki.dto.StayRange(d.checkInDate, d.checkOutDate) FROM BookingDetail d
+            WHERE d.room.id = :roomId
+              AND d.booking.status IN :statuses
+              AND d.checkOutDate > :fromDate
+            ORDER BY d.checkInDate
+            """)
+    List<StayRange> findHoldingStays(@Param("roomId") Integer roomId,
+                                     @Param("statuses") Collection<BookingStatus> statuses,
+                                     @Param("fromDate") LocalDate fromDate);
+
+    // Các phòng đã bị giữ trong khoảng [checkIn, checkOut)
+    @Query("""
+            SELECT DISTINCT d.room.id FROM BookingDetail d
+            WHERE d.booking.status IN :statuses
+              AND d.checkInDate < :checkOut
+              AND d.checkOutDate > :checkIn
+            """)
+    List<Integer> findHeldRoomIds(@Param("checkIn") LocalDate checkIn,
+                                  @Param("checkOut") LocalDate checkOut,
+                                  @Param("statuses") Collection<BookingStatus> statuses);
+
     @Query(
             value = """
 
                     SELECT\s
     b.bookingID AS bookingID,
     b.status AS bookingStatus,
-    COALESCE(i.status, 'Chưa thanh toán') AS paymentStatus,
+    COALESCE((SELECT i.status FROM Invoices i WHERE i.bookingID = b.bookingID AND i.invoiceType = 'BOOKING' ORDER BY i.invoiceID LIMIT 1), 'Chưa thanh toán') AS paymentStatus,
     COALESCE(b.nameOfCustomer, CONCAT(a.lastName, ' ', a.firstName)) AS customerName,
     b.accountID AS customerID,
     COALESCE(b.emailOfCustomer, a.email) AS customerEmail,
@@ -46,13 +76,17 @@ public interface BookingDetailRepository extends JpaRepository<BookingDetail, In
     COALESCE((SELECT SUM(ef.amountOfFee) FROM ExtraFees ef WHERE ef.bookingID = b.bookingID), 0) AS extraFeeTotalAmount,
     b.discountAmount AS discountAmount,
     b.totalOfBooking AS totalOfBooking,
+    COALESCE((SELECT ROUND(SUM(i.amount * i.taxPercent / (100 + i.taxPercent)), 0) FROM Invoices i WHERE i.bookingID = b.bookingID AND i.taxPercent > 0), 0) AS taxAmount,
+    COALESCE((SELECT SUM(ef.amountOfFee) FROM ExtraFees ef WHERE ef.bookingID = b.bookingID AND ef.invoiceID IS NULL), 0) AS uninvoicedExtraFeeAmount,
+    COALESCE((SELECT SUM(i.amount) FROM Invoices i WHERE i.bookingID = b.bookingID), 0)
+        + COALESCE((SELECT SUM(ef.amountOfFee) FROM ExtraFees ef WHERE ef.bookingID = b.bookingID AND ef.invoiceID IS NULL), 0) AS grandTotalAmount,
+    COALESCE((SELECT SUM(i.amount) FROM Invoices i WHERE i.bookingID = b.bookingID AND i.status = 'PAID'), 0) AS paidAmount,
     b.createdAt AS createdAt
 FROM Bookings b
 LEFT JOIN Accounts a ON b.accountID = a.accountID
 LEFT JOIN BookingDetails bd ON bd.bookingID = b.bookingID
 LEFT JOIN Rooms r ON bd.roomID = r.roomID
 LEFT JOIN RoomTypes rt ON r.roomTypeID = rt.roomTypeID
-LEFT JOIN Invoices i ON b.bookingID = i.bookingID
 WHERE b.bookingID = ?
 LIMIT 1;
 

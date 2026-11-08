@@ -37,5 +37,11 @@ public class ExtraFee {
     @JsonIgnore
     private Booking booking;
 
+    // Hóa đơn phụ thu chứa khoản phí này; null = chưa lập hóa đơn (sẽ gom khi khách trả phòng)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "invoiceID", foreignKey = @ForeignKey(name = "FK_ExtraFees_Invoices"))
+    @JsonIgnore
+    private Invoice invoice;
+
 
 }

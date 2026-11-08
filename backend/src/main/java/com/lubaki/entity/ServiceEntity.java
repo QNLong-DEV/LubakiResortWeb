@@ -1,7 +1,10 @@
 package com.lubaki.entity;
 
+import com.lubaki.enums.ServiceStatus;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -29,8 +32,11 @@ public class ServiceEntity {
     @Column(name = "servicePrice", nullable = false, precision = 12, scale = 2)
     private BigDecimal servicePrice;
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 30)
-    private String status = "ACTIVE";
+    private ServiceStatus status = ServiceStatus.ACTIVE;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "serviceTypeID", nullable = false, foreignKey = @ForeignKey(name = "FK_Services_TypeOfService"))

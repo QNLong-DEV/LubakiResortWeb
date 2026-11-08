@@ -2,30 +2,12 @@ import { useState, useEffect } from 'react';
 import { Icon } from '../components/Icon';
 import { Search, Badge, ListPage, Pagination, Button } from '../components/UI';
 import { BookingDTO } from '../types';
+import { BOOKING_STATUS, statusMeta, statusOptions } from '../statuses';
 import { CreateBookingModal } from '../components/CreateBookingModal';
 import axios from 'axios';
 
-function getStatusTone(status: string) {
-  switch (status?.toUpperCase()) {
-    case 'CONFIRMED':
-    case 'ĐÃ THANH TOÁN':
-    case 'PAID':
-    case 'CHECKED_IN':
-    case 'ĐÃ NHẬN PHÒNG':
-      return 'success';
-    case 'PENDING':
-    case 'CHỜ THANH TOÁN':
-      return 'warning';
-    case 'CANCELLED':
-    case 'HỦY':
-    case 'KHÁCH ĐÃ HỦY':
-      return 'danger';
-    case 'CHECKED_OUT':
-    case 'ĐÃ TRẢ PHÒNG':
-      return 'neutral';
-    default:
-      return 'neutral';
-  }
+function getStatusTone(status?: string) {
+  return statusMeta(BOOKING_STATUS, status?.toUpperCase()).tone;
 }
 
 export function ReservationTable({
@@ -69,8 +51,9 @@ export function ReservationTable({
               const peopleDisplay = `${r.amountOfPeople ?? 2} khách · ${r.amountOfRoom ?? 1} phòng`;
               const checkIn = r.checkInDate || r.in || '—';
               const checkOut = r.checkOutDate || r.out || '—';
-              const totalDisplay = r.totalOfBooking != null 
-                ? `${Number(r.totalOfBooking).toLocaleString('vi-VN')} đ` 
+              const totalAmount = r.grandTotalAmount ?? r.totalOfBooking;
+              const totalDisplay = totalAmount != null
+                ? `${Number(totalAmount).toLocaleString('vi-VN')} đ` 
                 : (r.total || '0 đ');
               const statusDisplay = r.status || 'Chờ thanh toán';
 
@@ -100,7 +83,7 @@ export function ReservationTable({
                     <b style={{ color: '#16382d' }}>{totalDisplay}</b>
                   </td>
                   <td>
-                    <Badge tone={getStatusTone(statusDisplay)}>{statusDisplay}</Badge>
+                    <Badge tone={getStatusTone(statusDisplay)}>{statusMeta(BOOKING_STATUS, statusDisplay).label}</Badge>
                   </td>
                   <td>
                     <button 
@@ -218,7 +201,7 @@ export function ReservationsScreen({
 
     // 5. Lọc theo khoảng giá
     if (priceRange !== 'ALL') {
-      const total = Number(b.totalOfBooking || 0);
+      const total = Number(b.grandTotalAmount ?? b.totalOfBooking ?? 0);
       if (priceRange === 'UNDER_3M' && total >= 3000000) return false;
       if (priceRange === '3M_8M' && (total < 3000000 || total > 8000000)) return false;
       if (priceRange === 'OVER_8M' && total <= 8000000) return false;
@@ -268,11 +251,9 @@ export function ReservationsScreen({
             style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
           >
             <option value="ALL">Tất cả trạng thái</option>
-            <option value="PENDING">Chờ thanh toán (PENDING)</option>
-            <option value="CONFIRMED">Đã xác nhận (CONFIRMED)</option>
-            <option value="CHECKED_IN">Đang lưu trú (CHECKED_IN)</option>
-            <option value="CHECKED_OUT">Đã hoàn tất (CHECKED_OUT)</option>
-            <option value="CANCELLED">Đã hủy (CANCELLED)</option>
+            {statusOptions(BOOKING_STATUS).map(o => (
+              <option key={o.value} value={o.value}>{o.label} ({o.value})</option>
+            ))}
           </select>
 
           {/* Nút bật/tắt Bộ lọc nâng cao */}

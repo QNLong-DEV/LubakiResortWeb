@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import PickerModal from './PickerModal';
-import { roomsList } from '../data/rooms';
+import { useRooms } from '../hooks/useRooms';
 
-const roomTypes = ['Tất cả', 'Standard', 'Superior', 'Deluxe', 'Suite', 'Penthouse'].map((type) => ({
-    value: type,
-    label: type,
-}));
+// Hạng phòng = phần trước dấu " - " trong tên loại phòng, ví dụ "VIP - Phòng đôi" -> "VIP"
+const getTier = (room) => room.typeName.split(' - ')[0];
 
 const RoomPickerModal = ({ addedRoomCodes, onConfirm, onClose }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedType, setSelectedType] = useState('Tất cả');
     const [selectedCodes, setSelectedCodes] = useState([]);
+    const { rooms: roomsList, loading, error } = useRooms();
+    const roomTypes = ['Tất cả', ...new Set(roomsList.map(getTier))].map((type) => ({ value: type, label: type }));
 
     const keyword = searchTerm.trim().toLowerCase();
     const filteredRooms = roomsList.filter((room) => {
@@ -18,7 +18,7 @@ const RoomPickerModal = ({ addedRoomCodes, onConfirm, onClose }) => {
             room.name.toLowerCase().includes(keyword) ||
             room.code.toLowerCase().includes(keyword);
         const matchesType =
-            selectedType === 'Tất cả' || room.category.startsWith(selectedType.toUpperCase());
+            selectedType === 'Tất cả' || getTier(room) === selectedType;
         return matchesSearch && matchesType;
     });
 
@@ -75,7 +75,7 @@ const RoomPickerModal = ({ addedRoomCodes, onConfirm, onClose }) => {
             onFilterChange={setSelectedType}
             selectedCount={selectedCodes.length}
             countUnit="phòng"
-            emptyMessage="Không tìm thấy phòng phù hợp."
+            emptyMessage={loading ? 'Đang tải danh sách phòng...' : error || 'Không tìm thấy phòng phù hợp.'}
             onConfirm={handleConfirm}
             onClose={onClose}
         >

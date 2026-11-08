@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useRooms } from '../hooks/useRooms';
 import '../styles/RoomBanner.css';
 
 const bedIcon = (
@@ -24,17 +25,25 @@ const entranceIcon = (
     </svg>
 );
 
-// floorId khớp với Floors trong data.sql, sắp xếp từ tầng cao xuống theo thiết kế
+// floorId khớp với Floors trong database, sắp xếp từ tầng cao xuống theo thiết kế.
+// hasRooms: tầng có phòng nghỉ, số phòng được đếm từ API thay vì viết cứng
 export const floorsData = [
     { id: 'Sky Bar', floorId: 6, name: 'SKY BAR', desc: 'Không gian chung', icon: skyBarIcon },
-    { id: 'Tầng 4', floorId: 5, name: 'Tầng 4', desc: 'Penthouse Hoàng Gia', count: '2 phòng', icon: bedIcon },
-    { id: 'Tầng 3', floorId: 4, name: 'Tầng 3', desc: 'Phòng VIP Executive Suite', count: '4 phòng', icon: bedIcon },
-    { id: 'Tầng 2', floorId: 3, name: 'Tầng 2', desc: 'Phòng Deluxe Ocean View', count: '4 phòng', icon: bedIcon },
-    { id: 'Tầng 1', floorId: 2, name: 'Tầng 1', desc: 'Phòng Standard & Superior', count: '4 phòng', icon: bedIcon },
+    { id: 'Tầng 4', floorId: 5, name: 'Tầng 4', desc: 'Phòng President', hasRooms: true, icon: bedIcon },
+    { id: 'Tầng 3', floorId: 4, name: 'Tầng 3', desc: 'Phòng Luxury', hasRooms: true, icon: bedIcon },
+    { id: 'Tầng 2', floorId: 3, name: 'Tầng 2', desc: 'Phòng VIP', hasRooms: true, icon: bedIcon },
+    { id: 'Tầng 1', floorId: 2, name: 'Tầng 1', desc: 'Phòng Standard', hasRooms: true, icon: bedIcon },
     { id: 'Lối Vào', floorId: 1, name: 'Lối Vào', desc: 'Main Entrance & Lobby', count: 'Không gian chung', icon: entranceIcon },
 ];
 
 const RoomBanner = ({ selectedFloor, setSelectedFloor }) => {
+    const { rooms, loading } = useRooms();
+    const countLabel = (floor) => {
+        if (!floor.hasRooms) return floor.count;
+        if (loading) return 'Đang tải...';
+        return `${rooms.filter((room) => room.floorId === floor.floorId).length} phòng`;
+    };
+
     return (
         <section className="room-banner-section">
             {/* Hình nền tòa nhà */}
@@ -73,7 +82,7 @@ const RoomBanner = ({ selectedFloor, setSelectedFloor }) => {
                                 <span className="floor-info">
                                     <span className="floor-name">{floor.name}</span>
                                     <span className="floor-desc">{floor.desc}</span>
-                                    {floor.count && <span className="floor-desc">{floor.count}</span>}
+                                    {countLabel(floor) && <span className="floor-desc">{countLabel(floor)}</span>}
                                 </span>
                             </button>
                         ))}

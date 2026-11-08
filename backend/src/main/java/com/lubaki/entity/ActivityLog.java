@@ -1,6 +1,9 @@
 package com.lubaki.entity;
 
+import com.lubaki.enums.ActivityLogStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -29,8 +32,11 @@ public class ActivityLog {
     @Column(name = "performedBy", nullable = false, length = 100)
         private String performedBy = "Quản lý hệ thống"; // Người thực hiện
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 30)
-    private String status = "SUCCESS"; // SUCCESS hoặc FAILED
+    private ActivityLogStatus status = ActivityLogStatus.SUCCESS;
 
     @Column(name = "createdAt", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();

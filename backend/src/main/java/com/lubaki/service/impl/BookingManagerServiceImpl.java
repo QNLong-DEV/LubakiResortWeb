@@ -1,7 +1,10 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.enums.ActivityLogStatus;
+import com.lubaki.enums.BookingStatus;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.entity.ActivityLog;
+import com.lubaki.entity.Booking;
 import com.lubaki.entity.Room;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.RoomRepository;
@@ -34,21 +37,21 @@ public class BookingManagerServiceImpl implements BookingService {
 
     @Override
     @Transactional
-    public void updateStatus(Integer bookingId, String status) {
-        bookingRepository.updateStatus(bookingId, status);
-        String actionName = switch (status) {
-            case "CONFIRMED" -> "Xác nhận đặt phòng";
-            case "CHECKED_IN" -> "Khách nhận phòng (Check-in)";
-            case "CHECKED_OUT" -> "Khách trả phòng (Check-out)";
-            case "CANCELLED" -> "Hủy đơn đặt phòng";
-            default -> "Cập nhật trạng thái đặt phòng";
-        };
+    public void updateStatus(Integer bookingId, BookingStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Trạng thái đặt phòng không được để trống!");
+        }
+        bookingRepository.updateStatus(bookingId, status.name());
+        if (status == BookingStatus.CHECKED_OUT) {
+            billUninvoicedExtraFees(bookingId);
+        }
+        String actionName = actionNameOf(status);
         ActivityLog log = new ActivityLog();
         log.setAction(actionName);
         log.setTarget("Đơn #" + bookingId);
         log.setDescription("Chuyển trạng thái sang " + status);
         log.setPerformedBy("Quản lý");
-        log.setStatus("SUCCESS");
+        log.setStatus(ActivityLogStatus.SUCCESS);
         log.setCreatedAt(LocalDateTime.now());
         activityLogManagerService.save(log);
     }
@@ -66,8 +69,30 @@ public class BookingManagerServiceImpl implements BookingService {
     @Override
     @Transactional
     public void addExtraFee(Integer bookingId, Integer typeOfFeeId, BigDecimal amount, String note) {
+        BookingStatus currentStatus = bookingRepository.findById(bookingId)
+                .map(Booking::getStatus)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn đặt phòng #" + bookingId));
         bookingRepository.addExtraFee(bookingId, typeOfFeeId, amount, note);
+        // totalOfBooking lưu giá trị chưa thuế; phụ thu không tính thuế nên cộng thẳng
         bookingRepository.increaseTotalBooking(bookingId, amount);
+        // Khách đã trả phòng thì không còn lần checkout nào để gom phí, lập hóa đơn phụ thu ngay
+        if (currentStatus == BookingStatus.CHECKED_OUT) {
+            billUninvoicedExtraFees(bookingId);
+        }
+    }
+
+    /**
+     * Gom toàn bộ phụ thu chưa lập hóa đơn của đơn vào một hóa đơn EXTRA_FEE (thuế 0%)
+     * và gắn ExtraFees.invoiceID để biết khoản phí thuộc hóa đơn nào.
+     */
+    private void billUninvoicedExtraFees(Integer bookingId) {
+        BigDecimal pending = bookingRepository.sumUninvoicedExtraFees(bookingId);
+        if (pending == null || pending.signum() <= 0) {
+            return;
+        }
+        bookingRepository.insertExtraFeeInvoice(pending, bookingId);
+        Integer invoiceId = bookingRepository.getLastInsertId();
+        bookingRepository.attachUninvoicedExtraFees(bookingId, invoiceId);
     }
 
     @Override
@@ -80,7 +105,7 @@ public class BookingManagerServiceImpl implements BookingService {
         LocalDate checkInDate,
         LocalDate checkOutDate,
         Integer amountOfPeople,
-        String status
+        BookingStatus status
     ) {
         long nights = ChronoUnit.DAYS.between(checkInDate, checkOutDate);
         int numberOfNight = (int) (nights > 0 ? nights : 1);
@@ -89,16 +114,19 @@ public class BookingManagerServiceImpl implements BookingService {
                 .map(Room::getBasePrice)
                 .orElse(new BigDecimal("1000000"));
 
+        // Bookings lưu giá trị chưa thuế, hóa đơn đặt phòng lưu số tiền đã gồm thuế
         BigDecimal roomCost = pricePerNight.multiply(BigDecimal.valueOf(numberOfNight));
-        BigDecimal total = roomCost.multiply(new BigDecimal("1.08")).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal invoiceAmount = roomCost
+                .multiply(BigDecimal.valueOf(100).add(BookingQuoteServiceImpl.TAX_PERCENT))
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
-        String bookingStatus = (status != null && !status.isBlank()) ? status : "CONFIRMED";
+        BookingStatus bookingStatus = status != null ? status : BookingStatus.CONFIRMED;
 
         bookingRepository.insertBooking(
                 1,
                 amountOfPeople != null && amountOfPeople > 0 ? amountOfPeople : 2,
-                total,
-                bookingStatus,
+                roomCost,
+                bookingStatus.name(),
                 nameOfCustomer,
                 phone,
                 email,
@@ -116,21 +144,15 @@ public class BookingManagerServiceImpl implements BookingService {
                 bookingId
         );
 
-        bookingRepository.insertInvoice(total, bookingId);
+        bookingRepository.insertInvoice(BookingQuoteServiceImpl.TAX_PERCENT, invoiceAmount, bookingId);
 
-        String actionName = switch (status) {
-            case "CONFIRMED" -> "Xác nhận đặt phòng";
-            case "CHECKED_IN" -> "Khách nhận phòng (Check-in)";
-            case "CHECKED_OUT" -> "Khách trả phòng (Check-out)";
-            case "CANCELLED" -> "Hủy đơn đặt phòng";
-            default -> "Cập nhật trạng thái đặt phòng";
-        };
+        String actionName = actionNameOf(bookingStatus);
         ActivityLog log = new ActivityLog();
         log.setAction(actionName);
         log.setTarget("Đơn #" + bookingId);
-        log.setDescription("Chuyển trạng thái sang " + status);
+        log.setDescription("Chuyển trạng thái sang " + bookingStatus);
         log.setPerformedBy("Quản lý");
-        log.setStatus("SUCCESS");
+        log.setStatus(ActivityLogStatus.SUCCESS);
         log.setCreatedAt(LocalDateTime.now());
         activityLogManagerService.save(log);
         return bookingId;
@@ -139,5 +161,17 @@ public class BookingManagerServiceImpl implements BookingService {
     @Override
     public List<Map<String, Object>> getRooms() {
         return roomRepository.getAllRoomsNative();
+    }
+
+    private static String actionNameOf(BookingStatus status) {
+        return switch (status) {
+            case PENDING -> "Tạo đơn đặt phòng chờ xác nhận";
+            case CONFIRMED -> "Xác nhận đặt phòng";
+            case CHECKED_IN -> "Khách nhận phòng (Check-in)";
+            case CHECKED_OUT -> "Khách trả phòng (Check-out)";
+            case CANCELLED -> "Hủy đơn đặt phòng";
+            case REJECTED -> "Từ chối đặt phòng";
+            case EXPIRED -> "Đơn đặt phòng hết hạn";
+        };
     }
 }

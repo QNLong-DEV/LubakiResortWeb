@@ -1,5 +1,7 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.AccountStatus;
 import com.lubaki.dto.AccountResponse;
 import com.lubaki.dto.ChangePasswordRequest;
 import com.lubaki.dto.LoginRequest;
@@ -37,8 +39,8 @@ public class AccountServiceImpl implements AccountService {
         account.setUserName(request.getUserName());
         // Mật khẩu được băm bằng BCryptPasswordEncoder trước khi lưu database
         account.setPassWord(passwordEncoder.encode(request.getPassWord()));
-        account.setRole("CUSTOMER");
-        account.setStatus("ACTIVE");
+        account.setRole(AccountRole.CUSTOMER);
+        account.setStatus(AccountStatus.ACTIVE);
         account.setFirstName(request.getFirstName());
         account.setLastName(request.getLastName());
         account.setPhone(request.getPhone());
@@ -61,7 +63,7 @@ public class AccountServiceImpl implements AccountService {
             throw new IllegalArgumentException("Tên đăng nhập hoặc mật khẩu không chính xác");
         }
 
-        if (!"ACTIVE".equalsIgnoreCase(account.getStatus())) {
+        if (account.getStatus() != AccountStatus.ACTIVE) {
             throw new IllegalStateException("Tài khoản đang bị khóa hoặc ngưng hoạt động");
         }
 

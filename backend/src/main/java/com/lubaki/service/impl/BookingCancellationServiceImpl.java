@@ -1,5 +1,8 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.BookingStatus;
+import com.lubaki.enums.RefundStatus;
 import com.lubaki.dto.BookingCancellationResponse;
 import com.lubaki.dto.NoShowRequest;
 import com.lubaki.entity.Account;
@@ -27,8 +30,8 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
 
     private static final String NO_SHOW_REASON = "Khách không đến";
     private static final BigDecimal FULL_PENALTY_PERCENT = BigDecimal.valueOf(100);
-    private static final Set<String> STAFF_ROLES = Set.of("MANAGER", "STAFF");
-    private static final Set<String> CANCELLABLE_STATUSES = Set.of("PENDING", "CONFIRMED");
+    private static final Set<AccountRole> STAFF_ROLES = Set.of(AccountRole.MANAGER, AccountRole.STAFF);
+    private static final Set<BookingStatus> CANCELLABLE_STATUSES = Set.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
 
     private final BookingCancellationRepository cancellationRepository;
     private final BookingRepository bookingRepository;
@@ -53,10 +56,11 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Chưa đến ngày check-in nên chưa thể ghi nhận khách không đến.");
         }
 
-        // Đơn chưa có giao dịch thì không tính phí phạt, đơn đã thanh toán bị phạt 100% giá trị đơn
+        // Đơn chưa có giao dịch thì không tính phí phạt, đơn đã thanh toán bị phạt 100% số tiền đã trả.
+        // Không dùng totalOfBooking vì cột đó là giá trị chưa thuế, còn số đã trả gồm thuế.
         BigDecimal paidAmount = cancellationRepository.sumPaidAmount(bookingId);
         boolean hasPayment = paidAmount.signum() > 0;
-        BigDecimal penaltyAmount = hasPayment ? booking.getTotalOfBooking() : BigDecimal.ZERO;
+        BigDecimal penaltyAmount = hasPayment ? paidAmount : BigDecimal.ZERO;
         BigDecimal refundAmount = paidAmount.subtract(penaltyAmount).max(BigDecimal.ZERO);
 
         BookingCancellation cancellation = new BookingCancellation();
@@ -69,10 +73,10 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
         cancellation.setPaidAmount(paidAmount);
         cancellation.setRefundAmount(refundAmount);
         cancellation.setRefundStatus(refundAmount.signum() > 0
-                ? BookingCancellation.REFUND_PENDING
-                : BookingCancellation.REFUND_NOT_REQUIRED);
+                ? RefundStatus.PENDING
+                : RefundStatus.NOT_REQUIRED);
 
-        booking.setStatus("CANCELLED");
+        booking.setStatus(BookingStatus.CANCELLED);
         return BookingCancellationResponse.from(cancellationRepository.save(cancellation));
     }
 

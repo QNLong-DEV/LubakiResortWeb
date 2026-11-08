@@ -16,7 +16,7 @@ public interface VoucherRepository extends JpaRepository<Voucher, Integer> {
 
     @Query("""
             SELECT v FROM Voucher v
-            WHERE v.status = 'ACTIVE'
+            WHERE v.status = com.lubaki.enums.VoucherStatus.ACTIVE
               AND v.startAt <= :now AND v.endAt >= :now
               AND (v.usageLimit IS NULL OR v.usageCount < v.usageLimit)
             ORDER BY v.id
