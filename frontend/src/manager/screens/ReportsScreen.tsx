@@ -1,8 +1,50 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, ListPage } from '../components/UI';
+import { StaticsDTO } from './../types';
+import axios from 'axios';
 
 export function ReportsScreen() {
+  const [data, setData] = useState<StaticsDTO | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
   const [period, setPeriod] = useState('Tháng');
+  const [selectedDate, setSelectedDate] = useState('2026-11-08');
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      let url = "http://localhost:8080/api/manager/statics";
+      if (period === 'Ngày') {
+        url = `http://localhost:8080/api/manager/statics/staticsByDayAndMonthAndYear?day=${selectedDate}`;
+      } else if (period === 'Tháng') {
+        url = `http://localhost:8080/api/manager/statics/staticsByMonthAndYear?day=${selectedDate}`;
+      } else if (period === 'Năm') {
+        url = `http://localhost:8080/api/manager/statics/staticsByYear?day=${selectedDate}`;
+      }
+
+      const res = await axios.get(url);
+      setData(res.data);
+    } catch (err) {
+      console.error(err);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [period, selectedDate]);
+
+  const percentBooking = (doanhThuBooking: number, doanhThuTotal: number) => {
+    if (!doanhThuTotal) return '0%';
+    return ((doanhThuBooking / doanhThuTotal) * 100).toFixed(1) + '%';
+  };
+
+  const percentPhuThu = (doanhThuPhuThu: number, doanhThuTotal: number) => {
+    if (!doanhThuTotal) return '0%';
+    return ((doanhThuPhuThu / doanhThuTotal) * 100).toFixed(1) + '%';
+  };
 
   return (
     <ListPage 
@@ -11,12 +53,31 @@ export function ReportsScreen() {
     >
       <div className="report-actions">
         <div className="segmented">
-          {['Ngày', 'Tháng', 'Quý', 'Năm'].map(x => (
+          {['Ngày', 'Tháng', 'Năm'].map(x => (
             <button key={x} className={period === x ? 'on' : ''} onClick={() => setPeriod(x)}>
               {x}
             </button>
           ))}
         </div>
+
+        {/* Ô chọn lịch lọc theo ngày / tháng / năm */}
+        <input 
+          type="date"
+          value={selectedDate}
+          onChange={(e) => setSelectedDate(e.target.value)}
+          style={{
+            padding: '6px 12px',
+            borderRadius: '8px',
+            border: '1px solid #c9d2c6',
+            background: '#ffffff',
+            fontSize: '13px',
+            color: '#214e3d',
+            cursor: 'pointer',
+            outline: 'none',
+            fontFamily: 'inherit'
+          }}
+        />
+
         <div className="spacer"/>
         <Button tone="secondary" icon="download">Xuất Excel</Button>
         <Button tone="secondary" icon="print">Xuất PDF</Button>
@@ -25,18 +86,18 @@ export function ReportsScreen() {
       <div className="report-kpis">
         <div className="card">
           <p>Doanh thu đã ghi nhận</p>
-          <b>{period === 'Tháng' ? '684.250.000 ₫' : '186.420.000 ₫'}</b>
+          <b>{data?.totalDoanhThu?.toLocaleString()} ₫</b>
           <small>Ngày ghi nhận theo trả phòng thực tế</small>
         </div>
         <div className="card">
           <p>Doanh thu lưu trú</p>
-          <b>598.400.000 ₫</b>
-          <small>87,5% tổng doanh thu</small>
+          <b>{data?.doanhThuBooking?.toLocaleString()} ₫</b>
+          <small>{percentBooking(data?.doanhThuBooking ?? 0, data?.totalDoanhThu ?? 0)} tổng doanh thu</small>
         </div>
         <div className="card">
           <p>Dịch vụ & phụ thu</p>
-          <b>85.850.000 ₫</b>
-          <small>12,5% tổng doanh thu</small>
+          <b>{data?.doanhThuPhuThu?.toLocaleString()} ₫</b>
+          <small>{percentPhuThu(data?.doanhThuPhuThu ?? 0, data?.totalDoanhThu ?? 0)} tổng doanh thu</small>
         </div>
       </div>
 
@@ -44,7 +105,7 @@ export function ReportsScreen() {
         <section className="card revenue">
           <div className="section-head">
             <div>
-              <h3>Biểu đồ doanh thu — {period} 5/2026</h3>
+              <h3>Biểu đồ doanh thu — {period} ({selectedDate})</h3>
               <p>Đơn vị: triệu đồng</p>
             </div>
           </div>
