@@ -2,18 +2,58 @@ import { Icon } from '../components/Icon';
 import { reservationsData } from '../data/mockData';
 import { ReservationTable } from './ReservationsScreen';
 import { Reservation } from '../types';
-
+import { useEffect, useState } from 'react';
+import {DashBoardDTO2,DashBoardDTO,ActivityLogsDTO,StaticsDTO} from "./../types"
+import axios from 'axios';
 interface DashboardScreenProps {
   openReservation: (r: Reservation) => void;
 }
 
 export function DashboardScreen({ openReservation }: DashboardScreenProps) {
+  const [data, setData] = useState<DashBoardDTO2 | null>(null);
+  const [staticsData, setStaticsData] = useState<StaticsDTO | null>(null);
+  const [loading,setLoading] = useState(false);
+  const [error,setError] = useState(false);
+
+ const fetchData = () => {
+    setLoading(true);
+    axios.get('http://localhost:8080/api/manager/dashboard/month?month=11')
+      .then(res => {
+        setData(res.data);
+      })
+      .catch(err => {
+        console.error('Lỗi tải dashboard:', err);
+      })
+      .finally(() => setLoading(false));
+
+    axios.get('http://localhost:8080/api/manager/dashboard/statistics')
+      .then(res => {
+        setStaticsData(res.data);
+      })
+      .catch(() => {});
+  };
+  useEffect(() => {
+    fetchData();
+  },[])
+
+  const dashboard = data?.dashBoardDTO;
+  const activityLogs = data?.a;
+  const statics = data?.staticsDTO || staticsData;
+
+  const formatMoney = (val?: number | null) => {
+    if (val == null) return '0 ₫';
+    return new Intl.NumberFormat('vi-VN').format(val) + ' ₫';
+  };
+  
   const kpis = [
-    ['Tổng số phòng', '48', '100% công suất thiết kế', 'bed'],
-    ['Phòng còn trống', '19', '39,6% tổng số phòng', 'grid'],
-    ['Phòng đang sử dụng', '26', 'Tăng 3 phòng hôm nay', 'users'],
-    ['Phòng tạm ngưng', '03', '2 phòng đang bảo trì', 'clock']
+    ['Tổng số phòng', String(dashboard?.totalRoom ?? 0), '100% công suất thiết kế', 'bed'],
+    ['Phòng còn trống', String(dashboard?.availableRoom ?? 0), dashboard?.totalRoom ? `${((dashboard.availableRoom / dashboard.totalRoom) * 100).toFixed(1)}% tổng số phòng` : '0% tổng số phòng', 'grid'],
+    ['Phòng đang sử dụng', String(dashboard?.bookedRoom ?? 0), 'Tăng 3 phòng hôm nay', 'users'],
+    ['Phòng tạm ngưng', String(dashboard?.unavailableRoom ?? 0), '2 phòng đang bảo trì', 'clock']
   ];
+
+
+
 
   return (
     <div className="stack">
@@ -58,11 +98,13 @@ export function DashboardScreen({ openReservation }: DashboardScreenProps) {
           <div className="chart-summary">
             <div>
               <small>Tổng doanh thu</small>
-              <strong>186.420.000 ₫</strong>
+              <strong>
+                {formatMoney(statics?.totalDoanhThu ?? dashboard?.doanhThu)}
+              </strong>
               <span className="positive">↑ 12,4% so với tuần trước</span>
             </div>
             <div className="legend">
-              <i/> Doanh thu lưu trú <i className="gold"/> Dịch vụ
+              <i/> Lưu trú: <b>{formatMoney(statics?.doanhThuBooking)}</b> <i className="gold"/> Phụ thu: <b>{formatMoney(statics?.doanhThuPhuThu)}</b>
             </div>
           </div>
           <div className="chart">
@@ -101,14 +143,18 @@ export function DashboardScreen({ openReservation }: DashboardScreenProps) {
           </div>
           <div className="donut">
             <div>
-              <strong>54%</strong>
+              <strong>
+                {dashboard?.totalRoom && dashboard.totalRoom > 0
+                  ? `${Math.round(((dashboard.bookedRoom ?? 0) / dashboard.totalRoom) * 100)}%`
+                  : '0%'}
+              </strong>
               <small>Đang sử dụng</small>
             </div>
           </div>
           <div className="room-legend">
-            <p><span><i className="dot green"/>Đang sử dụng</span><b>26</b></p>
-            <p><span><i className="dot gold"/>Còn trống</span><b>19</b></p>
-            <p><span><i className="dot gray"/>Tạm ngưng</span><b>03</b></p>
+            <p><span><i className="dot green"/>Đang sử dụng</span><b>{dashboard?.bookedRoom ?? 0}</b></p>
+            <p><span><i className="dot gold"/>Còn trống</span><b>{dashboard?.availableRoom ?? 0}</b></p>
+            <p><span><i className="dot gray"/>Tạm ngưng</span><b>{dashboard?.unavailableRoom ?? 0}</b></p>
           </div>
         </section>
       </div>
