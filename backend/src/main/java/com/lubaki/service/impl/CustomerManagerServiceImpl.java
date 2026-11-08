@@ -1,5 +1,7 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.enums.AccountStatus;
+import com.lubaki.enums.ActivityLogStatus;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.CustomerDTO;
 import com.lubaki.entity.Account;
@@ -42,12 +44,12 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
 
     @Override
     @Transactional
-    public void updateCustomerStatus(Integer id, String status) {
-        if (status == null || status.trim().isEmpty()) {
+    public void updateCustomerStatus(Integer id, AccountStatus status) {
+        if (status == null) {
             throw new IllegalArgumentException("Trạng thái không được để trống!");
         }
 
-        accountRepository.updateCustomerStatus(id, status.toUpperCase().trim());
+        accountRepository.updateCustomerStatus(id, status.name());
     }
 
     @Override
@@ -57,17 +59,18 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy khách hàng với ID: " + id));
 
         accountRepository.save(account);
-        String actionName = switch (c.getStatus()) {
-            case "ACTIVE" -> "Khach hang kha dung";
-            case "LOCKED" -> "Khach hang khong kha dung";
-            default -> "Cập nhật trạng thái Khach hang";
+        AccountStatus newStatus = c.getStatus() != null ? c.getStatus() : account.getStatus();
+        String actionName = switch (newStatus) {
+            case ACTIVE -> "Khách hàng khả dụng";
+            case INACTIVE -> "Khách hàng ngưng hoạt động";
+            case BANNED -> "Khóa tài khoản khách hàng";
         };
         ActivityLog log = new ActivityLog();
         log.setAction(actionName);
-        log.setTarget("Khach Hang #" + c.getId());
-        log.setDescription("Chuyển trạng thái sang " +c.getStatus());
+        log.setTarget("Khach Hang #" + id);
+        log.setDescription("Chuyển trạng thái sang " + newStatus);
         log.setPerformedBy("Quản lý");
-        log.setStatus("SUCCESS");
+        log.setStatus(ActivityLogStatus.SUCCESS);
         log.setCreatedAt(LocalDateTime.now());
         activityLogManagerService.save(log);
         return accountRepository.findCustomerDetailById(id);

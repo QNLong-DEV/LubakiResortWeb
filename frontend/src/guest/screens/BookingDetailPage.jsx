@@ -10,14 +10,9 @@ import { useCurrentUser } from '../utils/authStore';
 import { canCancelOrder } from '../utils/cancellationPolicy';
 import { bookingStatusLabels, formatBookingCode, getOrder, getOrderCosts } from '../utils/orderStore';
 import { useAccountCancellations } from '../utils/useAccountCancellations';
+import { getFeeTypeLabel } from '../../shared/feeTypes';
 import '../styles/BookingDetailPage.css';
 
-const feeTypeLabels = {
-    DAMAGE: 'Hư hỏng vật dụng',
-    MINIBAR: 'Minibar',
-    LATE_CHECKOUT: 'Trả phòng muộn',
-    OTHER: 'Khác',
-};
 
 const paymentMethodLabels = {
     BANK_TRANSFER: 'Chuyển khoản ngân hàng',
@@ -114,7 +109,7 @@ const BookingDetailPage = () => {
                     columns={feeColumns}
                     emptyMessage="Đơn này chưa có chi phí phát sinh."
                     rows={order.fees.map((fee) => [
-                        feeTypeLabels[fee.typeName] ?? fee.typeName,
+                        getFeeTypeLabel(fee.typeName),
                         fee.note,
                         formatPrice(fee.amountOfFee),
                     ])}

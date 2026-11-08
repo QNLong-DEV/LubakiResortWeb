@@ -1,9 +1,12 @@
 package com.lubaki.entity;
 
+import com.lubaki.enums.RoomStatus;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 
 @Entity
@@ -32,8 +35,11 @@ public class Room {
     @Column(name = "basePrice", nullable = false, precision = 12, scale = 2)
     private BigDecimal basePrice;
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 30)
-    private String status = "AVAILABLE";
+    private RoomStatus status = RoomStatus.ACTIVE;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "floorID", nullable = false, foreignKey = @ForeignKey(name = "FK_Rooms_Floors"))
@@ -66,8 +72,8 @@ public class Room {
     public BigDecimal getBasePrice() { return basePrice; }
     public void setBasePrice(BigDecimal basePrice) { this.basePrice = basePrice; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public RoomStatus getStatus() { return status; }
+    public void setStatus(RoomStatus status) { this.status = status; }
 
     @JsonIgnore
     public Floor getFloor() { return floor; }

@@ -1,5 +1,6 @@
 package com.lubaki.controller;
 
+import com.lubaki.enums.BookingStatus;
 import com.lubaki.dto.BookingCancellationResponse;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.NoShowRequest;
@@ -10,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -51,7 +53,7 @@ public class BookingManagerController {
     @PutMapping("/{id}/status")
     public ResponseEntity<Map<String, String>> updateStatus(
             @PathVariable("id") Integer id,
-            @RequestParam("status") String status
+            @RequestParam("status") BookingStatus status
     ) {
         bookingService.updateStatus(id, status);
         return ResponseEntity.ok(Map.of("message", "Cập nhật trạng thái thành công"));
@@ -89,7 +91,12 @@ public class BookingManagerController {
         LocalDate checkIn = LocalDate.parse(body.get("checkInDate").toString());
         LocalDate checkOut = LocalDate.parse(body.get("checkOutDate").toString());
         Integer people = body.containsKey("amountOfPeople") ? Integer.valueOf(body.get("amountOfPeople").toString()) : 2;
-        String status = body.getOrDefault("status", "CONFIRMED").toString();
+        BookingStatus status;
+        try {
+            status = BookingStatus.valueOf(body.getOrDefault("status", "CONFIRMED").toString().trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái đặt phòng không hợp lệ: " + body.get("status"));
+        }
 
         Integer bookingId = bookingService.createBooking(name, phone, email, roomId, checkIn, checkOut, people, status);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("bookingID", bookingId, "message", "Tạo đặt phòng thành công"));

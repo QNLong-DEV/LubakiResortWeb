@@ -1,5 +1,7 @@
 package com.lubaki;
 
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.RoomStatus;
 import com.lubaki.entity.Account;
 import com.lubaki.entity.Room;
 import com.lubaki.repository.AccountRepository;
@@ -33,19 +35,20 @@ public class LubakiContextAndJpaTest {
         assertNotNull(rooms);
         assertFalse(rooms.isEmpty(), "Bảng Rooms phải có dữ liệu sau khi seeder chạy");
 
-        Room room1 = rooms.stream().filter(r -> "S101".equals(r.getRoomNumber())).findFirst().orElse(null);
+        Room room1 = rooms.stream().filter(r -> "101".equals(r.getRoomNumber())).findFirst().orElse(null);
         assertNotNull(room1);
-        assertEquals("Standard Garden Oasis S101", room1.getRoomName());
+        assertEquals("Standard Phòng đơn 101", room1.getRoomName());
+        assertEquals(RoomStatus.ACTIVE, room1.getStatus());
         assertNotNull(room1.getBasePrice());
         assertNotNull(room1.getFloor());
         assertNotNull(room1.getRoomType());
 
-        // Kiểm tra Account customer01 và mật khẩu đã băm
-        Optional<Account> customerOpt = accountRepository.findByUserName("customer01");
+        // Kiểm tra Account customer1 và mật khẩu đã băm (dữ liệu LubakiResort_Database_Template_Data.xlsx)
+        Optional<Account> customerOpt = accountRepository.findByUserName("customer1");
         assertTrue(customerOpt.isPresent());
         Account customer = customerOpt.get();
-        assertEquals("CUSTOMER", customer.getRole());
-        assertTrue(passwordEncoder.matches("Customer01@123", customer.getPassWord()),
-                "Mật khẩu của customer01 phải khớp với Customer01@123");
+        assertEquals(AccountRole.CUSTOMER, customer.getRole());
+        assertTrue(passwordEncoder.matches("123456", customer.getPassWord()),
+                "Mật khẩu của customer1 phải khớp với 123456");
     }
 }

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { addDays, countNights, defaultStay, getToday } from '../utils/roomAvailability';
 import '../styles/RoomFilter.css';
 
-const roomTypes = ['Tất cả', 'Standard', 'Superior', 'Deluxe'];
+const roomTypes = ['Tất cả', 'Standard', 'VIP', 'Luxury', 'President'];
 
 const calendarIcon = (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d4af37" strokeWidth="2" aria-hidden="true">

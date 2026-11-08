@@ -28,6 +28,9 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
             b.amountOfPeople AS amountOfPeople,
             b.discountAmount AS discountAmount,
             b.totalOfBooking AS totalOfBooking,
+            COALESCE((SELECT SUM(i.amount) FROM Invoices i WHERE i.bookingID = b.bookingID), 0)
+                + COALESCE((SELECT SUM(ef.amountOfFee) FROM ExtraFees ef WHERE ef.bookingID = b.bookingID AND ef.invoiceID IS NULL), 0)
+                AS grandTotalAmount,
             b.isModified AS isModified,
             b.status AS status,
             b.nameOfCustomer AS nameOfCustomer,
@@ -58,6 +61,9 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
             b.amountOfPeople AS amountOfPeople,
             b.discountAmount AS discountAmount,
             b.totalOfBooking AS totalOfBooking,
+            COALESCE((SELECT SUM(i.amount) FROM Invoices i WHERE i.bookingID = b.bookingID), 0)
+                + COALESCE((SELECT SUM(ef.amountOfFee) FROM ExtraFees ef WHERE ef.bookingID = b.bookingID AND ef.invoiceID IS NULL), 0)
+                AS grandTotalAmount,
             b.isModified AS isModified,
             b.status AS status,
             b.nameOfCustomer AS nameOfCustomer,
@@ -95,7 +101,8 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
             ef.feeID AS id,
             ef.amountOfFee AS amount,
             ef.note AS note,
-            tf.typeName AS typeName
+            tf.typeName AS typeName,
+            ef.invoiceID AS invoiceID
         FROM ExtraFees ef
         JOIN TypeOfFees tf ON ef.typeOfFeeID = tf.typeOfFeeID
         WHERE ef.bookingID = :bookingID
@@ -162,10 +169,41 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
     @Transactional
     @Query(value = """
         INSERT INTO Invoices (invoiceType, taxPercent, amount, paymentMethod, status, bookingID, createAt)
-        VALUES ('BOOKING', 8, :amount, 'CASH', 'PAID', :bookingID, NOW())
+        VALUES ('BOOKING', :taxPercent, :amount, 'CASH', 'PAID', :bookingID, NOW())
         """, nativeQuery = true)
     int insertInvoice(
+        @Param("taxPercent") BigDecimal taxPercent,
         @Param("amount") BigDecimal amount,
         @Param("bookingID") Integer bookingId
+    );
+
+    // Tổng phụ thu chưa nằm trong hóa đơn nào
+    @Query(value = """
+        SELECT COALESCE(SUM(amountOfFee), 0) FROM ExtraFees
+        WHERE bookingID = :bookingID AND invoiceID IS NULL
+        """, nativeQuery = true)
+    BigDecimal sumUninvoicedExtraFees(@Param("bookingID") Integer bookingId);
+
+    // Hóa đơn phụ thu: không tính thuế
+    @Modifying
+    @Transactional
+    @Query(value = """
+        INSERT INTO Invoices (invoiceType, taxPercent, amount, paymentMethod, note, status, bookingID, createAt)
+        VALUES ('EXTRA_FEE', 0, :amount, 'CASH', 'Phụ thu phát sinh khi trả phòng (không tính thuế)', 'PAID', :bookingID, NOW())
+        """, nativeQuery = true)
+    int insertExtraFeeInvoice(
+        @Param("amount") BigDecimal amount,
+        @Param("bookingID") Integer bookingId
+    );
+
+    @Modifying
+    @Transactional
+    @Query(value = """
+        UPDATE ExtraFees SET invoiceID = :invoiceID
+        WHERE bookingID = :bookingID AND invoiceID IS NULL
+        """, nativeQuery = true)
+    int attachUninvoicedExtraFees(
+        @Param("bookingID") Integer bookingId,
+        @Param("invoiceID") Integer invoiceId
     );
 }

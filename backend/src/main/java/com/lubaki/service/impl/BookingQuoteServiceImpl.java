@@ -1,5 +1,8 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.enums.RoomStatus;
+import com.lubaki.enums.ServiceStatus;
+import com.lubaki.enums.VoucherStatus;
 import com.lubaki.dto.BookingQuoteRequest;
 import com.lubaki.dto.BookingQuoteResponse;
 import com.lubaki.entity.Room;
@@ -139,7 +142,7 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
     private String findRoomProblem(Room room,
                                    BookingQuoteRequest.RoomItem item,
                                    List<BookingQuoteRequest.RoomItem> previousItems) {
-        if (!"AVAILABLE".equals(room.getStatus())) {
+        if (room.getStatus() != RoomStatus.ACTIVE) {
             return "Phòng hiện không nhận đặt.";
         }
         if (item.checkInDate().isBefore(LocalDate.now())) {
@@ -168,7 +171,7 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
             ServiceEntity service = serviceRepository.findById(item.serviceId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                             "Không tìm thấy dịch vụ: " + item.serviceId()));
-            if (!"ACTIVE".equals(service.getStatus())) {
+            if (service.getStatus() != ServiceStatus.ACTIVE) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "Dịch vụ không còn hoạt động: " + service.getServiceName());
             }
@@ -187,7 +190,7 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
         if (voucher == null) {
             return "Mã voucher không tồn tại hoặc đã hết hiệu lực.";
         }
-        if (!"ACTIVE".equals(voucher.getStatus()) || now.isAfter(voucher.getEndAt())) {
+        if (voucher.getStatus() != VoucherStatus.ACTIVE || now.isAfter(voucher.getEndAt())) {
             return "Mã " + voucher.getVoucherCode() + " đã hết hạn.";
         }
         if (now.isBefore(voucher.getStartAt())) {

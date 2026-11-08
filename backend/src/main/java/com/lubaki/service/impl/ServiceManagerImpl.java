@@ -1,5 +1,7 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.enums.ActivityLogStatus;
+import com.lubaki.enums.ServiceStatus;
 import com.lubaki.dto.ServiceDTO;
 import com.lubaki.entity.ActivityLog;
 import com.lubaki.entity.ServiceEntity;
@@ -19,20 +21,16 @@ public class ServiceManagerImpl implements ServiceManagerService {
     private final ActivityLogManagerService activityLogManagerService;
     @Override
     public ServiceEntity save(ServiceEntity s) {
-        if (s.getStatus() == null || s.getStatus().trim().isEmpty()) {
-            s.setStatus("ACTIVE");
+        if (s.getStatus() == null) {
+            s.setStatus(ServiceStatus.ACTIVE);
         }
-        String actionName = switch (s.getStatus()) {
-            case "ACTIVE" -> "dich vu san sang";
-            case "INACTIVE" -> "Dich vu khong san sang";
-            default -> "Cập nhật trạng thái  Service";
-        };
+        String actionName = actionNameOf(s.getStatus());
         ActivityLog log = new ActivityLog();
         log.setAction(actionName);
         log.setTarget("Dich vu #" + s.getId());
         log.setDescription("Chuyển trạng thái sang " +s.getStatus());
         log.setPerformedBy("Quản lý");
-        log.setStatus("SUCCESS");
+        log.setStatus(ActivityLogStatus.SUCCESS);
         log.setCreatedAt(LocalDateTime.now());
         activityLogManagerService.save(log);
         return serviceRepository.save(s);
@@ -69,17 +67,13 @@ public class ServiceManagerImpl implements ServiceManagerService {
         if (s.getServiceType() != null) {
             existing.setServiceType(s.getServiceType());
         }
-        String actionName = switch (s.getStatus()) {
-            case "ACTIVE" -> "dich vu san sang";
-            case "INACTIVE" -> "Dich vu khong san sang";
-            default -> "Cập nhật trạng thái  Service";
-        };
+        String actionName = actionNameOf(existing.getStatus());
         ActivityLog log = new ActivityLog();
         log.setAction(actionName);
-        log.setTarget("Dich vu #" + s.getId());
-        log.setDescription("Chuyển trạng thái sang " +s.getStatus());
+        log.setTarget("Dich vu #" + existing.getId());
+        log.setDescription("Chuyển trạng thái sang " + existing.getStatus());
         log.setPerformedBy("Quản lý");
-        log.setStatus("SUCCESS");
+        log.setStatus(ActivityLogStatus.SUCCESS);
         log.setCreatedAt(LocalDateTime.now());
         activityLogManagerService.save(log);
         return serviceRepository.save(existing);
@@ -90,4 +84,11 @@ public class ServiceManagerImpl implements ServiceManagerService {
         return serviceRepository.getByIdManager(id);
     }
 
+    private static String actionNameOf(ServiceStatus status) {
+        return switch (status) {
+            case ACTIVE -> "Dịch vụ sẵn sàng";
+            case OUT_OF_SERVICE -> "Dịch vụ ngừng phục vụ";
+            case INACTIVE -> "Dịch vụ không sẵn sàng";
+        };
+    }
 }

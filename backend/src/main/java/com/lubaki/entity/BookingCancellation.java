@@ -1,7 +1,10 @@
 package com.lubaki.entity;
 
+import com.lubaki.enums.RefundStatus;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -10,10 +13,6 @@ import java.time.LocalDateTime;
         uniqueConstraints = @UniqueConstraint(name = "UQ_BookingCancellations_booking", columnNames = "bookingID"))
 public class BookingCancellation {
 
-    public static final String REFUND_PENDING = "PENDING";
-    public static final String REFUND_AWAITING_VERIFICATION = "AWAITING_VERIFICATION";
-    public static final String REFUND_NOT_REQUIRED = "NOT_REQUIRED";
-    public static final String REFUND_COMPLETED = "REFUNDED";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,8 +40,11 @@ public class BookingCancellation {
     @Column(name = "refundAmount", nullable = false, precision = 12, scale = 2)
     private BigDecimal refundAmount;
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "refundStatus", nullable = false, length = 30)
-    private String refundStatus;
+    private RefundStatus refundStatus;
 
     @Column(name = "refundedAt")
     private LocalDateTime refundedAt;
@@ -94,8 +96,8 @@ public class BookingCancellation {
     public BigDecimal getRefundAmount() { return refundAmount; }
     public void setRefundAmount(BigDecimal refundAmount) { this.refundAmount = refundAmount; }
 
-    public String getRefundStatus() { return refundStatus; }
-    public void setRefundStatus(String refundStatus) { this.refundStatus = refundStatus; }
+    public RefundStatus getRefundStatus() { return refundStatus; }
+    public void setRefundStatus(RefundStatus refundStatus) { this.refundStatus = refundStatus; }
 
     public LocalDateTime getRefundedAt() { return refundedAt; }
     public void setRefundedAt(LocalDateTime refundedAt) { this.refundedAt = refundedAt; }

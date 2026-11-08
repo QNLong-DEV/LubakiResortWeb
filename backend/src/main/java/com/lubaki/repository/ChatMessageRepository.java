@@ -38,10 +38,10 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Intege
         SET isRead = 1 
         WHERE conversationID = :conversationId 
           AND isRead = 0 
-          AND accountID != :managerId
+          AND accountID = :customerId
         """, nativeQuery = true)
-    int markMessagesAsRead(
-        @Param("conversationId") Integer conversationId, 
-        @Param("managerId") Integer managerId
+    int markCustomerMessagesAsRead(
+        @Param("conversationId") Integer conversationId,
+        @Param("customerId") Integer customerId
     );
 }

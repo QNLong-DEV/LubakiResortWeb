@@ -1,5 +1,7 @@
 package com.lubaki;
 
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.AccountStatus;
 import com.lubaki.dto.AccountResponse;
 import com.lubaki.dto.ChangePasswordRequest;
 import com.lubaki.dto.LoginRequest;
@@ -69,8 +71,8 @@ public class AccountAuthServiceTest {
         mockAccount.setId(1);
         mockAccount.setUserName("customer01");
         mockAccount.setPassWord(passwordEncoder.encode("Customer01@123"));
-        mockAccount.setStatus("ACTIVE");
-        mockAccount.setRole("CUSTOMER");
+        mockAccount.setStatus(AccountStatus.ACTIVE);
+        mockAccount.setRole(AccountRole.CUSTOMER);
 
         when(accountRepository.findByUserName("customer01")).thenReturn(Optional.of(mockAccount));
 
@@ -89,7 +91,7 @@ public class AccountAuthServiceTest {
         mockAccount.setId(1);
         mockAccount.setUserName("customer01");
         mockAccount.setPassWord(passwordEncoder.encode("Customer01@123"));
-        mockAccount.setStatus("ACTIVE");
+        mockAccount.setStatus(AccountStatus.ACTIVE);
 
         when(accountRepository.findByUserName("customer01")).thenReturn(Optional.of(mockAccount));
 
@@ -106,7 +108,7 @@ public class AccountAuthServiceTest {
         mockAccount.setId(1);
         mockAccount.setUserName("customer01");
         mockAccount.setPassWord(passwordEncoder.encode("OldPassword@123"));
-        mockAccount.setStatus("ACTIVE");
+        mockAccount.setStatus(AccountStatus.ACTIVE);
 
         when(accountRepository.findById(1)).thenReturn(Optional.of(mockAccount));
 

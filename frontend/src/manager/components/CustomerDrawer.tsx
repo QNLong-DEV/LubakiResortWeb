@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { CustomerDTO, BookingDTO } from '../types';
 import { Button, Badge } from './UI';
+import { ACCOUNT_STATUS, BOOKING_STATUS, statusMeta, statusOptions } from '../statuses';
 
 export function CustomerDrawer({
   customer,
@@ -85,9 +86,9 @@ export function CustomerDrawer({
 
   // Xử lý nút Khóa / Mở khóa nhanh
   const handleToggleLock = () => {
-    const nextStatus = customer.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
-    const confirmMsg = nextStatus === 'LOCKED'
-      ? `Bạn có chắc muốn tạm khóa tài khoản của "${customer.customerName}"?`
+    const nextStatus = customer.status === 'ACTIVE' ? 'BANNED' : 'ACTIVE';
+    const confirmMsg = nextStatus === 'BANNED'
+      ? `Bạn có chắc muốn khóa tài khoản của "${customer.customerName}"?`
       : `Mở khóa tài khoản cho "${customer.customerName}"?`;
 
     if (!window.confirm(confirmMsg)) return;
@@ -159,7 +160,6 @@ export function CustomerDrawer({
                 <select value={form.gender} onChange={e => updateForm('gender', e.target.value)}>
                   <option value="MALE">Nam</option>
                   <option value="FEMALE">Nữ</option>
-                  <option value="OTHER">Khác</option>
                 </select>
               </label>
 
@@ -175,8 +175,9 @@ export function CustomerDrawer({
               <label className="wide">
                 Trạng thái tài khoản
                 <select value={form.status} onChange={e => updateForm('status', e.target.value)}>
-                  <option value="ACTIVE">Đang hoạt động (ACTIVE)</option>
-                  <option value="LOCKED">Tạm khóa tài khoản (LOCKED)</option>
+                  {statusOptions(ACCOUNT_STATUS).map(o => (
+                    <option key={o.value} value={o.value}>{o.label} ({o.value})</option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -189,8 +190,8 @@ export function CustomerDrawer({
                   <b style={{ fontSize: 16, display: 'block' }}>{customer.customerName}</b>
                   <small style={{ color: '#64748b' }}>@{customer.userName} · Thành viên</small>
                   <div style={{ marginTop: 4 }}>
-                    <Badge tone={customer.status === 'ACTIVE' ? 'success' : 'danger'}>
-                      {customer.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm khóa'}
+                    <Badge tone={statusMeta(ACCOUNT_STATUS, customer.status).tone}>
+                      {statusMeta(ACCOUNT_STATUS, customer.status).label}
                     </Badge>
                   </div>
                 </div>
@@ -207,7 +208,7 @@ export function CustomerDrawer({
                 </div>
                 <div>
                   <label>Giới tính</label>
-                  <b>{customer.gender === 'MALE' ? 'Nam' : customer.gender === 'FEMALE' ? 'Nữ' : 'Khác'}</b>
+                  <b>{customer.gender === 'MALE' ? 'Nam' : customer.gender === 'FEMALE' ? 'Nữ' : 'Chưa cập nhật'}</b>
                 </div>
                 <div>
                   <label>Ngày sinh</label>
@@ -239,15 +240,15 @@ export function CustomerDrawer({
                       <div key={b.bookingID} style={{ background: '#f8fafc', padding: 12, borderRadius: 8, border: '1px solid #e2e8f0' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                           <b>Đơn #{b.bookingID} · Phòng {b.roomNumber}</b>
-                          <Badge tone={b.status === 'CONFIRMED' || b.status === 'CHECKED_IN' ? 'success' : 'neutral'}>
-                            {b.status}
+                          <Badge tone={statusMeta(BOOKING_STATUS, b.status).tone}>
+                            {statusMeta(BOOKING_STATUS, b.status).label}
                           </Badge>
                         </div>
                         <div style={{ fontSize: 11, color: '#64748b' }}>
                           {b.checkInDate} → {b.checkOutDate}
                         </div>
                         <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginTop: 4 }}>
-                          {Number(b.totalOfBooking || 0).toLocaleString('vi-VN')} ₫
+                          {Number(b.grandTotalAmount ?? b.totalOfBooking ?? 0).toLocaleString('vi-VN')} ₫
                         </div>
                       </div>
                     ))}
@@ -275,7 +276,7 @@ export function CustomerDrawer({
                 tone={customer.status === 'ACTIVE' ? 'danger' : 'primary'}
                 onClick={handleToggleLock}
               >
-                {customer.status === 'ACTIVE' ? 'Tạm khóa' : 'Mở khóa'}
+                {customer.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa'}
               </Button>
               <Button tone="secondary" onClick={close}>Đóng</Button>
             </>

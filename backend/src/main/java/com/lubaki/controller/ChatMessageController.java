@@ -1,5 +1,6 @@
 package com.lubaki.controller;
 
+import com.lubaki.enums.ConversationStatus;
 import com.lubaki.dto.ChatMessageDTO;
 import com.lubaki.dto.ConversationDTO;
 import com.lubaki.entity.ChatMessage;
@@ -38,10 +39,10 @@ public class ChatMessageController {
             @RequestBody Map<String, Object> body
     ) {
         String content = body.getOrDefault("content", "").toString();
-        // Mặc định tài khoản ID = 4 (Quản lý Phạm Thu Hà) nếu phía client không truyền
-        Integer senderId = body.containsKey("senderId") && body.get("senderId") != null
+        // Không truyền senderId thì service dùng quản lý phụ trách cuộc hội thoại (Conversations.managerID)
+        Integer senderId = body.get("senderId") != null
                 ? Integer.valueOf(body.get("senderId").toString())
-                : 4;
+                : null;
 
         ChatMessage saved = chatMessageService.sendMessage(conversationId, senderId, content);
         return ResponseEntity.ok(Map.of(
@@ -54,15 +55,15 @@ public class ChatMessageController {
     // 4. Đánh dấu tất cả tin nhắn trong hội thoại này là đã đọc
     @PutMapping("/conversations/{id}/read")
     public ResponseEntity<?> markAsRead(@PathVariable("id") Integer conversationId) {
-        chatMessageService.markAsRead(conversationId, 4);
+        chatMessageService.markAsRead(conversationId);
         return ResponseEntity.ok(Map.of("status", "SUCCESS", "message", "Đã đánh dấu đã đọc"));
     }
 
-    // 5. Cập nhật trạng thái cuộc hội thoại (OPEN hoặc CLOSED)
+    // 5. Cập nhật trạng thái cuộc hội thoại (WAITING_FOR_REPLY, PROCESSING hoặc COMPLETED)
     @PutMapping("/conversations/{id}/status")
     public ResponseEntity<?> updateStatus(
             @PathVariable("id") Integer conversationId,
-            @RequestParam("status") String status
+            @RequestParam("status") ConversationStatus status
     ) {
         chatMessageService.updateConversationStatus(conversationId, status);
         return ResponseEntity.ok(Map.of("status", "SUCCESS", "message", "Cập nhật trạng thái thành công"));

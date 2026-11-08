@@ -32,7 +32,10 @@ export interface BookingDTO {
   amountOfRoom: number;
   amountOfPeople: number;
   discountAmount: number;
+  /** Giá trị đơn chưa thuế (phòng + dịch vụ - giảm giá + phụ thu) */
   totalOfBooking: number;
+  /** Tổng khách phải trả: các hóa đơn (đã có thuế) + phụ thu chưa lập hóa đơn */
+  grandTotalAmount?: number;
   isModified: boolean;
   status: string;
   nameOfCustomer: string;
@@ -50,6 +53,8 @@ export interface ExtraFeeItem {
   amount: number;
   note?: string;
   typeName: string;
+  /** Hóa đơn phụ thu chứa khoản này; null = chưa lập hóa đơn */
+  invoiceID?: number | null;
 }
 
 export interface BookingCancellationInfo {
@@ -89,7 +94,11 @@ export interface BookingDetailDTO {
   serviceTotalAmount: number;
   extraFeeTotalAmount: number;
   discountAmount: number;
-  totalOfBooking: number;
+  totalOfBooking: number;          // chưa thuế
+  taxAmount?: number;              // thuế của hóa đơn đặt phòng
+  uninvoicedExtraFeeAmount?: number; // phụ thu chưa lập hóa đơn
+  grandTotalAmount?: number;       // tổng khách phải trả
+  paidAmount?: number;             // tổng hóa đơn đã thanh toán
 
   // Thời gian
   createdAt: string;
@@ -110,6 +119,8 @@ export interface RoomDTO {
   zoneID: number;
   zoneName: string;
   imageUrl?: string;
+  /** 1 = đang có khách (đơn CHECKED_IN), 0 = trống */
+  occupied?: number;
 }
 
 export interface RoomDetailDTO {
@@ -144,9 +155,10 @@ export interface RoomDetailDTO {
 
 export interface ConversationDTO {
   conversationID: number;
-  status: 'OPEN' | 'CLOSED' | string;
+  status: 'WAITING_FOR_REPLY' | 'PROCESSING' | 'COMPLETED' | string;
   createdAt: string;
   customerID: number;
+  managerID?: number | null;
   customerName: string;
   customerPhone?: string;
   customerEmail?: string;
@@ -176,7 +188,7 @@ export interface CustomerDTO {
   email?: string;
   dateBorn?: string;
   gender?: string;
-  status: 'ACTIVE' | 'LOCKED' | string;
+  status: 'ACTIVE' | 'INACTIVE' | 'BANNED' | string;
   createdAt: string;
   totalBookings?: number;
   totalSpent?: number;
@@ -203,7 +215,7 @@ export interface VoucherDTO {
   endAt: string;
   usageLimit?: number;
   usageCount?: number;
-  status: 'ACTIVE' | 'EXPIRED' | 'INACTIVE' | string;
+  status: 'UPCOMING' | 'ACTIVE' | 'EXPIRED' | 'DISABLED' | string;
   createdAt?: string;
 }
 

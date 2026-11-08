@@ -1,5 +1,6 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.enums.ConversationStatus;
 import com.lubaki.dto.ChatMessageDTO;
 import com.lubaki.dto.ConversationDTO;
 import com.lubaki.entity.Account;
@@ -12,7 +13,9 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -47,28 +50,55 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc hội thoại ID: " + conversationId));
 
+        // Không truyền người gửi thì mặc định là quản lý phụ trách cuộc hội thoại
+        Account sender;
+        if (senderAccountId == null) {
+            sender = conversation.getManager();
+            if (sender == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cuộc hội thoại chưa có quản lý phụ trách, cần truyền senderId!");
+            }
+        } else {
+            boolean isParticipant = senderAccountId.equals(conversation.getCustomer().getId())
+                    || (conversation.getManager() != null && senderAccountId.equals(conversation.getManager().getId()));
+            if (!isParticipant) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tài khoản " + senderAccountId + " không thuộc cuộc hội thoại này!");
+            }
+            sender = entityManager.getReference(Account.class, senderAccountId);
+        }
+
+        // Khách nhắn -> chờ phản hồi; quản lý trả lời hội thoại đang chờ -> đang xử lý
+        boolean fromCustomer = sender.getId().equals(conversation.getCustomer().getId());
+        if (fromCustomer) {
+            conversation.setStatus(ConversationStatus.WAITING_FOR_REPLY);
+        } else if (conversation.getStatus() == ConversationStatus.WAITING_FOR_REPLY) {
+            conversation.setStatus(ConversationStatus.PROCESSING);
+        }
+
         ChatMessage message = new ChatMessage();
         message.setContent(content.trim());
         message.setIsRead(false);
         message.setCreatedAt(LocalDateTime.now());
         message.setConversation(conversation);
-        message.setAccount(entityManager.getReference(Account.class, senderAccountId));
+        message.setAccount(sender);
 
         return chatMessageRepository.save(message);
     }
 
     @Override
     @Transactional
-    public void markAsRead(Integer conversationId, Integer managerAccountId) {
-        chatMessageRepository.markMessagesAsRead(conversationId, managerAccountId);
+    public void markAsRead(Integer conversationId) {
+        Conversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc hội thoại ID: " + conversationId));
+        // Quản lý mở hội thoại thì các tin của khách hàng được tính là đã đọc
+        chatMessageRepository.markCustomerMessagesAsRead(conversationId, conversation.getCustomer().getId());
     }
 
     @Override
     @Transactional
-    public void updateConversationStatus(Integer conversationId, String status) {
+    public void updateConversationStatus(Integer conversationId, ConversationStatus status) {
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc hội thoại ID: " + conversationId));
-        conversation.setStatus(status.toUpperCase());
+        conversation.setStatus(status);
         conversationRepository.save(conversation);
     }
 }

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { Button, Badge, Search, ListPage } from '../components/UI';
 import { ConversationDTO, ChatMessageDTO, BookingDTO } from '../types';
+import { BOOKING_STATUS, CONVERSATION_STATUS, statusMeta } from '../statuses';
 
 export function MessagesScreen() {
   const [conversations, setConversations] = useState<ConversationDTO[]>([]);
@@ -9,6 +10,7 @@ export function MessagesScreen() {
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
   const [input, setInput] = useState<string>('');
   const [search, setSearch] = useState<string>('');
+  // OPEN = chưa xong (WAITING_FOR_REPLY / PROCESSING), CLOSED = COMPLETED
   const [tab, setTab] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
   const [bookings, setBookings] = useState<BookingDTO[]>([]);
 
@@ -68,6 +70,8 @@ export function MessagesScreen() {
     if (!input.trim() || !selectedId) return;
     const text = input.trim();
     setInput('');
+    // Người gửi là quản lý phụ trách hội thoại, backend tự lấy từ Conversations.managerID
+    const managerId = conversations.find(c => c.conversationID === selectedId)?.managerID ?? 0;
 
     // A. Thêm ngay tin nhắn mới vào màn hình (Optimistic UI)
     const newMsg: ChatMessageDTO = {
@@ -76,7 +80,7 @@ export function MessagesScreen() {
       content: text,
       isRead: true,
       createdAt: new Date().toISOString(),
-      accountID: 4,
+      accountID: managerId,
       senderName: 'Quản lý',
       senderRole: 'MANAGER'
     };
@@ -89,7 +93,9 @@ export function MessagesScreen() {
       const updated = {
         ...current,
         lastMessage: text,
-        lastMessageAt: 'Vừa xong'
+        lastMessageAt: 'Vừa xong',
+        // Quản lý đã trả lời thì hội thoại chuyển sang đang xử lý (backend cũng cập nhật như vậy)
+        status: current.status === 'WAITING_FOR_REPLY' ? 'PROCESSING' : current.status
       };
       const others = prev.filter(c => c.conversationID !== selectedId);
       return [updated, ...others]; // Hội thoại vừa nhắn sẽ luôn nằm trên cùng!
@@ -97,8 +103,7 @@ export function MessagesScreen() {
 
     // C. Gửi xuống Backend lưu vào DB
     axios.post(`http://localhost:8080/api/manager/messages/conversations/${selectedId}`, {
-      content: text,
-      senderId: 4
+      content: text
     }).catch(err => {
       console.error('Lỗi khi gửi tin nhắn:', err);
       alert('Không thể lưu tin nhắn vào máy chủ!');
@@ -106,7 +111,7 @@ export function MessagesScreen() {
   };
 
   // Đổi trạng thái Hoàn thành / Mở lại
-  const handleToggleStatus = (status: 'OPEN' | 'CLOSED') => {
+  const handleToggleStatus = (status: 'PROCESSING' | 'COMPLETED') => {
     if (!selectedId) return;
     axios.put(`http://localhost:8080/api/manager/messages/conversations/${selectedId}/status?status=${status}`)
       .then(() => {
@@ -125,8 +130,8 @@ export function MessagesScreen() {
     const msgMatch = (c.lastMessage || '').toLowerCase().includes(q);
     if (q && !nameMatch && !phoneMatch && !msgMatch) return false;
 
-    if (tab === 'OPEN') return c.status === 'OPEN' || (c.unreadCount || 0) > 0;
-    if (tab === 'CLOSED') return c.status === 'CLOSED';
+    if (tab === 'OPEN') return c.status !== 'COMPLETED' || (c.unreadCount || 0) > 0;
+    if (tab === 'CLOSED') return c.status === 'COMPLETED';
     return true;
   });
 
@@ -192,13 +197,13 @@ export function MessagesScreen() {
                   <small><i className="online" /> Khách hàng trực tuyến</small>
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <Badge tone={activeConv.status === 'OPEN' ? 'pending' : 'success'}>
-                    {activeConv.status === 'OPEN' ? 'Đang xử lý' : 'Đã xong'}
+                  <Badge tone={statusMeta(CONVERSATION_STATUS, activeConv.status).tone}>
+                    {statusMeta(CONVERSATION_STATUS, activeConv.status).label}
                   </Badge>
-                  {activeConv.status === 'OPEN' ? (
-                    <Button tone="ghost" onClick={() => handleToggleStatus('CLOSED')}>✓ Đóng hỗ trợ</Button>
+                  {activeConv.status !== 'COMPLETED' ? (
+                    <Button tone="ghost" onClick={() => handleToggleStatus('COMPLETED')}>✓ Đóng hỗ trợ</Button>
                   ) : (
-                    <Button tone="ghost" onClick={() => handleToggleStatus('OPEN')}>↺ Mở lại</Button>
+                    <Button tone="ghost" onClick={() => handleToggleStatus('PROCESSING')}>↺ Mở lại</Button>
                   )}
                 </div>
               </header>
@@ -257,8 +262,8 @@ export function MessagesScreen() {
               {activeBooking ? (
                 <div className="related" style={{ background: '#f8fafc', padding: 12, borderRadius: 8, border: '1px solid #e2e8f0', marginTop: 8 }}>
                   <b>Đơn #{activeBooking.bookingID}</b>
-                  <Badge tone={activeBooking.status === 'CONFIRMED' || activeBooking.status === 'CHECKED_IN' ? 'success' : 'pending'}>
-                    {activeBooking.status}
+                  <Badge tone={statusMeta(BOOKING_STATUS, activeBooking.status).tone}>
+                    {statusMeta(BOOKING_STATUS, activeBooking.status).label}
                   </Badge>
                   <p style={{ margin: '6px 0 0', fontSize: 11 }}>
                     Phòng {activeBooking.roomNumber || '—'} · {activeBooking.roomTypeName || 'Tiêu chuẩn'}

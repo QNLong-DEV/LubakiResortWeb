@@ -6,6 +6,7 @@ import BookingExtraServices from '../components/BookingExtraServices';
 import BookingPaymentSummary from '../components/BookingPaymentSummary';
 import { useLocation } from 'react-router-dom';
 import { getDisplayName, useCurrentUser } from '../utils/authStore';
+import { useRoomSchedules } from '../utils/roomAvailability';
 import '../styles/BookingPage.css';
 
 const BookingPage = () => {
@@ -15,6 +16,8 @@ const BookingPage = () => {
 
     // Giữ ở trang cha để phần thanh toán tính tiền từ đúng dữ liệu khách đang chọn
     const [rooms, setRooms] = useState(selectedRooms);
+    // Tải lịch các phòng đang chọn để kiểm tra trùng ngày
+    useRoomSchedules(rooms);
     const [services, setServices] = useState([]);
     const [amountOfPeople, setAmountOfPeople] = useState('1');
     const [contact, setContact] = useState({

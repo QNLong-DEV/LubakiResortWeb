@@ -3,15 +3,10 @@ import axios from 'axios';
 import { RoomDetailDTO } from '../types';
 import { Button, Badge } from './UI';
 import { getRoomThumbnail } from '../screens/RoomsScreen';
+import { ROOM_STATUS, statusMeta, statusOptions } from '../statuses';
 
 function getRoomStatusBadge(status?: string) {
-  switch (status?.toUpperCase()) {
-    case 'AVAILABLE': return { label: 'Sẵn sàng đón khách', tone: 'success' };
-    case 'BOOKED': return { label: 'Đang có khách', tone: 'primary' };
-    case 'MAINTENANCE': return { label: 'Đang bảo trì', tone: 'warning' };
-    case 'UNAVAILABLE': return { label: 'Tạm ngưng hoạt động', tone: 'danger' };
-    default: return { label: status || 'Chưa xác định', tone: 'neutral' };
-  }
+  return statusMeta(ROOM_STATUS, status?.toUpperCase());
 }
 
 export function RoomDrawer({
@@ -34,7 +29,7 @@ export function RoomDrawer({
   const [roomNumber, setRoomNumber] = useState('');
   const [roomName, setRoomName] = useState('');
   const [basePrice, setBasePrice] = useState<number>(0);
-  const [status, setStatus] = useState('AVAILABLE');
+  const [status, setStatus] = useState('ACTIVE');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -49,7 +44,7 @@ export function RoomDrawer({
         setRoomNumber(res.data.roomNumber || '');
         setRoomName(res.data.roomName || '');
         setBasePrice(res.data.basePrice || 0);
-        setStatus(res.data.status || 'AVAILABLE');
+        setStatus(res.data.status || 'ACTIVE');
         setDescription(res.data.description || '');
       })
       .catch(err => {
@@ -240,19 +235,19 @@ export function RoomDrawer({
             </div>
 
             <footer>
-              {detail.status === 'AVAILABLE' && (
+              {detail.status === 'ACTIVE' && (
                 <Button 
                   tone="secondary" 
-                  onClick={() => handleQuickStatus('MAINTENANCE', 'Đã chuyển phòng sang trạng thái Bảo trì')}
+                  onClick={() => handleQuickStatus('OUT_OF_SERVICE', 'Đã chuyển phòng sang trạng thái Bảo trì')}
                   disabled={submitting}
                 >
                   Chuyển sang bảo trì
                 </Button>
               )}
-              {detail.status === 'MAINTENANCE' && (
+              {detail.status === 'OUT_OF_SERVICE' && (
                 <Button 
                   tone="secondary" 
-                  onClick={() => handleQuickStatus('AVAILABLE', 'Phòng đã sẵn sàng đón khách')}
+                  onClick={() => handleQuickStatus('ACTIVE', 'Phòng đã sẵn sàng đón khách')}
                   disabled={submitting}
                 >
                   Đã dọn dẹp xong
@@ -292,10 +287,9 @@ export function RoomDrawer({
                     onChange={e => setStatus(e.target.value)}
                     style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}
                   >
-                    <option value="AVAILABLE">Sẵn sàng (AVAILABLE)</option>
-                    <option value="BOOKED">Đang có khách (BOOKED)</option>
-                    <option value="MAINTENANCE">Đang bảo trì (MAINTENANCE)</option>
-                    <option value="UNAVAILABLE">Tạm ngưng (UNAVAILABLE)</option>
+                    {statusOptions(ROOM_STATUS).map(o => (
+                      <option key={o.value} value={o.value}>{o.label} ({o.value})</option>
+                    ))}
                   </select>
                 </label>
 

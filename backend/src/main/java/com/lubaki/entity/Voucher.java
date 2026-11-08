@@ -1,6 +1,9 @@
 package com.lubaki.entity;
 
+import com.lubaki.enums.VoucherStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -49,8 +52,11 @@ public class Voucher {
     @Column(name = "usageCount", nullable = false)
     private Integer usageCount = 0;
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 30)
-    private String status = "ACTIVE";
+    private VoucherStatus status = VoucherStatus.ACTIVE;
 
     @Column(name = "createdAt", nullable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
@@ -69,7 +75,7 @@ public class Voucher {
             usageCount = 0;
         }
         if (status == null) {
-            status = "ACTIVE";
+            status = VoucherStatus.ACTIVE;
         }
     }
 

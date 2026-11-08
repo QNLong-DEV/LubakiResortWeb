@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Icon } from '../components/Icon';
 import { Badge, Search, ListPage, Pagination } from '../components/UI';
 import { CustomerDTO } from '../types';
+import { ACCOUNT_STATUS, statusMeta, statusOptions } from '../statuses';
 import { CustomerDrawer } from '../components/CustomerDrawer';
 
 export function CustomersScreen({ openForm }: { openForm?: (name: string) => void }) {
@@ -57,8 +58,9 @@ export function CustomersScreen({ openForm }: { openForm?: (name: string) => voi
             style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
           >
             <option value="ALL">Tất cả trạng thái</option>
-            <option value="ACTIVE">Đang hoạt động</option>
-            <option value="LOCKED">Tạm khóa</option>
+            {statusOptions(ACCOUNT_STATUS).map(o => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
           </select>
         </div>
 
@@ -95,8 +97,8 @@ export function CustomersScreen({ openForm }: { openForm?: (name: string) => voi
                       </small>
                     </td>
                     <td>
-                      <Badge tone={c.status === 'ACTIVE' ? 'success' : 'danger'}>
-                        {c.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm khóa'}
+                      <Badge tone={statusMeta(ACCOUNT_STATUS, c.status).tone}>
+                        {statusMeta(ACCOUNT_STATUS, c.status).label}
                       </Badge>
                     </td>
                     <td>

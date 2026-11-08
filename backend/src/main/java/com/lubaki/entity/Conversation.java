@@ -1,7 +1,10 @@
 package com.lubaki.entity;
 
+import com.lubaki.enums.ConversationStatus;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,8 +23,11 @@ public class Conversation {
     @Column(name = "conversationID")
     private Integer id;
 
+    @Enumerated(EnumType.STRING)
+
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 30)
-    private String status = "OPEN";
+    private ConversationStatus status = ConversationStatus.WAITING_FOR_REPLY;
 
     @Column(name = "createdAt", nullable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
@@ -43,7 +49,7 @@ public class Conversation {
             createdAt = LocalDateTime.now();
         }
         if (status == null) {
-            status = "OPEN";
+            status = ConversationStatus.WAITING_FOR_REPLY;
         }
     }
 

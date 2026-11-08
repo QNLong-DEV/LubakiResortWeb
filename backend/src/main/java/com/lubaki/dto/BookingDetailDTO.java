@@ -35,7 +35,11 @@ public interface BookingDetailDTO {
     BigDecimal getServiceTotalAmount();
     BigDecimal getExtraFeeTotalAmount(); // Phí phát sinh
     BigDecimal getDiscountAmount();
-    BigDecimal getTotalOfBooking();
+    BigDecimal getTotalOfBooking();          // Giá trị đơn chưa thuế (gồm phụ thu)
+    BigDecimal getTaxAmount();               // Thuế trên hóa đơn đặt phòng
+    BigDecimal getUninvoicedExtraFeeAmount(); // Phụ thu chưa lập hóa đơn (thu khi trả phòng)
+    BigDecimal getGrandTotalAmount();        // Tổng khách phải trả
+    BigDecimal getPaidAmount();              // Tổng các hóa đơn đã thanh toán
 
     // Thời gian
     LocalDateTime getCreatedAt();

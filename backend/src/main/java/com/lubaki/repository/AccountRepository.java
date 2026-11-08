@@ -34,7 +34,7 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
             a.status AS status,
             a.createdAt AS createdAt,
             (SELECT COUNT(*) FROM Bookings b WHERE b.accountID = a.accountID) AS totalBookings,
-            (SELECT COALESCE(SUM(b.totalOfBooking), 0) FROM Bookings b WHERE b.accountID = a.accountID AND b.status != 'CANCELLED') AS totalSpent
+            (SELECT COALESCE(SUM(i.amount), 0) FROM Invoices i JOIN Bookings b ON i.bookingID = b.bookingID WHERE b.accountID = a.accountID AND i.status = 'PAID') AS totalSpent
         FROM Accounts a
         WHERE a.role = 'CUSTOMER'
         ORDER BY a.accountID DESC
@@ -56,7 +56,7 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
             a.status AS status,
             a.createdAt AS createdAt,
             (SELECT COUNT(*) FROM Bookings b WHERE b.accountID = a.accountID) AS totalBookings,
-            (SELECT COALESCE(SUM(b.totalOfBooking), 0) FROM Bookings b WHERE b.accountID = a.accountID AND b.status != 'CANCELLED') AS totalSpent
+            (SELECT COALESCE(SUM(i.amount), 0) FROM Invoices i JOIN Bookings b ON i.bookingID = b.bookingID WHERE b.accountID = a.accountID AND i.status = 'PAID') AS totalSpent
         FROM Accounts a
         WHERE a.accountID = :id
         """, nativeQuery = true)

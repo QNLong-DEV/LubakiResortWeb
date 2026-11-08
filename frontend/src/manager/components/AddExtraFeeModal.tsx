@@ -1,18 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Button } from './UI';
+import { getFeeTypeLabel } from '../../shared/feeTypes';
 
 interface FeeTypeOption {
   id: number;
   name: string;
 }
 
-const feeTypeLabels: Record<string, string> = {
-  DAMAGE: 'Hư hại đồ đạc / trang thiết bị',
-  MINIBAR: 'Sử dụng đồ uống Minibar',
-  LATE_CHECKOUT: 'Phụ thu trả phòng muộn (Late checkout)',
-  OTHER: 'Chi phí phát sinh khác'
-};
 
 export function AddExtraFeeModal({
   bookingId,
@@ -98,7 +93,7 @@ export function AddExtraFeeModal({
               >
                 {feeTypes.map(ft => (
                   <option key={ft.id} value={ft.id}>
-                    {feeTypeLabels[ft.name] || ft.name}
+                    {getFeeTypeLabel(ft.name)}
                   </option>
                 ))}
               </select>

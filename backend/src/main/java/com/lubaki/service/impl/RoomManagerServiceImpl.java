@@ -1,5 +1,7 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.enums.ActivityLogStatus;
+import com.lubaki.enums.RoomStatus;
 import com.lubaki.dto.RoomDTO;
 import com.lubaki.dto.RoomDetailDTO;
 import com.lubaki.entity.ActivityLog;
@@ -54,7 +56,9 @@ public class RoomManagerServiceImpl implements RoomService {
         r.setRoomName(room.getRoomName());
         r.setDescription(room.getDescription());
         r.setBasePrice(room.getBasePrice());
-        r.setStatus(room.getStatus());
+        if (room.getStatus() != null) {
+            r.setStatus(room.getStatus());
+        }
         if (room.getFloor() != null && room.getFloor().getId() != null) {
             r.setFloor(entityManager.getReference(Floor.class, room.getFloor().getId()));
         }
@@ -68,18 +72,13 @@ public class RoomManagerServiceImpl implements RoomService {
                 roomRepository.insertRoomImage(room.getImageUrl().trim(), r.getId());
             }
         }
-        String actionName = switch (room.getStatus()) {
-            case "BOOKED" -> "Phòng được đặt";
-            case "AVAILABLE" -> "Phòng sẵn sàng";
-            case "MAINTENANCE" -> "Phòng bảo trì";
-            default -> "Cập nhật trạng thái  phòng";
-        };
+        String actionName = actionNameOf(r.getStatus());
         ActivityLog log = new ActivityLog();
         log.setAction(actionName);
-        log.setTarget("Đơn #" + roomId);
-        log.setDescription("Chuyển trạng thái sang " +room.getStatus());
+        log.setTarget("Phòng #" + roomId);
+        log.setDescription("Chuyển trạng thái sang " + r.getStatus());
         log.setPerformedBy("Quản lý");
-        log.setStatus("SUCCESS");
+        log.setStatus(ActivityLogStatus.SUCCESS);
         log.setCreatedAt(LocalDateTime.now());
         activityLogManagerService.save(log);
         return updated;
@@ -95,6 +94,9 @@ public class RoomManagerServiceImpl implements RoomService {
             throw new IllegalArgumentException("Thông tin loại phòng (roomTypeId) không được để trống!");
         }
         r.setId(null);
+        if (r.getStatus() == null) {
+            r.setStatus(RoomStatus.ACTIVE);
+        }
         r.setFloor(entityManager.getReference(Floor.class, r.getFloor().getId()));
         r.setRoomType(entityManager.getReference(RoomType.class, r.getRoomType().getId()));
 
@@ -102,18 +104,13 @@ public class RoomManagerServiceImpl implements RoomService {
         if (r.getImageUrl() != null && !r.getImageUrl().trim().isEmpty()) {
             roomRepository.insertRoomImage(r.getImageUrl().trim(), savedRoom.getId());
         }
-        String actionName = switch (r.getStatus()) {
-            case "BOOKED" -> "Phòng được đặt";
-            case "AVAILABLE" -> "Phòng sẵn sàng";
-            case "MAINTENANCE" -> "Phòng bảo trì";
-            default -> "Cập nhật trạng thái  phòng";
-        };
+        String actionName = actionNameOf(r.getStatus());
         ActivityLog log = new ActivityLog();
         log.setAction(actionName);
         log.setTarget("Room #" + r.getId());
         log.setDescription("Chuyển trạng thái sang " +r.getStatus());
         log.setPerformedBy("Quản lý");
-        log.setStatus("SUCCESS");
+        log.setStatus(ActivityLogStatus.SUCCESS);
         log.setCreatedAt(LocalDateTime.now());
         activityLogManagerService.save(log);
         return savedRoom;
@@ -132,5 +129,13 @@ public class RoomManagerServiceImpl implements RoomService {
     @Override
     public List<Map<String, Object>> getFloorsMetadata() {
         return roomRepository.getFloorsMetadata();
+    }
+
+    private static String actionNameOf(RoomStatus status) {
+        return switch (status) {
+            case ACTIVE -> "Phòng sẵn sàng";
+            case OUT_OF_SERVICE -> "Phòng ngừng phục vụ (bảo trì)";
+            case INACTIVE -> "Phòng tạm ngưng hoạt động";
+        };
     }
 }

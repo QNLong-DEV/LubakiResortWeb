@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS `Rooms` (
         roomName VARCHAR(150) NULL,
         description LONGTEXT NULL,
         basePrice DECIMAL(12,2) NOT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'AVAILABLE',
+        status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
         floorID INT NOT NULL,
         roomTypeID INT NOT NULL,
         CONSTRAINT FK_Rooms_Floors FOREIGN KEY (floorID) REFERENCES Floors(floorID),
@@ -126,7 +126,7 @@ CREATE TABLE IF NOT EXISTS `PromotionalProgramImages` (
 
 CREATE TABLE IF NOT EXISTS `Conversations` (
         conversationID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        status VARCHAR(30) NOT NULL DEFAULT 'OPEN',
+        status VARCHAR(30) NOT NULL DEFAULT 'WAITING_FOR_REPLY',
         createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         customerID INT NOT NULL,
         managerID INT NULL,
@@ -284,8 +284,10 @@ CREATE TABLE IF NOT EXISTS `ExtraFees` (
         note LONGTEXT NULL,
         typeOfFeeID INT NOT NULL,
         bookingID INT NOT NULL,
+        invoiceID INT NULL,
         CONSTRAINT FK_ExtraFees_TypeOfFees FOREIGN KEY (typeOfFeeID) REFERENCES TypeOfFees(typeOfFeeID),
         CONSTRAINT FK_ExtraFees_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID),
+        CONSTRAINT FK_ExtraFees_Invoices FOREIGN KEY (invoiceID) REFERENCES Invoices(invoiceID),
         CONSTRAINT CK_ExtraFees_amount CHECK (amountOfFee >= 0)
     );
 
@@ -295,4 +297,16 @@ CREATE TABLE IF NOT EXISTS `EvidenceImgs` (
         imgUrl VARCHAR(1000) NOT NULL,
         feeID INT NOT NULL,
         CONSTRAINT FK_EvidenceImgs_ExtraFees FOREIGN KEY (feeID) REFERENCES ExtraFees(feeID)
+    );
+
+
+CREATE TABLE IF NOT EXISTS `ActivityLogs` (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        action VARCHAR(150) NOT NULL,
+        target VARCHAR(150) NULL,
+        description TEXT NULL,
+        performedBy VARCHAR(100) NOT NULL,
+        status VARCHAR(30) NOT NULL DEFAULT 'SUCCESS',
+        createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT CK_ActivityLogs_status CHECK (status IN ('SUCCESS', 'FAILED'))
     );

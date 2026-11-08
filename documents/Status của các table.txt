@@ -1,0 +1,30 @@
+Status của booking 
+PENDING, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED, REJECTED, EXPIRED.
+Status của room
+OUT_OF_SERVICE, ACTIVE, INACTIVE
+Status của voucher
+UPCOMING, ACTIVE, EXPIRED, DISABLED
+Status của conservation
+WAITING_FOR_REPLY, PROCESSING, COMPLETED
+Status của account
+ACTIVE, INACTIVE, BANNED
+Status của zone
+OUT_OF_SERVICE, ACTIVE, INACTIVE
+Status của service
+OUT_OF_SERVICE, ACTIVE, INACTIVE
+Status của invoice
+UNPAID, PAID, EXPIRED, REFUNDED
+Status của activityLogs
+SUCCESS, FAILED
+
+role của account
+CUSTOMER, MANAGER
+gender của account
+MALE, FEMALE, OTHER
+
+invoiceType
+BOOKING
+
+typeName của typeoffees
+ROOM_CHANGE_FEE, SERVICE_FEE, DAMAGE_COMPENSATION_FEE
+

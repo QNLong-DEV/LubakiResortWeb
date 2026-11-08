@@ -1,5 +1,6 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.enums.VoucherStatus;
 import com.lubaki.entity.Voucher;
 import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.VoucherManagerService;
@@ -59,8 +60,8 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
 
     @Override
     public Voucher save(Voucher v) {
-        if (v.getStatus() == null || v.getStatus().trim().isEmpty()) {
-            v.setStatus("ACTIVE");
+        if (v.getStatus() == null) {
+            v.setStatus(VoucherStatus.ACTIVE);
         }
         if (v.getUsageCount() == null) {
             v.setUsageCount(0);

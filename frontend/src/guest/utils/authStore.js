@@ -1,7 +1,9 @@
 import axios from 'axios';
+import { API_URL } from '../api/client';
 import { createLocalStore } from './localStore';
 
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api';
+// Giữ export cũ để các file đang import API_URL từ authStore vẫn chạy
+export { API_URL };
 
 // Backend chưa có JWT nên chỉ lưu thông tin tài khoản trả về khi đăng nhập, chưa có token
 const sessionStore = createLocalStore('lubaki_session', null);
