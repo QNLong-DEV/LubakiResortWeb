@@ -1,5 +1,6 @@
 package com.lubaki.repository;
 
+import java.util.Collection;
 import com.lubaki.entity.BookingCancellation;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -28,4 +29,6 @@ public interface BookingCancellationRepository extends JpaRepository<BookingCanc
 
     @Query(value = "SELECT MIN(checkInDate) FROM BookingDetails WHERE bookingID = :bookingId", nativeQuery = true)
     LocalDate findEarliestCheckIn(@Param("bookingId") Integer bookingId);
+
+    List<BookingCancellation> findByBooking_IdIn(Collection<Integer> bookingIds);
 }

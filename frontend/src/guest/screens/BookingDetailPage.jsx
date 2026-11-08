@@ -8,21 +8,29 @@ import OrderActionModal from '../components/OrderActionModal';
 import { formatPrice } from '../data/services';
 import { useCurrentUser } from '../utils/authStore';
 import { canCancelOrder } from '../utils/cancellationPolicy';
-import { bookingStatusLabels, formatBookingCode, getOrder, getOrderCosts } from '../utils/orderStore';
-import { useAccountCancellations } from '../utils/useAccountCancellations';
+import { bookingStatusLabels, formatBookingCode, getOrderCosts } from '../utils/orderStore';
+import { useMyBooking } from '../hooks/useMyBookings';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
 import '../styles/BookingDetailPage.css';
 
 
 const paymentMethodLabels = {
+    CASH: 'Tiền mặt',
     BANK_TRANSFER: 'Chuyển khoản ngân hàng',
     MOCK_CARD: 'Thẻ (mô phỏng)',
     MOCK_MOMO: 'MoMo (mô phỏng)',
 };
 
 const invoiceStatusLabels = {
-    PENDING: 'Chờ thanh toán',
+    UNPAID: 'Chờ thanh toán',
     PAID: 'Đã thanh toán',
+    EXPIRED: 'Quá hạn thanh toán',
+    REFUNDED: 'Đã hoàn tiền',
+};
+
+const invoiceTypeLabels = {
+    BOOKING: 'Đặt phòng',
+    EXTRA_FEE: 'Phụ thu',
 };
 
 const serviceColumns = ['Dịch vụ', 'Số lượng', 'Đơn giá', 'Thành tiền'];
@@ -35,20 +43,31 @@ const refundStatusLabels = {
     PENDING: 'Chờ kế toán hoàn tiền',
     AWAITING_VERIFICATION: 'Chờ đối soát giao dịch',
     NOT_REQUIRED: 'Không có khoản hoàn',
+    REFUNDED: 'Đã hoàn tiền',
 };
 
 const BookingDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const user = useCurrentUser();
-    useAccountCancellations(user.accountID);
     const [activeModal, setActiveModal] = useState(null); // 'review' | 'edit' | null
     const [selectedRoom, setSelectedRoom] = useState(null);
 
-    const order = getOrder(id);
+    // Đơn lấy từ database (API #9); đơn không thuộc tài khoản thì backend trả 404
+    const { order, loading, error, notFound } = useMyBooking(id, user.accountID);
 
-    if (!order || order.accountId !== user.accountID) {
+    if (notFound) {
         return <Navigate to="/bookinghistory" replace />;
+    }
+    if (loading || error) {
+        return (
+            <div className="booking-detail-page">
+                <Navbar />
+                <main className="booking-detail-container">
+                    <p className="booking-detail-subtitle">{loading ? 'Đang tải đơn đặt phòng...' : error}</p>
+                </main>
+            </div>
+        );
     }
 
     const orderCode = formatBookingCode(order);
@@ -125,24 +144,60 @@ const BookingDetailPage = () => {
                         ['Dịch vụ', formatPrice(serviceTotal)],
                         [`Giảm giá${order.voucherCode ? ` (${order.voucherCode})` : ''}`, `-${formatPrice(order.discountAmount)}`],
                         [`Thuế (${order.invoice?.taxPercent ?? 0}%)`, formatPrice(tax)],
+                        ...(feeTotal > 0 ? [['Phụ thu phát sinh (không tính thuế)', formatPrice(feeTotal)]] : []),
                         ['Tổng thanh toán', formatPrice(order.total)],
-                        ...(feeTotal > 0 ? [['Chi phí phát sinh (thanh toán riêng)', formatPrice(feeTotal)]] : []),
+                        ...(order.paidAmount != null ? [['Đã thanh toán', formatPrice(order.paidAmount)]] : []),
                     ]}
                 />
 
-                {order.invoice && (
+                {(order.invoices?.length > 0 || order.invoice) && (
                     <OrderCostSection
                         title="Thông tin hóa đơn"
                         showSearch={false}
                         columns={invoiceColumns}
-                        rows={[[
-                            order.invoice.invoiceType === 'BOOKING' ? 'Đặt phòng' : order.invoice.invoiceType,
-                            paymentMethodLabels[order.invoice.paymentMethod] ?? order.invoice.paymentMethod,
-                            `${order.invoice.taxPercent}%`,
-                            formatPrice(order.invoice.amount),
-                            invoiceStatusLabels[order.invoice.status] ?? order.invoice.status,
-                            new Date(order.invoice.createAt).toLocaleDateString('vi-VN'),
-                        ]]}
+                        rows={(order.invoices?.length > 0 ? order.invoices : [order.invoice]).map((invoice) => [
+                            invoiceTypeLabels[invoice.invoiceType] ?? invoice.invoiceType,
+                            paymentMethodLabels[invoice.paymentMethod] ?? invoice.paymentMethod ?? '—',
+                            `${invoice.taxPercent ?? 0}%`,
+                            formatPrice(invoice.amount),
+                            invoiceStatusLabels[invoice.status] ?? invoice.status,
+                            new Date(invoice.createAt).toLocaleDateString('vi-VN'),
+                        ])}
+                    />
+                )}
+
+                {/* Chi tiết từng hóa đơn phụ thu: các khoản phí nằm trong hóa đơn (phụ thu không tính thuế) */}
+                {(order.invoices ?? [])
+                    .filter((invoice) => invoice.invoiceType === 'EXTRA_FEE')
+                    .map((invoice) => {
+                        const feesOfInvoice = order.fees.filter((fee) => fee.invoiceId === invoice.id);
+                        return (
+                            <OrderCostSection
+                                key={invoice.id}
+                                title={`Chi tiết hóa đơn phụ thu #${invoice.id} · ${invoiceStatusLabels[invoice.status] ?? invoice.status}`}
+                                showSearch={false}
+                                columns={feeColumns}
+                                emptyMessage="Hóa đơn này chưa có khoản phí nào."
+                                rows={[
+                                    ...feesOfInvoice.map((fee) => [
+                                        getFeeTypeLabel(fee.typeName),
+                                        fee.note,
+                                        formatPrice(fee.amountOfFee),
+                                    ]),
+                                    ['Tổng hóa đơn phụ thu', `Thuế ${invoice.taxPercent ?? 0}%`, formatPrice(invoice.amount)],
+                                ]}
+                            />
+                        );
+                    })}
+
+                {order.fees.some((fee) => !fee.invoiceId) && (
+                    <OrderCostSection
+                        title="Phụ thu chưa lập hóa đơn (thanh toán khi trả phòng)"
+                        showSearch={false}
+                        columns={feeColumns}
+                        rows={order.fees
+                            .filter((fee) => !fee.invoiceId)
+                            .map((fee) => [getFeeTypeLabel(fee.typeName), fee.note, formatPrice(fee.amountOfFee)])}
                     />
                 )}
 
@@ -157,7 +212,7 @@ const BookingDetailPage = () => {
                             ...(cancellation.note ? [['Thông tin bổ sung', cancellation.note]] : []),
                             [`Phí hủy phòng (${cancellation.penaltyPercent}%)`, formatPrice(cancellation.penaltyAmount)],
                             ['Số tiền hoàn lại', formatPrice(cancellation.refundAmount)],
-                            ['Trạng thái hoàn tiền', refundStatusLabels[cancellation.refundStatus]],
+                            ['Trạng thái hoàn tiền', refundStatusLabels[cancellation.refundStatus] ?? cancellation.refundStatus],
                         ]}
                     />
                 )}

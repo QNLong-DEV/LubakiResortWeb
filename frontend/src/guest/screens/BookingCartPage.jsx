@@ -36,11 +36,11 @@ const BookingCartPage = () => {
                     setSearchTerm={setSearchTerm}
                 />
 
-                <CartStats
+                {/* <CartStats
                     totalRooms={cartRooms.length}
                     totalNights={totalNights}
                     totalAmount={formatPrice(totalAmount)}
-                />
+                /> */}
 
                 <div className="cart-content-grid">
                     <CartTable

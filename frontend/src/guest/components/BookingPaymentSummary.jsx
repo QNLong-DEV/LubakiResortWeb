@@ -17,8 +17,10 @@ import {
 } from '../utils/bookingPayment';
 import { useCurrentUser } from '../utils/authStore';
 import { removeFromCart } from '../utils/cartStore';
-import { createOrder } from '../utils/orderStore';
-import { countNights } from '../utils/roomAvailability';
+import { saveCreatedOrder } from '../utils/orderStore';
+import { countNights, loadRoomSchedule } from '../utils/roomAvailability';
+import { createBooking, toCreateBookingPayload } from '../api/bookingApi';
+import { getErrorMessage } from '../api/client';
 import '../styles/BookingPaymentSummary.css';
 
 const CostLine = ({ label, detail, amount, hasProblem = false }) => (
@@ -38,6 +40,8 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
     const [voucherInput, setVoucherInput] = useState('');
     const [submittedCode, setSubmittedCode] = useState('');
     const [isCancelOpen, setIsCancelOpen] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState('');
 
     // Backend chưa chạy thì giữ dữ liệu mẫu để vẫn xem được trang
     useEffect(() => {
@@ -66,28 +70,41 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
         (item) => !checkVoucher(item.voucherCode, item.minValueOfBooking, vouchers).error
     );
 
-    // Chỉ khi bấm thanh toán mới tạo đơn PENDING và bắt đầu giữ phòng 15 phút
-    const handleCheckout = () => {
-        const order = createOrder({
-            accountId: user.accountID,
-            contact,
-            amountOfPeople: parseInt(amountOfPeople, 10),
-            rooms: rooms.map((room) => ({
-                ...room,
-                numberOfNight: countNights(room.checkIn, room.checkOut),
-                cost: getRoomCost(room),
-            })),
-            services: services.map((srv) => ({
-                ...srv,
-                quantity: getServiceQuantity(srv),
-                cost: getServiceCost(srv),
-            })),
-            voucher: appliedVoucher,
-            totals: { discount, total, taxPercent: TAX_PERCENT },
-        });
+    // Bấm thanh toán: gọi API tạo đơn PENDING, backend giữ phòng 15 phút và tính lại toàn bộ tiền từ database
+    const handleCheckout = async () => {
+        if (submitting) return;
+        setSubmitting(true);
+        setSubmitError('');
 
-        removeFromCart(rooms.map((room) => room.id));
-        navigate(`/payment/${order.id}`, { replace: true });
+        try {
+            const server = await createBooking(
+                toCreateBookingPayload({
+                    accountId: user.accountID,
+                    contact,
+                    amountOfPeople,
+                    rooms,
+                    services: services.filter((srv) => getServiceQuantity(srv) > 0),
+                    voucherCode: appliedVoucher?.voucherCode,
+                })
+            );
+            const order = saveCreatedOrder({
+                server,
+                accountId: user.accountID,
+                contact,
+                amountOfPeople,
+                rooms,
+                services,
+            });
+            removeFromCart(rooms.map((room) => room.id));
+            navigate(`/payment/${order.id}`, { replace: true });
+        } catch (error) {
+            setSubmitError(getErrorMessage(error, 'Không tạo được đơn đặt phòng. Vui lòng thử lại.'));
+            // Trùng lịch: tải lại lịch các phòng để thông báo dưới từng phòng hiển thị đúng
+            if (error?.response?.status === 409) {
+                rooms.forEach((room) => room.roomId && loadRoomSchedule(room.roomId, room.id, true));
+            }
+            setSubmitting(false);
+        }
     };
 
     const handleInputChange = (value) => {
@@ -301,12 +318,18 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                     <button
                         type="button"
                         className="btn-gold-checkout"
-                        disabled={blockers.length > 0}
+                        disabled={blockers.length > 0 || submitting}
                         onClick={handleCheckout}
                     >
-                        Thanh toán <span>→</span>
+                        {submitting ? 'Đang tạo đơn...' : <>Thanh toán <span>→</span></>}
                     </button>
                 </div>
+
+                {submitError && (
+                    <ul className="payment-blockers" role="alert">
+                        <li>{submitError}</li>
+                    </ul>
+                )}
 
                 {blockers.length > 0 && (
                     <ul className="payment-blockers" role="alert">

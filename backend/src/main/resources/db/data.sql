@@ -1,5 +1,5 @@
 -- LubakiHotel / ResortBookingMockDB sample data
--- Sinh từ documents/LubakiResort_Database_Template_Data.xlsx (mỗi sheet = 1 bảng), ngày 2026-11-08.
+-- Sinh từ documents/LubakiResort_Database_Template_Data.xlsx (mỗi sheet = 1 bảng), cập nhật 2026-11-09.
 -- Chạy schema.sql trước, sau đó chạy file này. Sửa dữ liệu thì sửa file Excel rồi sinh lại.
 --
 -- Tài khoản: customer1..customer17 (ID 1-17), manager1..manager3 (ID 18-20), mật khẩu đều là 123456.
@@ -292,11 +292,11 @@ INSERT INTO `Bookings` (bookingID, amountOfRoom, amountOfPeople, discountAmount,
   (13, 2, 5, 500000, 38800000, 0, 'CHECKED_IN', 'Lê Quốc Cường', '0900000003', 'customer3@example.com', '2026-10-22 15:30:00', 3, 1),
   (14, 1, 1, 0, 16770000, 0, 'CHECKED_IN', 'Hoàng Mỹ Duyên', '0900000004', 'customer4@example.com', '2026-10-31 15:15:00', 4, NULL),
   (15, 1, 3, 0, 12450000, 0, 'CANCELLED', 'Vũ Đức Em', '0900000005', 'customer5@example.com', '2026-10-22 09:45:00', 5, NULL),
-  (16, 2, 7, 1500000, 17280000, 1, 'CONFIRMED', 'Nguyễn Văn An', '0900000001', 'customer1@example.com', '2026-11-10 10:15:00', 1, 3),
-  (17, 1, 2, 0, 22600000, 0, 'CONFIRMED', 'Trần Thị Bình', '0900000002', 'customer2@example.com', '2026-11-12 15:00:00', 2, NULL),
-  (18, 3, 5, 1500000, 32840000, 0, 'CONFIRMED', 'Lê Quốc Cường', '0900000003', 'customer3@example.com', '2026-11-29 08:45:00', 3, 3),
-  (19, 1, 3, 500000, 19200000, 0, 'PENDING', 'Hoàng Mỹ Duyên', '0900000004', 'customer4@example.com', '2026-12-04 18:00:00', 4, 1),
-  (20, 2, 4, 0, 8500000, 0, 'PENDING', 'Vũ Đức Em', '0900000005', 'customer5@example.com', '2026-12-19 10:15:00', 5, NULL);
+  (16, 2, 7, 1500000, 17280000, 1, 'CONFIRMED', 'Nguyễn Văn An', '0900000001', 'customer1@example.com', '2026-11-01 10:15:00', 1, 3),
+  (17, 1, 2, 0, 22600000, 0, 'CONFIRMED', 'Trần Thị Bình', '0900000002', 'customer2@example.com', '2026-11-02 15:00:00', 2, NULL),
+  (18, 3, 5, 1500000, 32840000, 0, 'CONFIRMED', 'Lê Quốc Cường', '0900000003', 'customer3@example.com', '2026-11-03 08:45:00', 3, 3),
+  (19, 1, 3, 500000, 19200000, 0, 'PENDING', 'Hoàng Mỹ Duyên', '0900000004', 'customer4@example.com', '2026-11-04 18:00:00', 4, 1),
+  (20, 2, 4, 0, 8500000, 0, 'PENDING', 'Vũ Đức Em', '0900000005', 'customer5@example.com', '2026-11-05 10:15:00', 5, NULL);
 INSERT INTO `BookingDetails` (detailID, pricePerNight, numberOfNight, checkInTime, checkOutTime, checkInDate, checkOutDate, roomID, bookingID) VALUES
   (1, 5250000, 3, '14:00:00', '12:00:00', '2026-05-12 00:00:00', '2026-05-15 00:00:00', 39, 1),
   (2, 6000000, 2, '14:00:00', '12:00:00', '2026-06-03 00:00:00', '2026-06-05 00:00:00', 35, 2),
@@ -444,11 +444,11 @@ INSERT INTO `Invoices` (invoiceID, invoiceType, taxPercent, amount, paymentMetho
   (13, 'BOOKING', 8, 41580000, 'BANK_TRANSFER', NULL, 'PAID', '2026-10-22 15:35:00', 'Techcombank', '0356', 'LÊ QUỐC CƯỜNG', 13),
   (14, 'BOOKING', 8, 17766000, 'CASH', NULL, 'PAID', '2026-10-31 15:20:00', NULL, NULL, NULL, 14),
   (15, 'BOOKING', 8, 13446000, 'BANK_TRANSFER', 'Khách hủy sớm trước 10 ngày, đã hoàn 100% về tài khoản thanh toán', 'REFUNDED', '2026-10-22 09:50:00', 'Vietcombank', '4821', 'VU DUC EM', 15),
-  (16, 'BOOKING', 8, 18662400, 'CASH', NULL, 'PAID', '2026-11-10 10:20:00', NULL, NULL, NULL, 16),
-  (17, 'BOOKING', 8, 24408000, 'CASH', NULL, 'PAID', '2026-11-12 15:05:00', NULL, NULL, NULL, 17),
-  (18, 'BOOKING', 8, 35467200, 'CASH', NULL, 'PAID', '2026-11-29 08:50:00', NULL, NULL, NULL, 18),
-  (19, 'BOOKING', 8, 20736000, NULL, 'Chờ khách thanh toán', 'UNPAID', '2026-12-04 18:05:00', NULL, NULL, NULL, 19),
-  (20, 'BOOKING', 8, 9180000, NULL, 'Chờ khách thanh toán', 'UNPAID', '2026-12-19 10:20:00', NULL, NULL, NULL, 20),
+  (16, 'BOOKING', 8, 18662400, 'CASH', NULL, 'PAID', '2026-11-01 10:20:00', NULL, NULL, NULL, 16),
+  (17, 'BOOKING', 8, 24408000, 'CASH', NULL, 'PAID', '2026-11-02 15:05:00', NULL, NULL, NULL, 17),
+  (18, 'BOOKING', 8, 35467200, 'CASH', NULL, 'PAID', '2026-11-03 08:50:00', NULL, NULL, NULL, 18),
+  (19, 'BOOKING', 8, 20736000, NULL, 'Chờ khách thanh toán', 'UNPAID', '2026-11-04 18:05:00', NULL, NULL, NULL, 19),
+  (20, 'BOOKING', 8, 9180000, NULL, 'Chờ khách thanh toán', 'UNPAID', '2026-11-05 10:20:00', NULL, NULL, NULL, 20),
   (21, 'EXTRA_FEE', 0, 320000, 'CASH', 'Phụ thu phát sinh khi trả phòng (không tính thuế)', 'PAID', '2026-05-15 12:00:00', NULL, NULL, NULL, 1),
   (22, 'EXTRA_FEE', 0, 300000, 'CASH', 'Phụ thu phát sinh khi trả phòng (không tính thuế)', 'PAID', '2026-06-05 12:00:00', NULL, NULL, NULL, 2),
   (23, 'EXTRA_FEE', 0, 800000, 'CASH', 'Phụ thu phát sinh khi trả phòng (không tính thuế)', 'PAID', '2026-06-24 12:00:00', NULL, NULL, NULL, 3),
@@ -531,8 +531,8 @@ INSERT INTO `ActivityLogs` (id, action, target, description, performedBy, status
   (45, 'Xác nhận đặt phòng', 'Đơn #14', 'Xác nhận đơn của khách Hoàng Mỹ Duyên', 'Huỳnh Ngọc Lan', 'SUCCESS', '2026-10-31 17:15:00'),
   (46, 'Tạo voucher', 'Voucher TET2027', 'Giảm 25%, tối đa 2,000,000đ', 'Huỳnh Ngọc Lan', 'SUCCESS', '2026-11-01 08:00:00'),
   (47, 'Hoàn tiền hủy phòng', 'Đơn #15', 'Hoàn 13,446,000đ cho khách Vũ Đức Em do hủy sớm trước 10 ngày', 'Đỗ Minh Khoa', 'SUCCESS', '2026-11-07 15:00:00'),
-  (48, 'Thêm phí phát sinh', 'Đơn #13', 'Làm hỏng điều khiển TV - 300,000đ', 'Đỗ Minh Khoa', 'SUCCESS', '2026-11-10 11:30:00'),
-  (49, 'Thêm phí phát sinh', 'Đơn #14', 'Gọi room service lúc nửa đêm - 320,000đ', 'Huỳnh Ngọc Lan', 'SUCCESS', '2026-11-10 11:30:00'),
-  (50, 'Xác nhận đặt phòng', 'Đơn #16', 'Xác nhận đơn của khách Nguyễn Văn An', 'Huỳnh Ngọc Lan', 'SUCCESS', '2026-11-10 12:15:00'),
-  (51, 'Xác nhận đặt phòng', 'Đơn #17', 'Xác nhận đơn của khách Trần Thị Bình', 'Phạm Thu Hà', 'SUCCESS', '2026-11-12 17:00:00'),
-  (52, 'Xác nhận đặt phòng', 'Đơn #18', 'Xác nhận đơn của khách Lê Quốc Cường', 'Đỗ Minh Khoa', 'SUCCESS', '2026-11-29 10:45:00');
+  (48, 'Thêm phí phát sinh', 'Đơn #13', 'Làm hỏng điều khiển TV - 300,000đ', 'Đỗ Minh Khoa', 'SUCCESS', '2026-11-08 11:30:00'),
+  (49, 'Thêm phí phát sinh', 'Đơn #14', 'Gọi room service lúc nửa đêm - 320,000đ', 'Huỳnh Ngọc Lan', 'SUCCESS', '2026-11-08 11:30:00'),
+  (50, 'Xác nhận đặt phòng', 'Đơn #16', 'Xác nhận đơn của khách Nguyễn Văn An', 'Huỳnh Ngọc Lan', 'SUCCESS', '2026-11-01 12:15:00'),
+  (51, 'Xác nhận đặt phòng', 'Đơn #17', 'Xác nhận đơn của khách Trần Thị Bình', 'Phạm Thu Hà', 'SUCCESS', '2026-11-02 17:00:00'),
+  (52, 'Xác nhận đặt phòng', 'Đơn #18', 'Xác nhận đơn của khách Lê Quốc Cường', 'Đỗ Minh Khoa', 'SUCCESS', '2026-11-03 10:45:00');

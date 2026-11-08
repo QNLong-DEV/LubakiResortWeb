@@ -3,6 +3,7 @@ package com.lubaki.controller;
 import com.lubaki.enums.BookingStatus;
 import com.lubaki.dto.BookingCancellationResponse;
 import com.lubaki.dto.BookingDTO;
+import com.lubaki.dto.CustomerOrderResponse;
 import com.lubaki.dto.NoShowRequest;
 import com.lubaki.service.BookingCancellationService;
 import com.lubaki.service.BookingService;
@@ -11,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -59,6 +59,12 @@ public class BookingManagerController {
         return ResponseEntity.ok(Map.of("message", "Cập nhật trạng thái thành công"));
     }
 
+    // Mọi hóa đơn của đơn (đặt phòng + phụ thu), dùng cho phần chi tiết đơn bên manager
+    @GetMapping("/{id}/invoices")
+    public List<CustomerOrderResponse.InvoiceLine> getInvoices(@PathVariable("id") Integer id) {
+        return bookingService.getInvoices(id);
+    }
+
     @GetMapping("/type-of-fees")
     public List<Map<String, Object>> getTypeOfFees() {
         return bookingService.getTypeOfFees();
@@ -91,14 +97,13 @@ public class BookingManagerController {
         LocalDate checkIn = LocalDate.parse(body.get("checkInDate").toString());
         LocalDate checkOut = LocalDate.parse(body.get("checkOutDate").toString());
         Integer people = body.containsKey("amountOfPeople") ? Integer.valueOf(body.get("amountOfPeople").toString()) : 2;
-        BookingStatus status;
-        try {
-            status = BookingStatus.valueOf(body.getOrDefault("status", "CONFIRMED").toString().trim().toUpperCase());
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái đặt phòng không hợp lệ: " + body.get("status"));
-        }
+        Integer accountId = body.get("accountId") != null
+                ? Integer.valueOf(body.get("accountId").toString())
+                : null;
 
-        Integer bookingId = bookingService.createBooking(name, phone, email, roomId, checkIn, checkOut, people, status);
+        Integer bookingId = bookingService.createBooking(
+                name, phone, email, roomId, checkIn, checkOut, people, accountId);
+
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("bookingID", bookingId, "message", "Tạo đặt phòng thành công"));
     }
 }

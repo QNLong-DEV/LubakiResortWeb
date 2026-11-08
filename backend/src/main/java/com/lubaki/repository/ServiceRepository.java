@@ -2,6 +2,8 @@ package com.lubaki.repository;
 
 import com.lubaki.dto.ServiceDTO;
 import com.lubaki.entity.ServiceEntity;
+import com.lubaki.enums.ServiceStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,4 +25,10 @@ public interface ServiceRepository extends JpaRepository<ServiceEntity, Integer>
     WHERE s.serviceID = :serviceId
 """,nativeQuery = true)
     ServiceDTO getByIdManager(@Param("serviceId") Integer id);
+
+    // Dịch vụ cho khách: kèm loại dịch vụ trong 1 câu truy vấn
+    @EntityGraph(attributePaths = "serviceType")
+    List<ServiceEntity> findByStatusOrderByServiceType_IdAscServiceNameAsc(ServiceStatus status);
+
+
 }

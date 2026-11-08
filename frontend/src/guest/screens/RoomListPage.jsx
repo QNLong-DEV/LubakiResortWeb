@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import RoomBanner, { floorsData } from '../components/RoomBanner';
 import RoomFilter from '../components/RoomFilter';
@@ -17,6 +17,9 @@ const RoomListPage = () => {
         setSearchParams({ floor }, { replace: true });
     };
 
+    // Bộ lọc đang áp dụng; null = chưa lọc (hiện tất cả phòng)
+    const [filters, setFilters] = useState(null);
+
     return (
         <div className="room-list-page">
             <Navbar />
@@ -25,8 +28,16 @@ const RoomListPage = () => {
                 setSelectedFloor={setSelectedFloor}
             />
             <main className="room-list-main">
-                <RoomFilter />
-                <RoomGrid selectedFloor={selectedFloor} />
+                <RoomFilter
+                    onApply={setFilters}
+                    onReset={() => setFilters(null)}
+                    isApplied={filters !== null}
+                />
+                <RoomGrid
+                    selectedFloor={selectedFloor}
+                    setSelectedFloor={setSelectedFloor}
+                    filters={filters}
+                />
             </main>
             <LandingFooter />
         </div>

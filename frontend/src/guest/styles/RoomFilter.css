@@ -227,3 +227,39 @@
         gap: 14px;
     }
 }
+
+/* Lỗi dữ liệu bộ lọc và hàng nút */
+.filter-error {
+    margin: 4px 0 0;
+    padding: 8px 12px;
+    border: 1px solid rgba(239, 125, 125, 0.35);
+    border-radius: 6px;
+    background-color: rgba(239, 125, 125, 0.08);
+    color: #ef7d7d;
+    font-size: 13px;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.filter-actions .apply-filter-btn {
+    flex: 1;
+}
+
+.reset-filter-btn {
+    padding: 0 20px;
+    border: 1px solid #2e2e2e;
+    border-radius: 6px;
+    background-color: #141414;
+    color: #cfcfcf;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.reset-filter-btn:hover {
+    border-color: #9c8438;
+    color: #d4af37;
+}
