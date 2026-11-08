@@ -169,7 +169,7 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
     @Transactional
     @Query(value = """
         INSERT INTO Invoices (invoiceType, taxPercent, amount, paymentMethod, status, bookingID, createAt)
-        VALUES ('BOOKING', :taxPercent, :amount, 'CASH', 'PAID', :bookingID, NOW())
+        VALUES ('BOOKING', :taxPercent, :amount, NULL, 'UNPAID', :bookingID, NOW())
         """, nativeQuery = true)
     int insertInvoice(
         @Param("taxPercent") BigDecimal taxPercent,
@@ -206,4 +206,18 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
         @Param("bookingID") Integer bookingId,
         @Param("invoiceID") Integer invoiceId
     );
+
+    // Đơn của một khách, mới nhất trước (API #8)
+    List<Booking> findByAccount_IdOrderByCreatedAtDescIdDesc(Integer accountId);
+
+    // Manager xác nhận đã nhận tiền: hóa đơn đặt phòng UNPAID -> PAID.
+    // Hóa đơn tạo tại quầy chưa có phương thức thanh toán thì ghi nhận là tiền mặt.
+    @Modifying
+    @Transactional
+    @Query(value = """
+        UPDATE Invoices
+        SET status = 'PAID', paymentMethod = COALESCE(paymentMethod, 'CASH')
+        WHERE bookingID = :bookingID AND invoiceType = 'BOOKING' AND status = 'UNPAID'
+        """, nativeQuery = true)
+    int markBookingInvoicePaid(@Param("bookingID") Integer bookingId);
 }

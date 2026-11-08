@@ -5,11 +5,15 @@ import { bookingStatusLabels, formatBookingCode } from '../utils/orderStore';
 import { formatDate } from '../utils/roomAvailability';
 import '../styles/HistoryTable.css';
 
+// Màu badge cho đủ 7 trạng thái của đơn
 const statusBadgeClasses = {
     PENDING: 'pending',
     CONFIRMED: 'confirmed',
+    CHECKED_IN: 'staying',
     CHECKED_OUT: 'completed',
     CANCELLED: 'cancelled',
+    REJECTED: 'cancelled',
+    EXPIRED: 'expired',
 };
 
 // Một đơn có nhiều phòng nên lấy từ ngày nhận sớm nhất đến ngày trả muộn nhất

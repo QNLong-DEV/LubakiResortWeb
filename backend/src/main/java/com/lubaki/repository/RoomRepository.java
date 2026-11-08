@@ -1,5 +1,8 @@
 package com.lubaki.repository;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Collection;
 import com.lubaki.enums.RoomStatus;
 import java.util.Optional;
 import com.lubaki.dto.RoomDTO;
@@ -29,6 +32,12 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
 
     @EntityGraph(attributePaths = {"roomType", "floor", "floor.zone"})
     Optional<Room> findWithDetailsById(Integer id);
+
+    // Khóa các phòng đến hết transaction (SELECT ... FOR UPDATE) để 2 đơn tạo cùng lúc không đặt trùng phòng.
+    // Sắp xếp theo id để mọi transaction khóa cùng thứ tự, tránh deadlock.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Room r JOIN FETCH r.roomType WHERE r.id IN :ids ORDER BY r.id")
+    List<Room> lockRoomsForBooking(@Param("ids") Collection<Integer> ids);
 
     @Query(value = """
         SELECT 

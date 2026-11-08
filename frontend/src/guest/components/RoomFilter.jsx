@@ -13,26 +13,94 @@ const calendarIcon = (
     </svg>
 );
 
-const RoomFilter = () => {
-    const [selectedType, setSelectedType] = useState('Tất cả');
-    const [checkIn, setCheckIn] = useState(defaultStay.checkIn);
-    const [checkOut, setCheckOut] = useState(defaultStay.checkOut);
+// Ô giá chỉ giữ chữ số, hiển thị có dấu chấm ngăn cách hàng nghìn: "1500000" -> "1.500.000"
+const digitsOnly = (value) => value.replace(/\D/g, '');
+const formatMoney = (digits) => (digits ? Number(digits).toLocaleString('vi-VN') : '');
 
-    const nights = countNights(checkIn, checkOut);
+const emptyDraft = {
+    keyword: '',
+    checkIn: defaultStay.checkIn,
+    checkOut: defaultStay.checkOut,
+    tier: 'Tất cả',
+    guests: '',
+    priceFrom: '',
+    priceTo: '',
+};
+
+// Kiểm tra dữ liệu, trả về { filters } nếu hợp lệ hoặc { error } nếu sai
+const buildFilters = (draft) => {
+    if (draft.checkIn || draft.checkOut) {
+        if (!draft.checkIn || !draft.checkOut) return { error: 'Vui lòng chọn đủ ngày nhận và ngày trả phòng.' };
+        if (draft.checkIn < getToday()) return { error: 'Ngày nhận phòng không được ở trong quá khứ.' };
+        if (draft.checkOut <= draft.checkIn) return { error: 'Ngày trả phòng phải sau ngày nhận phòng.' };
+    }
+
+    const guests = draft.guests === '' ? null : Number(draft.guests);
+    if (guests !== null && (!Number.isInteger(guests) || guests < 1)) {
+        return { error: 'Số lượng người phải là số nguyên lớn hơn 0.' };
+    }
+
+    const priceFrom = draft.priceFrom === '' ? null : Number(draft.priceFrom);
+    const priceTo = draft.priceTo === '' ? null : Number(draft.priceTo);
+    if (priceFrom !== null && priceTo !== null && priceFrom > priceTo) {
+        return { error: 'Giá từ không được lớn hơn giá đến.' };
+    }
+
+    return {
+        filters: {
+            keyword: draft.keyword.trim(),
+            checkIn: draft.checkIn,
+            checkOut: draft.checkOut,
+            tier: draft.tier,
+            guests,
+            priceFrom,
+            priceTo,
+        },
+    };
+};
+
+// onApply(filters) khi bấm "Áp dụng bộ lọc", onReset() khi xóa bộ lọc. isApplied: đang có bộ lọc
+const RoomFilter = ({ onApply, onReset, isApplied }) => {
+    const [draft, setDraft] = useState(emptyDraft);
+    const [error, setError] = useState('');
+
+    const nights = countNights(draft.checkIn, draft.checkOut);
+    const update = (field, value) => {
+        setDraft((prev) => ({ ...prev, [field]: value }));
+        setError('');
+    };
 
     // Dời ngày trả khi ngày nhận mới không còn trước ngày trả, để luôn có ít nhất 1 đêm
     const handleCheckInChange = (value) => {
-        setCheckIn(value);
-        if (value && checkOut && checkOut <= value) {
-            setCheckOut(addDays(value, 1));
+        setDraft((prev) => ({
+            ...prev,
+            checkIn: value,
+            checkOut: value && prev.checkOut && prev.checkOut <= value ? addDays(value, 1) : prev.checkOut,
+        }));
+        setError('');
+    };
+
+    const handleSubmit = (event) => {
+        event.preventDefault();
+        const result = buildFilters(draft);
+        if (result.error) {
+            setError(result.error);
+            return;
         }
+        onApply(result.filters);
+    };
+
+    const handleReset = () => {
+        setDraft(emptyDraft);
+        setError('');
+        onReset();
     };
 
     return (
-        <section className="room-filter-card">
+        <form className="room-filter-card" onSubmit={handleSubmit} noValidate>
             <h2 className="filter-title serif-font">Tìm Kiếm & Lọc Phòng</h2>
 
-            {/* Ô tìm kiếm */}
+            {/* Ô tìm kiếm: nhấn Enter cũng áp dụng bộ lọc */}
             <div className="search-box">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#cfcfcf" strokeWidth="2" aria-hidden="true">
                     <circle cx="11" cy="11" r="8" />
@@ -40,8 +108,10 @@ const RoomFilter = () => {
                 </svg>
                 <input
                     type="text"
-                    placeholder="Tìm kiếm tên phòng"
-                    aria-label="Tìm kiếm tên phòng"
+                    placeholder="Tìm kiếm tên hoặc số phòng"
+                    aria-label="Tìm kiếm tên hoặc số phòng"
+                    value={draft.keyword}
+                    onChange={(e) => update('keyword', e.target.value)}
                 />
             </div>
 
@@ -55,7 +125,7 @@ const RoomFilter = () => {
                             id="filter-check-in"
                             type="date"
                             min={getToday()}
-                            value={checkIn}
+                            value={draft.checkIn}
                             onChange={(e) => handleCheckInChange(e.target.value)}
                         />
                     </div>
@@ -68,9 +138,9 @@ const RoomFilter = () => {
                         <input
                             id="filter-check-out"
                             type="date"
-                            min={checkIn ? addDays(checkIn, 1) : getToday()}
-                            value={checkOut}
-                            onChange={(e) => setCheckOut(e.target.value)}
+                            min={draft.checkIn ? addDays(draft.checkIn, 1) : getToday()}
+                            value={draft.checkOut}
+                            onChange={(e) => update('checkOut', e.target.value)}
                         />
                     </div>
                 </div>
@@ -96,9 +166,9 @@ const RoomFilter = () => {
                             <button
                                 key={type}
                                 type="button"
-                                className={`type-pill ${selectedType === type ? 'active' : ''}`}
-                                aria-pressed={selectedType === type}
-                                onClick={() => setSelectedType(type)}
+                                className={`type-pill ${draft.tier === type ? 'active' : ''}`}
+                                aria-pressed={draft.tier === type}
+                                onClick={() => update('tier', type)}
                             >
                                 {type}
                             </button>
@@ -108,29 +178,65 @@ const RoomFilter = () => {
 
                 <div className="filter-group guests-group">
                     <label htmlFor="filter-guests">Số lượng người</label>
-                    <input id="filter-guests" type="number" defaultValue={4} min={1} />
+                    <input
+                        id="filter-guests"
+                        type="number"
+                        min={1}
+                        placeholder="Bất kỳ"
+                        value={draft.guests}
+                        onChange={(e) => update('guests', e.target.value)}
+                    />
                 </div>
             </div>
 
-            {/* Khoảng giá */}
+            {/* Khoảng giá mỗi đêm, để trống là không giới hạn */}
             <div className="filter-group">
-                <span className="filter-label">Khoảng giá</span>
+                <span className="filter-label">Khoảng giá mỗi đêm</span>
                 <div className="price-range-row">
                     <div className="price-box">
                         <span>Giá từ</span>
-                        <input type="text" defaultValue="1.000.000 VNĐ" aria-label="Giá từ" />
+                        <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="Không giới hạn"
+                            aria-label="Giá từ"
+                            value={formatMoney(draft.priceFrom)}
+                            onChange={(e) => update('priceFrom', digitsOnly(e.target.value))}
+                        />
+                        <span>VNĐ</span>
                     </div>
                     <div className="price-box">
                         <span>Giá đến</span>
-                        <input type="text" defaultValue="5.000.000 VNĐ" aria-label="Giá đến" />
+                        <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="Không giới hạn"
+                            aria-label="Giá đến"
+                            value={formatMoney(draft.priceTo)}
+                            onChange={(e) => update('priceTo', digitsOnly(e.target.value))}
+                        />
+                        <span>VNĐ</span>
                     </div>
                 </div>
             </div>
 
-            <button type="button" className="apply-filter-btn">
-                Áp dụng bộ lọc
-            </button>
-        </section>
+            {error && (
+                <p className="filter-error" role="alert">
+                    {error}
+                </p>
+            )}
+
+            <div className="filter-actions">
+                <button type="submit" className="apply-filter-btn">
+                    Áp dụng bộ lọc
+                </button>
+                {isApplied && (
+                    <button type="button" className="reset-filter-btn" onClick={handleReset}>
+                        Xóa bộ lọc
+                    </button>
+                )}
+            </div>
+        </form>
     );
 };
 

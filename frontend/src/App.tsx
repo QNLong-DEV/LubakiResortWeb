@@ -16,6 +16,7 @@ import BookingConfirmationPage from './guest/screens/BookingConfirmationPage';
 import CancelBookingPage from './guest/screens/CancelBookingPage';
 import ZoneDetailPage from './guest/screens/ZoneDetailPage';
 import RequireLogin from './guest/components/RequireLogin';
+import ScrollToTop from './ScrollToTop';
 function ViewSwitcher() {
   const location = useLocation();
   const isManager = location.pathname.startsWith('/manager') || location.pathname === '/';
@@ -77,6 +78,8 @@ function ViewSwitcher() {
 export default function App() {
   return (
     <BrowserRouter>
+      {/* Chuyển trang thì cuộn lên đầu */}
+      <ScrollToTop />
       {/* <ViewSwitcher /> */}
       <Routes>
         <Route path="/manager" element={<ManagerApp />} />

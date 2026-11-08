@@ -4,12 +4,13 @@ import { countNights, defaultStay, getStayStatus } from './roomAvailability';
 
 export const TAX_PERCENT = 8;
 
-// Dòng phòng trong giỏ hàng và form đặt phòng, tương ứng một BookingDetails
-export const toBookingRoom = (room) => ({
+// Dòng phòng trong giỏ hàng và form đặt phòng, tương ứng một BookingDetails.
+// stay = { checkIn, checkOut } khách đã chọn ở bộ lọc; không có thì dùng ngày mặc định
+export const toBookingRoom = (room, stay) => ({
     id: room.code,
     roomId: room.id,
     name: room.name,
-    ...defaultStay,
+    ...(stay?.checkIn && stay?.checkOut ? { checkIn: stay.checkIn, checkOut: stay.checkOut } : defaultStay),
     pricePerNight: room.basePrice,
     maxCapacity: room.maxCapacity,
 });

@@ -1,13 +1,15 @@
 package com.lubaki.service.impl;
 
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import com.lubaki.entity.*;
 import com.lubaki.enums.ActivityLogStatus;
 import com.lubaki.enums.BookingStatus;
 import com.lubaki.dto.BookingDTO;
-import com.lubaki.entity.ActivityLog;
-import com.lubaki.entity.Booking;
-import com.lubaki.entity.Room;
 import com.lubaki.repository.BookingRepository;
+import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.repository.RoomRepository;
+import com.lubaki.dto.CustomerOrderResponse;
 import com.lubaki.service.ActivityLogManagerService;
 import com.lubaki.service.BookingService;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class BookingManagerServiceImpl implements BookingService {
 
     private final BookingRepository bookingRepository;
     private final RoomRepository roomRepository;
+    private final InvoiceRepository invoiceRepository;
     private final ActivityLogManagerService activityLogManagerService;
     @Override
     public List<BookingDTO> getAll() {
@@ -42,6 +45,11 @@ public class BookingManagerServiceImpl implements BookingService {
             throw new IllegalArgumentException("Trạng thái đặt phòng không được để trống!");
         }
         bookingRepository.updateStatus(bookingId, status.name());
+        // Xác nhận đơn = đã nhận tiền đặt phòng. Nhận/trả phòng cũng đảm bảo hóa đơn đã PAID
+        if (status == BookingStatus.CONFIRMED || status == BookingStatus.CHECKED_IN
+                || status == BookingStatus.CHECKED_OUT) {
+            bookingRepository.markBookingInvoicePaid(bookingId);
+        }
         if (status == BookingStatus.CHECKED_OUT) {
             billUninvoicedExtraFees(bookingId);
         }
@@ -54,6 +62,13 @@ public class BookingManagerServiceImpl implements BookingService {
         log.setStatus(ActivityLogStatus.SUCCESS);
         log.setCreatedAt(LocalDateTime.now());
         activityLogManagerService.save(log);
+    }
+
+    @Override
+    public List<CustomerOrderResponse.InvoiceLine> getInvoices(Integer bookingId) {
+        return invoiceRepository.findByBooking_IdInOrderByIdAsc(List.of(bookingId)).stream()
+                .map(CustomerBookingQueryServiceImpl::toInvoiceLine)
+                .toList();
     }
 
     @Override
@@ -105,22 +120,31 @@ public class BookingManagerServiceImpl implements BookingService {
         LocalDate checkInDate,
         LocalDate checkOutDate,
         Integer amountOfPeople,
-        BookingStatus status
+        Integer accountID
     ) {
+        // Bookings.accountID là NOT NULL: báo lỗi rõ ràng thay vì lỗi SQL
+        if (accountID == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tài khoản khách hàng (accountId) cho đơn đặt phòng.");
+        }
+
+        // tính số đêm
         long nights = ChronoUnit.DAYS.between(checkInDate, checkOutDate);
         int numberOfNight = (int) (nights > 0 ? nights : 1);
 
+        // tính số đêm * giá phòng 1 đêm
         BigDecimal pricePerNight = roomRepository.findById(roomId)
                 .map(Room::getBasePrice)
                 .orElse(new BigDecimal("1000000"));
 
         // Bookings lưu giá trị chưa thuế, hóa đơn đặt phòng lưu số tiền đã gồm thuế
         BigDecimal roomCost = pricePerNight.multiply(BigDecimal.valueOf(numberOfNight));
+
         BigDecimal invoiceAmount = roomCost
                 .multiply(BigDecimal.valueOf(100).add(BookingQuoteServiceImpl.TAX_PERCENT))
                 .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
-        BookingStatus bookingStatus = status != null ? status : BookingStatus.CONFIRMED;
+        // Đơn mới luôn chờ thanh toán; manager xác nhận sau bằng PUT /{id}/status
+        BookingStatus bookingStatus = BookingStatus.PENDING;
 
         bookingRepository.insertBooking(
                 1,
@@ -130,7 +154,7 @@ public class BookingManagerServiceImpl implements BookingService {
                 nameOfCustomer,
                 phone,
                 email,
-                1 // Default customer account
+                accountID
         );
 
         Integer bookingId = bookingRepository.getLastInsertId();

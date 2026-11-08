@@ -229,3 +229,25 @@
     text-align: center;
     color: #999999;
 }
+
+/* Số phòng phù hợp với bộ lọc */
+.room-grid-summary {
+    margin: -8px 0 20px;
+    color: #b8b8b8;
+    font-size: 14px;
+}
+
+/* Gợi ý tầng khác khi tầng đang xem không có phòng phù hợp */
+.room-grid-other-floors {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.room-grid-other-floors .page-btn {
+    width: auto;
+    padding: 0 14px;
+}
