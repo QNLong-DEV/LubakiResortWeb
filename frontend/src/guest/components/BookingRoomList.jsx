@@ -36,7 +36,7 @@ const BookingRoomList = ({ rooms, setRooms }) => {
     const handleClosePicker = useCallback(() => setIsPickerOpen(false), []);
 
     const handleAddRooms = (selectedRooms) => {
-        setRooms((prev) => [...prev, ...selectedRooms.map((room) => toBookingRoom(room))]);
+        setRooms((prev) => [...prev, ...selectedRooms.map(toBookingRoom)]);
         setIsPickerOpen(false);
     };
 

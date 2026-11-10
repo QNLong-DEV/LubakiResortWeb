@@ -6,15 +6,7 @@ import { AddExtraFeeModal } from './AddExtraFeeModal';
 import { NoShowModal } from './NoShowModal';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
 import { BOOKING_STATUS, INVOICE_STATUS, statusMeta } from '../statuses';
-
-const invoiceTypeLabels: Record<string, string> = { BOOKING: 'Hóa đơn đặt phòng', EXTRA_FEE: 'Hóa đơn phụ thu' };
-const paymentMethodLabels: Record<string, string> = {
-  CASH: 'Tiền mặt',
-  BANK_TRANSFER: 'Chuyển khoản',
-  MOCK_CARD: 'Thẻ (mô phỏng)',
-  MOCK_MOMO: 'MoMo (mô phỏng)',
-};
-import { Reservation, BookingDTO, BookingDetailDTO, BookingCancellationInfo, ExtraFeeItem, InvoiceItem } from '../types';
+import { Reservation, BookingDTO, BookingDetailDTO, BookingCancellationInfo, ExtraFeeItem } from '../types';
 
 
 const refundStatusLabels: Record<string, string> = {
@@ -54,7 +46,6 @@ export function ReservationDrawer({
 
   const [detail, setDetail] = useState<BookingDetailDTO | null>(null);
   const [extraFees, setExtraFees] = useState<ExtraFeeItem[]>([]);
-  const [invoices, setInvoices] = useState<InvoiceItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [showExtraFeeModal, setShowExtraFeeModal] = useState<boolean>(false);
@@ -70,13 +61,11 @@ export function ReservationDrawer({
       axios.get<BookingDetailDTO>(`http://localhost:8080/api/manager/bookingdetail/${bookingId}`),
       axios.get<ExtraFeeItem[]>(`http://localhost:8080/api/manager/bookings/${bookingId}/extra-fees`).catch(() => ({ data: [] })),
       // Đơn chưa hủy trả về 404
-      axios.get<BookingCancellationInfo>(`http://localhost:8080/api/manager/bookings/${bookingId}/cancellation`).catch(() => ({ data: null })),
-      axios.get<InvoiceItem[]>(`http://localhost:8080/api/manager/bookings/${bookingId}/invoices`).catch(() => ({ data: [] }))
+      axios.get<BookingCancellationInfo>(`http://localhost:8080/api/manager/bookings/${bookingId}/cancellation`).catch(() => ({ data: null }))
     ])
-      .then(([resDetail, resFees, resCancellation, resInvoices]) => {
+      .then(([resDetail, resFees, resCancellation]) => {
         setDetail(resDetail.data);
         setExtraFees(Array.isArray(resFees.data) ? resFees.data : []);
-        setInvoices(Array.isArray(resInvoices.data) ? resInvoices.data : []);
         setCancellation(resCancellation.data);
       })
       .catch(err => {
@@ -286,59 +275,6 @@ export function ReservationDrawer({
                     </p>
                   )}
                 </div>
-              </section>
-
-              {/* Hóa đơn: đặt phòng (có thuế) và phụ thu (không thuế, kèm từng khoản phí) */}
-              <section>
-                <h3>Hóa đơn ({invoices.length})</h3>
-                {invoices.length === 0 ? (
-                  <p style={{ color: '#888', fontStyle: 'italic', fontSize: 13, margin: '8px 0' }}>Đơn chưa có hóa đơn.</p>
-                ) : (
-                  invoices.map(inv => {
-                    const meta = statusMeta(INVOICE_STATUS, inv.status);
-                    const feesOfInvoice = extraFees.filter(ef => ef.invoiceID === inv.id);
-                    return (
-                      <div key={inv.id} className="invoice-lines" style={{ background: '#f8faf9', padding: '10px 14px', borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 10 }}>
-                        <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span><b>{invoiceTypeLabels[inv.invoiceType] ?? inv.invoiceType} #{inv.id}</b></span>
-                          <Badge tone={meta.tone}>{meta.label}</Badge>
-                        </p>
-                        <p><span>Phương thức</span><b>{inv.paymentMethod ? (paymentMethodLabels[inv.paymentMethod] ?? inv.paymentMethod) : 'Chưa thanh toán'}</b></p>
-                        <p><span>Thuế</span><b>{Number(inv.taxPercent || 0)}%</b></p>
-                        <p><span>Ngày tạo</span><b>{formatDateTime(inv.createAt)}</b></p>
-                        {inv.payerBankName && (
-                          <p><span>Người chuyển khoản</span><b>{inv.payerAccountHolder} · {inv.payerBankName} ***{inv.payerAccountLast4}</b></p>
-                        )}
-                        {inv.invoiceType === 'EXTRA_FEE' && (
-                          <div style={{ margin: '6px 0', paddingLeft: 10, borderLeft: '3px solid #e53e3e' }}>
-                            <small style={{ color: '#64748b' }}>Chi tiết phụ thu trong hóa đơn:</small>
-                            {feesOfInvoice.length === 0 ? (
-                              <p><span style={{ color: '#888' }}>Không tìm thấy khoản phí nào</span><b>—</b></p>
-                            ) : feesOfInvoice.map(ef => (
-                              <p key={ef.id}>
-                                <span>{getFeeTypeLabel(ef.typeName)}{ef.note ? ` · ${ef.note}` : ''}</span>
-                                <b>{formatVND(ef.amount)}</b>
-                              </p>
-                            ))}
-                          </div>
-                        )}
-                        {inv.note && <p><span>Ghi chú</span><b style={{ fontWeight: 400 }}>{inv.note}</b></p>}
-                        <p className="total"><span>Số tiền</span><b>{formatVND(inv.amount)}</b></p>
-                      </div>
-                    );
-                  })
-                )}
-                {extraFees.some(ef => !ef.invoiceID) && (
-                  <div className="invoice-lines" style={{ background: '#fffbeb', padding: '10px 14px', borderRadius: 8, border: '1px solid #fde68a' }}>
-                    <p><b>Phụ thu chưa lập hóa đơn</b><small style={{ color: '#b45309' }}>Sẽ lập khi khách trả phòng</small></p>
-                    {extraFees.filter(ef => !ef.invoiceID).map(ef => (
-                      <p key={ef.id}>
-                        <span>{getFeeTypeLabel(ef.typeName)}{ef.note ? ` · ${ef.note}` : ''}</span>
-                        <b>{formatVND(ef.amount)}</b>
-                      </p>
-                    ))}
-                  </div>
-                )}
               </section>
 
               {/* Lịch sử trạng thái */}

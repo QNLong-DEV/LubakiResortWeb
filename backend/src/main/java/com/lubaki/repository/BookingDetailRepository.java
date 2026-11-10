@@ -1,6 +1,5 @@
 package com.lubaki.repository;
 
-import org.springframework.data.jpa.repository.EntityGraph;
 import java.util.List;
 import com.lubaki.dto.StayRange;
 import com.lubaki.enums.BookingStatus;
@@ -95,7 +94,4 @@ LIMIT 1;
 ,nativeQuery = true)
     BookingDetailDTO findByIdBookId(@Param("bookingID")Integer id);
 
-
-    @EntityGraph(attributePaths = "room")
-    List<BookingDetail> findByBooking_IdInOrderByIdAsc(Collection<Integer> bookingIds);
 }

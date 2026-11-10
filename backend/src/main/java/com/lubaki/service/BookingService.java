@@ -1,11 +1,7 @@
 package com.lubaki.service;
 
-import com.lubaki.entity.BookingDetail;
-import com.lubaki.entity.BookingServiceEntity;
-import com.lubaki.entity.Voucher;
 import com.lubaki.enums.BookingStatus;
 import com.lubaki.dto.BookingDTO;
-import com.lubaki.dto.CustomerOrderResponse;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,8 +11,6 @@ import java.util.Map;
 public interface BookingService {
     List<BookingDTO> getAll();
     void updateStatus(Integer bookingId, BookingStatus status);
-    // Mọi hóa đơn của đơn: BOOKING (có thuế) và EXTRA_FEE (phụ thu)
-    List<CustomerOrderResponse.InvoiceLine> getInvoices(Integer bookingId);
     List<Map<String, Object>> getTypeOfFees();
     List<Map<String, Object>> getExtraFeesByBookingId(Integer bookingId);
     void addExtraFee(Integer bookingId, Integer typeOfFeeId, BigDecimal amount, String note);
@@ -28,7 +22,7 @@ public interface BookingService {
         LocalDate checkInDate,
         LocalDate checkOutDate,
         Integer amountOfPeople,
-        Integer accountID
+        BookingStatus status
     );
     List<Map<String, Object>> getRooms();
 }

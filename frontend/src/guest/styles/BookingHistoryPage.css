@@ -31,23 +31,3 @@
     line-height: 1.5;
     color: #e0bc48;
 }
-/* Đang tải / lỗi khi lấy lịch sử từ API */
-.booking-history-state {
-    padding: 40px 0;
-    text-align: center;
-    color: #999999;
-}
-
-.booking-history-state.error {
-    color: #ef7d7d;
-}
-
-.btn-history-retry {
-    margin-left: 8px;
-    padding: 4px 12px;
-    border: 1px solid #d4af37;
-    border-radius: 4px;
-    background: transparent;
-    color: #d4af37;
-    cursor: pointer;
-}

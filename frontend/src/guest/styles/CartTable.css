@@ -23,9 +23,8 @@
 .cart-table th {
     padding: 15px 22px;
     font-size: 12px;
-    font-weight: 600;
-    background: #d4af37;
-    color: #000000;
+    font-weight: 500;
+    color: #a0a0a0;
     white-space: nowrap;
 }
 

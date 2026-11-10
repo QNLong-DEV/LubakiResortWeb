@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { getDisplayName, useCurrentUser } from '../utils/authStore';
-import { getOrders, parseBookingCode } from '../utils/orderStore';
+import { formatBookingCode, getOrders } from '../utils/orderStore';
 import '../styles/RoomDetailReviews.css';
 
 const initialReviews = [
@@ -47,7 +47,7 @@ const verifyBookingCode = (code, roomCode, user) => {
     }
 
     const order = getOrders().find(
-        (item) => String(item.id) === parseBookingCode(code) && item.accountId === user.accountID
+        (item) => formatBookingCode(item) === code && item.accountId === user.accountID
     );
     if (!order) {
         return { status: 'error', message: 'Không tìm thấy mã đặt phòng này trong tài khoản của bạn.', stay: null };

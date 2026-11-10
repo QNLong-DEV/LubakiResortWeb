@@ -47,6 +47,7 @@ export function CreateBookingModal({
   const [checkInDate, setCheckInDate] = useState(today);
   const [checkOutDate, setCheckOutDate] = useState(tomorrow);
   const [amountOfPeople, setAmountOfPeople] = useState(2);
+  const [status, setStatus] = useState('CONFIRMED');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -114,8 +115,8 @@ export function CreateBookingModal({
       roomId: Number(roomId),
       checkInDate,
       checkOutDate,
-      amountOfPeople: Number(amountOfPeople)
-      // Không gửi status: đơn mới luôn là PENDING (chờ thanh toán)
+      amountOfPeople: Number(amountOfPeople),
+      status
     })
       .then(() => {
         toast('Tạo đặt phòng mới thành công!');
@@ -124,7 +125,7 @@ export function CreateBookingModal({
       })
       .catch(err => {
         console.error('Lỗi khi tạo đặt phòng:', err);
-        toast(err?.response?.data?.message || 'Không thể tạo đặt phòng, vui lòng thử lại.');
+        toast('Không thể tạo đặt phòng, vui lòng thử lại.');
       })
       .finally(() => {
         setSubmitting(false);
@@ -228,6 +229,25 @@ export function CreateBookingModal({
               />
             </label>
 
+            <label>
+              Trạng thái ban đầu
+              <select
+                value={status}
+                onChange={e => setStatus(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: 8,
+                  border: '1px solid #cbd5e1',
+                  fontSize: 14,
+                  backgroundColor: '#fff'
+                }}
+              >
+                <option value="CONFIRMED">Đã thanh toán (CONFIRMED)</option>
+                <option value="PENDING">Chờ thanh toán (PENDING)</option>
+                <option value="CHECKED_IN">Nhận phòng ngay (CHECKED_IN)</option>
+              </select>
+            </label>
 
             <div style={{
               gridColumn: '1 / -1',

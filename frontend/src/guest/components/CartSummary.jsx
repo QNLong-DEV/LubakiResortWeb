@@ -7,14 +7,14 @@ import '../styles/CartSummary.css';
 const CartSummary = ({ rooms, totalAmount, onCheckout, onClearCart }) => {
     return (
         <aside className="cart-summary-card">
-            {/* <div className="cart-summary-header">
+            <div className="cart-summary-header">
                 <h2 className="cart-summary-title">Tóm tắt giỏ hàng</h2>
                 <p className="cart-summary-sub">
                     Tạm tính tiền phòng, chưa gồm dịch vụ, voucher và thuế.
                 </p>
-            </div> */}
+            </div>
 
-            {/* Danh sách chi phí từng phòng
+            {/* Danh sách chi phí từng phòng */}
             <div className="cart-summary-items">
                 {rooms.map((room) => (
                     <div className="cart-summary-row" key={room.id}>
@@ -22,14 +22,14 @@ const CartSummary = ({ rooms, totalAmount, onCheckout, onClearCart }) => {
                         <strong>{formatPrice(getRoomCost(room))}</strong>
                     </div>
                 ))}
-            </div> */}
+            </div>
 
-            {/* <div className="cart-summary-divider"></div>
+            <div className="cart-summary-divider"></div>
 
             <div className="cart-summary-total">
                 <span>Tạm tính</span>
                 <strong className="cart-total-value">{formatPrice(totalAmount)}</strong>
-            </div> */}
+            </div>
 
             {/* Lưu ý về việc giữ phòng */}
             <div className="cart-hold-alert">

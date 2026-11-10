@@ -48,21 +48,6 @@ export interface BookingDTO {
   roomTypeName?: string;
 }
 
-/** Hóa đơn của đơn đặt phòng (GET /api/manager/bookings/{id}/invoices) */
-export interface InvoiceItem {
-  id: number;
-  invoiceType: 'BOOKING' | 'EXTRA_FEE' | string;
-  taxPercent: number;
-  amount: number;
-  paymentMethod?: string | null;
-  note?: string | null;
-  status: 'UNPAID' | 'PAID' | 'EXPIRED' | 'REFUNDED' | string;
-  createAt: string;
-  payerBankName?: string | null;
-  payerAccountLast4?: string | null;
-  payerAccountHolder?: string | null;
-}
-
 export interface ExtraFeeItem {
   id: number;
   amount: number;

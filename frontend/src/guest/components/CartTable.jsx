@@ -12,9 +12,9 @@ const CartTable = ({ rooms, onRemoveRoom }) => {
                     <thead>
                         <tr>
                             <th>Phòng</th>
-                            {/* <th>Thời gian lưu trú</th>
-                            <th>Số đêm</th> */}
-                            {/* <th>Tạm tính</th> */}
+                            <th>Thời gian lưu trú</th>
+                            <th>Số đêm</th>
+                            <th>Tạm tính</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -31,7 +31,7 @@ const CartTable = ({ rooms, onRemoveRoom }) => {
                                             </div>
                                             {problem && <div className="cart-room-problem">{problem}</div>}
                                         </td>
-                                        {/* <td>
+                                        <td>
                                             <div className="cart-stay-period">
                                                 <svg
                                                     width="14"
@@ -48,9 +48,9 @@ const CartTable = ({ rooms, onRemoveRoom }) => {
                                                 </svg>
                                                 <span>{formatDate(room.checkIn)} - {formatDate(room.checkOut)}</span>
                                             </div>
-                                        </td> */}
-                                        {/* <td className="cart-guests-cell">{countNights(room.checkIn, room.checkOut)} đêm</td>
-                                        <td className="cart-cost-cell">{formatPrice(getRoomCost(room))}</td> */}
+                                        </td>
+                                        <td className="cart-guests-cell">{countNights(room.checkIn, room.checkOut)} đêm</td>
+                                        <td className="cart-cost-cell">{formatPrice(getRoomCost(room))}</td>
                                         <td>
                                             <button
                                                 type="button"

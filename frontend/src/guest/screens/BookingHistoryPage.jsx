@@ -5,14 +5,13 @@ import HistoryHeaderFilter from '../components/HistoryHeaderFilter';
 import HistoryStats from '../components/HistoryStats';
 import HistoryTable from '../components/HistoryTable';
 import { useCurrentUser } from '../utils/authStore';
-import { parseBookingCode } from '../utils/orderStore';
-import { useMyBookings } from '../hooks/useMyBookings';
+import { formatBookingCode, getOrdersOfAccount } from '../utils/orderStore';
+import { useAccountCancellations } from '../utils/useAccountCancellations';
 import '../styles/BookingHistoryPage.css';
 
 const BookingHistoryPage = () => {
     const user = useCurrentUser();
-    // Lịch sử lấy từ database (API #8), gồm cả thông tin hủy đơn
-    const { bookings, loading, error, reload } = useMyBookings(user.accountID);
+    useAccountCancellations(user.accountID);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('ALL');
     const location = useLocation();
@@ -26,10 +25,13 @@ const BookingHistoryPage = () => {
         }
     }, [location.pathname, location.state, navigate]);
 
+    const bookings = getOrdersOfAccount(user.accountID);
+
     // Lọc đơn hàng theo mã đơn và trạng thái
     const filteredBookings = bookings.filter((order) => {
-        // Mã đơn là bookingID: gõ "16" hoặc "#16" đều tìm được
-        const matchesSearch = String(order.id).includes(parseBookingCode(searchTerm));
+        const matchesSearch = formatBookingCode(order)
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase());
         const matchesStatus = statusFilter === 'ALL' || order.status === statusFilter;
         return matchesSearch && matchesStatus;
     });
@@ -47,14 +49,7 @@ const BookingHistoryPage = () => {
                     setStatusFilter={setStatusFilter}
                 />
                 <HistoryStats bookings={bookings} />
-                {loading && <p className="booking-history-state">Đang tải lịch sử đặt phòng...</p>}
-                {error && (
-                    <p className="booking-history-state error">
-                        {error}{' '}
-                        <button type="button" className="btn-history-retry" onClick={reload}>Thử lại</button>
-                    </p>
-                )}
-                {!loading && !error && <HistoryTable bookings={filteredBookings} />}
+                <HistoryTable bookings={filteredBookings} />
             </main>
         </div>
     );

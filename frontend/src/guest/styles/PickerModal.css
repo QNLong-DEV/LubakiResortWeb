@@ -65,9 +65,8 @@
 /* Tìm kiếm & lọc loại phòng */
 .picker-tools {
     display: flex;
-    flex-direction: column;     /* ô tìm kiếm ở trên, các nút lọc ở dưới */
-    align-items: stretch;
-    gap: 10px;
+    align-items: center;
+    gap: 12px;
     padding: 0 22px 14px;
     border-bottom: 1px solid #262626;
 }
@@ -105,13 +104,11 @@
 
 .picker-types {
     display: flex;
-    flex-wrap: wrap;            /* tên loại lấy từ database có thể dài, hết chỗ thì xuống dòng */
+    flex-shrink: 0;
     gap: 6px;
 }
 
 .picker-type {
-    flex-shrink: 0;
-    white-space: nowrap;        /* không ngắt chữ giữa tên một loại */
     padding: 7px 11px;
     background-color: #141414;
     border: 1px solid #2e2e2e;
@@ -367,12 +364,13 @@
         padding: 10px;
     }
 
-    /* Màn hình hẹp: các nút lọc nằm trên một hàng, vuốt ngang để xem */
+    .picker-tools {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
     .picker-types {
-        flex-wrap: nowrap;
         overflow-x: auto;
-        padding-bottom: 4px;
-        scrollbar-width: thin;
     }
 
     .picker-item {
