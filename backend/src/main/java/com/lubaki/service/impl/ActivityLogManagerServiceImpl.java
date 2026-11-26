@@ -2,11 +2,13 @@ package com.lubaki.service.impl;
 
 import com.lubaki.dto.ActivityLogsDTO;
 import com.lubaki.entity.ActivityLog;
+import com.lubaki.enums.ActivityLogStatus;
 import com.lubaki.repository.ActivityLogRepository;
 import com.lubaki.service.ActivityLogManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -20,8 +22,19 @@ public class ActivityLogManagerServiceImpl implements ActivityLogManagerService 
     }
 
     @Override
-    public ActivityLog save(ActivityLog a) {
-        return activityLogRepository.save(a);
+    public ActivityLog record(String action, String target, String description, String beforeData, String afterData) {
+        ActivityLog log = new ActivityLog();
+        log.setAction(action);
+        log.setTarget(target);
+        log.setDescription(description);
+        log.setBeforeData(beforeData);
+        log.setAfterData(afterData);
+        // Chưa có phiên đăng nhập phía server nên chưa biết ID người thực hiện (hạng mục K1)
+        log.setPerformedBy("Quản lý");
+        log.setPerformerId(null);
+        log.setStatus(ActivityLogStatus.SUCCESS);
+        log.setCreatedAt(LocalDateTime.now());
+        return activityLogRepository.save(log);
     }
 
     @Override

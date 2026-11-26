@@ -190,7 +190,7 @@ export interface ChatMessageDTO {
   createdAt: string;
   accountID: number;
   senderName: string;
-  senderRole: 'CUSTOMER' | 'MANAGER' | 'STAFF' | string;
+  senderRole: 'CUSTOMER' | 'MANAGER' | string;
 }
 
 export interface CustomerDTO {
@@ -261,6 +261,7 @@ export interface StaticsDTO {
   doanhThuBooking: number | undefined;
   totalDoanhThu: number;
   doanhThuPhuThu: number;
+  doanhThuPhiPhat: number;   // phí phạt hủy / khách không đến, ghi nhận theo ngày hủy (QTJ-02)
 }
 
 export interface RoomTypeStatDTO {

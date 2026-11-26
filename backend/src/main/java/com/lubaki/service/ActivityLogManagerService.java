@@ -7,6 +7,13 @@ import java.util.List;
 
 public interface ActivityLogManagerService {
     List<ActivityLogsDTO> getAll();
-    ActivityLog save(ActivityLog a);
+
     List<ActivityLogsDTO> getByCreatedAtDesc();
+
+    /**
+     * Ghi một dòng nhật ký thao tác của nhân viên quản lý.
+     * @param beforeData dữ liệu trước khi thay đổi (null khi thêm mới)
+     * @param afterData  dữ liệu sau khi thay đổi
+     */
+    ActivityLog record(String action, String target, String description, String beforeData, String afterData);
 }

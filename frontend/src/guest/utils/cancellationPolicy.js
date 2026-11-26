@@ -3,13 +3,13 @@ import { countNights, getToday } from './roomAvailability';
 export const REFUND_PROCESSING_TIME = '5–10 ngày';
 
 // Xếp từ mức sớm nhất, đơn thuộc mức đầu tiên có số ngày còn lại >= minDays.
-// Hủy trước đúng 07 ngày vẫn được hoàn 100% nên mức hủy sớm bắt đầu từ 07 ngày.
+// Theo quy tắc QTD-01 (đã chốt): >= 7 ngày hoàn 100%; 3–6 ngày hoàn 50%; < 3 ngày hoặc không đến: 0%.
 export const cancellationTiers = [
     {
         id: 'EARLY',
         minDays: 7,
         penaltyPercent: 0,
-        title: 'Hủy sớm · Trước 07 ngày',
+        title: 'Hủy sớm · Từ 07 ngày trở lên',
         outcome: 'Miễn phí hủy · Hoàn 100%',
         summary: 'Hủy sớm · Miễn phí hủy phòng',
         description:
@@ -19,11 +19,11 @@ export const cancellationTiers = [
         id: 'STANDARD',
         minDays: 3,
         penaltyPercent: 50,
-        title: 'Từ 03 đến dưới 07 ngày',
+        title: 'Từ 03 đến 06 ngày',
         outcome: 'Phí phạt 50% giá trị đơn',
-        summary: 'Hủy từ 03 đến dưới 07 ngày · Phí phạt 50%',
+        summary: 'Hủy từ 03 đến 06 ngày · Phí phạt 50%',
         description:
-            'Hủy từ 03 đến dưới 07 ngày trước check-in: phí phạt tương đương 50% tổng giá trị đơn đặt phòng (hoặc bằng giá trị 1 đêm lưu trú đầu tiên, tùy quy định của ban quản lý). Số tiền còn lại được hoàn trả.',
+            'Hủy từ 03 đến 06 ngày trước check-in: phí phạt tương đương 50% tổng giá trị đơn đặt phòng. Số tiền còn lại được hoàn trả.',
     },
     {
         id: 'LATE',

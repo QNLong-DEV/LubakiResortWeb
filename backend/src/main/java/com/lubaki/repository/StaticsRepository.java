@@ -11,55 +11,73 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * Thống kê doanh thu – nguồn duy nhất, dùng chung cho trang Báo cáo và Dashboard.
+ * <ul>
+ *   <li>QTJ-01: doanh thu lưu trú (hóa đơn BOOKING) và phụ thu (EXTRA_FEE) đã thanh toán của các đơn
+ *       đã trả phòng (CHECKED_OUT), ghi nhận theo ngày check-out (ngày trả phòng muộn nhất trong BookingDetails).</li>
+ *   <li>QTJ-02: phí phạt hủy / khách không đến, ghi nhận theo ngày hủy (BookingCancellations.cancelledAt),
+ *       bằng số tiền thực giữ lại = đã thanh toán − đã hoàn.</li>
+ *   <li>Tổng doanh thu = lưu trú + phụ thu + phí phạt. Số tiền hóa đơn đã gồm thuế nên không cộng thuế lần nữa.</li>
+ * </ul>
+ */
 public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
-    @Query(value = """
+
+    /** Doanh thu lưu trú và phụ thu; nối thêm điều kiện lọc theo d.checkOutDate. */
+    String STAY_REVENUE = """
             SELECT
-                COALESCE(SUM(CASE WHEN invoiceType = 'BOOKING' THEN amount ELSE 0 END), 0) AS doanhThuBooking,
-                COALESCE(SUM(CASE WHEN invoiceType = 'EXTRA_FEE' THEN amount ELSE 0 END), 0) AS doanhThuPhuThu,
-                COALESCE(SUM(amount), 0) AS totalDoanhThu
-            FROM invoices i
-            WHERE status = 'PAID'
-              AND invoiceType IN ('BOOKING', 'EXTRA_FEE')
-            """, nativeQuery = true)
+                COALESCE(SUM(CASE WHEN i.invoiceType = 'BOOKING' THEN i.amount ELSE 0 END), 0) AS stayRevenue,
+                COALESCE(SUM(CASE WHEN i.invoiceType = 'EXTRA_FEE' THEN i.amount ELSE 0 END), 0) AS extraRevenue
+            FROM Invoices i
+            JOIN Bookings b ON b.bookingID = i.bookingID
+            JOIN (
+                SELECT bookingID, MAX(checkOutDate) AS checkOutDate
+                FROM BookingDetails
+                GROUP BY bookingID
+            ) d ON d.bookingID = i.bookingID
+            WHERE i.status = 'PAID'
+              AND i.invoiceType IN ('BOOKING', 'EXTRA_FEE')
+              AND b.status = 'CHECKED_OUT'
+            """;
+
+    /** Phí phạt thực thu; nối thêm điều kiện lọc theo c.cancelledAt. */
+    String PENALTY_REVENUE = """
+            SELECT COALESCE(SUM(GREATEST(c.paidAmount - c.refundAmount, 0)), 0) AS penaltyRevenue
+            FROM BookingCancellations c
+            WHERE 1 = 1
+            """;
+
+    String SELECT_TOTALS = """
+            SELECT
+                s.stayRevenue AS doanhThuBooking,
+                s.extraRevenue AS doanhThuPhuThu,
+                p.penaltyRevenue AS doanhThuPhiPhat,
+                s.stayRevenue + s.extraRevenue + p.penaltyRevenue AS totalDoanhThu
+            FROM (
+            """;
+
+    String MONTH_FILTER_STAY = " AND MONTH(d.checkOutDate) = :month AND YEAR(d.checkOutDate) = :year ";
+    String MONTH_FILTER_PENALTY = " AND MONTH(c.cancelledAt) = :month AND YEAR(c.cancelledAt) = :year ";
+
+    /** Doanh thu của một tháng – Dashboard dùng lại đúng câu này (DashBoardRepository). */
+    String MONTH_TOTALS = SELECT_TOTALS + STAY_REVENUE + MONTH_FILTER_STAY
+            + ") s CROSS JOIN (" + PENALTY_REVENUE + MONTH_FILTER_PENALTY + ") p";
+
+    @Query(value = SELECT_TOTALS + STAY_REVENUE + ") s CROSS JOIN (" + PENALTY_REVENUE + ") p", nativeQuery = true)
     StaticsDTO getThongKeByAll();
 
-    @Query(value = """
-            SELECT
-                COALESCE(SUM(CASE WHEN invoiceType = 'BOOKING' THEN amount ELSE 0 END), 0) AS doanhThuBooking,
-                COALESCE(SUM(CASE WHEN invoiceType = 'EXTRA_FEE' THEN amount ELSE 0 END), 0) AS doanhThuPhuThu,
-                COALESCE(SUM(amount), 0) AS totalDoanhThu
-            FROM invoices i
-            WHERE status = 'PAID'
-              AND invoiceType IN ('BOOKING', 'EXTRA_FEE')
-              AND MONTH(i.createAt) = :month
-              AND YEAR(i.createAt) = :year
-            """, nativeQuery = true)
+    @Query(value = MONTH_TOTALS, nativeQuery = true)
     StaticsDTO getThongKeByMonthAndYear(@Param("month") Integer month, @Param("year") Integer year);
 
-    @Query(value = """
-            SELECT
-                COALESCE(SUM(CASE WHEN invoiceType = 'BOOKING' THEN amount ELSE 0 END), 0) AS doanhThuBooking,
-                COALESCE(SUM(CASE WHEN invoiceType = 'EXTRA_FEE' THEN amount ELSE 0 END), 0) AS doanhThuPhuThu,
-                COALESCE(SUM(amount), 0) AS totalDoanhThu
-            FROM invoices i
-            WHERE status = 'PAID'
-              AND invoiceType IN ('BOOKING', 'EXTRA_FEE')
-              AND DAY(i.createAt) = :day
-              AND MONTH(i.createAt) = :month
-              AND YEAR(i.createAt) = :year
-            """, nativeQuery = true)
+    @Query(value = SELECT_TOTALS + STAY_REVENUE
+            + " AND DAY(d.checkOutDate) = :day AND MONTH(d.checkOutDate) = :month AND YEAR(d.checkOutDate) = :year "
+            + ") s CROSS JOIN (" + PENALTY_REVENUE
+            + " AND DAY(c.cancelledAt) = :day AND MONTH(c.cancelledAt) = :month AND YEAR(c.cancelledAt) = :year "
+            + ") p", nativeQuery = true)
     StaticsDTO getThongKeByDayAndMonthAndYear(@Param("day") Integer day, @Param("month") Integer month, @Param("year") Integer year);
 
-    @Query(value = """
-            SELECT
-                COALESCE(SUM(CASE WHEN invoiceType = 'BOOKING' THEN amount ELSE 0 END), 0) AS doanhThuBooking,
-                COALESCE(SUM(CASE WHEN invoiceType = 'EXTRA_FEE' THEN amount ELSE 0 END), 0) AS doanhThuPhuThu,
-                COALESCE(SUM(amount), 0) AS totalDoanhThu
-            FROM invoices i
-            WHERE status = 'PAID'
-              AND invoiceType IN ('BOOKING', 'EXTRA_FEE')
-              AND YEAR(i.createAt) = :year
-            """, nativeQuery = true)
+    @Query(value = SELECT_TOTALS + STAY_REVENUE + " AND YEAR(d.checkOutDate) = :year "
+            + ") s CROSS JOIN (" + PENALTY_REVENUE + " AND YEAR(c.cancelledAt) = :year ) p", nativeQuery = true)
     StaticsDTO getThongKeByYear(@Param("year") Integer year);
 
     @Query(value = "SELECT \n" +

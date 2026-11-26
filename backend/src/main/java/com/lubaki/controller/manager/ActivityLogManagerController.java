@@ -1,13 +1,16 @@
 package com.lubaki.controller.manager;
 
 import com.lubaki.dto.ActivityLogsDTO;
-import com.lubaki.entity.ActivityLog;
 import com.lubaki.service.ActivityLogManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Chỉ cho phép đọc nhật ký thao tác. Đã bỏ API POST ghi log từ client:
+ * log chỉ được backend ghi khi thực hiện thao tác (tài liệu mục 2.3.2).
+ */
 @RestController
 @RequestMapping("/api/manager/activityLogs")
 @CrossOrigin(origins = "http://localhost:5173")
@@ -19,13 +22,8 @@ public class ActivityLogManagerController {
     public List<ActivityLogsDTO> getAll(){
         return activityLogManagerService.getAll();
     }
-    @PostMapping
-    public ActivityLog save(@RequestBody ActivityLog a){
-        return activityLogManagerService.save(a);
-    }
-
     @GetMapping("/createdAt")
-    List<ActivityLogsDTO> getByCreatedAt(){
+    public List<ActivityLogsDTO> getByCreatedAt(){
         return activityLogManagerService.getByCreatedAtDesc();
     }
 }

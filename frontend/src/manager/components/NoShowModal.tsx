@@ -2,9 +2,6 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { Button } from './UI';
 
-// Phần quản lý chưa có đăng nhập nên tạm ghi nhận theo tài khoản manager01, giống MessagesScreen
-const CURRENT_STAFF_ACCOUNT_ID = 4;
-
 export function NoShowModal({
   bookingId,
   close,
@@ -22,8 +19,9 @@ export function NoShowModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    // Không gửi cancelledBy: phân hệ quản lý chưa có đăng nhập, backend tự ghi nhận theo tài khoản
+    // quản lý đang hoạt động (trước đây gửi cứng ID 4 là tài khoản khách hàng nên luôn bị từ chối)
     axios.post(`http://localhost:8080/api/manager/bookings/${bookingId}/no-show`, {
-      cancelledBy: CURRENT_STAFF_ACCOUNT_ID,
       note: note.trim()
     })
       .then(() => {

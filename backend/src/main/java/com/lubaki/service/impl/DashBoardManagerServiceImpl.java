@@ -1,7 +1,6 @@
 package com.lubaki.service.impl;
 
 import com.lubaki.dto.*;
-import com.lubaki.entity.ActivityLog;
 import com.lubaki.repository.ActivityLogRepository;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.DashBoardRepository;
@@ -21,11 +20,12 @@ public class DashBoardManagerServiceImpl implements DashBoardManagerService {
     private final BookingRepository bookingRepository;
 
     @Override
-    public DashBoardDTO2 getDoanhThuPhongTheoThang(int month) {
-        DashBoardDTO dashBoardDTO = dashBoardRepository.getDoanhThuPhongTheoThang(month);
+    public DashBoardDTO2 getDoanhThuPhongTheoThang(int month, int year) {
+        DashBoardDTO dashBoardDTO = dashBoardRepository.getDoanhThuPhongTheoThang(month, year);
         List<ActivityLogsDTO> activityLog = activityLogRepository.getByCreatedAtDesc();
-        StaticsDTO staticsDTO = staticsRepository.getThongKeByAll();
+        // Cùng kỳ (tháng / năm) và cùng cách tính với trang Báo cáo, nên các con số khớp nhau
+        StaticsDTO staticsDTO = staticsRepository.getThongKeByMonthAndYear(month, year);
         List<BookingDTO> bookingDTOS = bookingRepository.getBookingsByCreatedAtDESC();
-        return new DashBoardDTO2(dashBoardDTO, activityLog, staticsDTO,bookingDTOS);
+        return new DashBoardDTO2(dashBoardDTO, activityLog, staticsDTO, bookingDTOS);
     }
 }

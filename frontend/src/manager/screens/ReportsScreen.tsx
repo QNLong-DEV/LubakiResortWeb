@@ -113,6 +113,11 @@ export function ReportsScreen() {
           <b>{data?.doanhThuPhuThu?.toLocaleString()} ₫</b>
           <small>{percentPhuThu(data?.doanhThuPhuThu ?? 0, data?.totalDoanhThu ?? 0)} tổng doanh thu</small>
         </div>
+        <div className="card">
+          <p>Phí phạt hủy</p>
+          <b>{(data?.doanhThuPhiPhat ?? 0).toLocaleString()} ₫</b>
+          <small>Ghi nhận theo ngày hủy · {percentPhuThu(data?.doanhThuPhiPhat ?? 0, data?.totalDoanhThu ?? 0)} tổng doanh thu</small>
+        </div>
       </div>
 
       <div className="report-grid">

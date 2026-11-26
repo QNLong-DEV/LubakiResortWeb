@@ -1,10 +1,8 @@
 package com.lubaki.service.impl;
 
-import com.lubaki.enums.ActivityLogStatus;
 import com.lubaki.enums.RoomStatus;
 import com.lubaki.dto.RoomDTO;
 import com.lubaki.dto.RoomDetailDTO;
-import com.lubaki.entity.ActivityLog;
 import com.lubaki.entity.Floor;
 import com.lubaki.entity.Room;
 import com.lubaki.entity.RoomType;
@@ -17,7 +15,6 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -52,6 +49,7 @@ public class RoomManagerServiceImpl implements RoomService {
     public Room updateRoom(Integer roomId, Room room) {
         Room r = roomRepository.findById(roomId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng với ID: " + roomId));
+        String beforeData = describe(r);   // dữ liệu trước khi thay đổi, cho nhật ký thao tác
         r.setRoomNumber(room.getRoomNumber());
         r.setRoomName(room.getRoomName());
         r.setDescription(room.getDescription());
@@ -72,15 +70,8 @@ public class RoomManagerServiceImpl implements RoomService {
                 roomRepository.insertRoomImage(room.getImageUrl().trim(), r.getId());
             }
         }
-        String actionName = actionNameOf(r.getStatus());
-        ActivityLog log = new ActivityLog();
-        log.setAction(actionName);
-        log.setTarget("Phòng #" + roomId);
-        log.setDescription("Chuyển trạng thái sang " + r.getStatus());
-        log.setPerformedBy("Quản lý");
-        log.setStatus(ActivityLogStatus.SUCCESS);
-        log.setCreatedAt(LocalDateTime.now());
-        activityLogManagerService.save(log);
+        activityLogManagerService.record(actionNameOf(r.getStatus()), "Phòng #" + roomId,
+                "Cập nhật thông tin phòng", beforeData, describe(updated, room.getImageUrl()));
         return updated;
     }
 
@@ -104,15 +95,9 @@ public class RoomManagerServiceImpl implements RoomService {
         if (r.getImageUrl() != null && !r.getImageUrl().trim().isEmpty()) {
             roomRepository.insertRoomImage(r.getImageUrl().trim(), savedRoom.getId());
         }
-        String actionName = actionNameOf(r.getStatus());
-        ActivityLog log = new ActivityLog();
-        log.setAction(actionName);
-        log.setTarget("Room #" + r.getId());
-        log.setDescription("Chuyển trạng thái sang " +r.getStatus());
-        log.setPerformedBy("Quản lý");
-        log.setStatus(ActivityLogStatus.SUCCESS);
-        log.setCreatedAt(LocalDateTime.now());
-        activityLogManagerService.save(log);
+        // Thêm mới: không có dữ liệu trước
+        activityLogManagerService.record(actionNameOf(savedRoom.getStatus()), "Phòng #" + savedRoom.getId(),
+                "Tạo phòng mới", null, describe(savedRoom, r.getImageUrl()));
         return savedRoom;
     }
 
@@ -129,6 +114,19 @@ public class RoomManagerServiceImpl implements RoomService {
     @Override
     public List<Map<String, Object>> getFloorsMetadata() {
         return roomRepository.getFloorsMetadata();
+    }
+
+    // Ảnh chụp các trường chính của phòng, dùng cho dữ liệu trước / sau trong nhật ký thao tác
+    private static String describe(Room room) {
+        return describe(room, null);
+    }
+
+    private static String describe(Room room, String imageUrl) {
+        String text = String.format("roomNumber=%s, roomName=%s, basePrice=%s, status=%s, floorId=%s, roomTypeId=%s",
+                room.getRoomNumber(), room.getRoomName(), room.getBasePrice(), room.getStatus(),
+                room.getFloor() != null ? room.getFloor().getId() : null,
+                room.getRoomType() != null ? room.getRoomType().getId() : null);
+        return imageUrl != null && !imageUrl.isBlank() ? text + ", imageUrl=" + imageUrl.trim() : text;
     }
 
     private static String actionNameOf(RoomStatus status) {

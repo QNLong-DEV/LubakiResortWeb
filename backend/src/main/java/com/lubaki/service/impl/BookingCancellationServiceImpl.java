@@ -1,6 +1,7 @@
 package com.lubaki.service.impl;
 
 import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.AccountStatus;
 import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.RefundStatus;
 import com.lubaki.dto.BookingCancellationResponse;
@@ -30,21 +31,35 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
 
     private static final String NO_SHOW_REASON = "Khách không đến";
     private static final BigDecimal FULL_PENALTY_PERCENT = BigDecimal.valueOf(100);
-    private static final Set<AccountRole> STAFF_ROLES = Set.of(AccountRole.MANAGER, AccountRole.STAFF);
+    // Hệ thống chỉ có hai vai trò: khách hàng và nhân viên quản lý (đã bỏ role STAFF)
+    private static final Set<AccountRole> STAFF_ROLES = Set.of(AccountRole.MANAGER);
     private static final Set<BookingStatus> CANCELLABLE_STATUSES = Set.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
 
     private final BookingCancellationRepository cancellationRepository;
     private final BookingRepository bookingRepository;
     private final AccountRepository accountRepository;
 
+    /**
+     * Tài khoản quản lý ghi nhận thao tác. Có truyền ID thì ID đó phải là tài khoản quản lý;
+     * không truyền thì dùng tài khoản quản lý đang hoạt động đầu tiên, vì phân hệ quản lý chưa có
+     * đăng nhập phía server (hạng mục K1). Khi có đăng nhập, thay bằng tài khoản trong phiên.
+     */
+    private Account resolveManager(Integer accountId) {
+        if (accountId != null) {
+            return accountRepository.findById(accountId)
+                    .filter(account -> STAFF_ROLES.contains(account.getRole()))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ nhân viên quản lý mới được ghi nhận khách không đến."));
+        }
+        return accountRepository.findFirstByRoleAndStatusOrderByIdAsc(AccountRole.MANAGER, AccountStatus.ACTIVE)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Không có tài khoản quản lý đang hoạt động để ghi nhận."));
+    }
+
     @Override
     @Transactional
     public BookingCancellationResponse recordNoShow(Integer bookingId, NoShowRequest request) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng."));
-        Account staff = accountRepository.findById(request.cancelledBy())
-                .filter(account -> STAFF_ROLES.contains(account.getRole()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ nhân viên mới được ghi nhận khách không đến."));
+        Account staff = resolveManager(request.cancelledBy());
 
         if (!CANCELLABLE_STATUSES.contains(booking.getStatus())
                 || cancellationRepository.existsByBooking_Id(bookingId)) {

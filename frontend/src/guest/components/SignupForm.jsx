@@ -3,6 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { register } from '../utils/authStore';
 import '../styles/SignupForm.css';
 
+// Cùng quy tắc với PasswordPolicy.REGEX ở backend
+const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{9,100}$/;
+
 const emptyForm = {
     firstName: '',
     lastName: '',
@@ -35,9 +38,10 @@ const SignupForm = () => {
         if (required.some((value) => !value.trim())) {
             return 'Vui lòng nhập đủ họ, tên, tên tài khoản, số điện thoại và email.';
         }
-        // Khớp với quy tắc của RegisterRequest: từ 6 đến 100 ký tự
-        if (form.password.length < 6 || form.password.length > 100) {
-            return 'Mật khẩu phải từ 6 đến 100 ký tự.';
+        // Khớp với PasswordPolicy của backend (tài liệu mục 2.3.2): từ 9 đến 100 ký tự,
+        // có chữ hoa, chữ thường, chữ số và ký tự đặc biệt
+        if (!PASSWORD_PATTERN.test(form.password)) {
+            return 'Mật khẩu phải có từ 9 đến 100 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.';
         }
         if (form.password !== form.confirmPassword) {
             return 'Mật khẩu nhập lại không khớp.';
@@ -148,7 +152,7 @@ const SignupForm = () => {
                         />
                         {passwordToggle(showPassword, setShowPassword, 'Ẩn hoặc hiện mật khẩu')}
                     </div>
-                    <span className="signup-helper-text">Mật khẩu phải có từ 6 ký tự trở lên</span>
+                    <span className="signup-helper-text">Từ 9 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt</span>
                 </div>
 
                 {/* Nhập lại mật khẩu */}

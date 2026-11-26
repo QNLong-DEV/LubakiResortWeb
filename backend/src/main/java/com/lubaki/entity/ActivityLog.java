@@ -2,6 +2,7 @@ package com.lubaki.entity;
 
 import com.lubaki.enums.ActivityLogStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
@@ -9,7 +10,13 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
+/**
+ * Nhật ký thao tác của nhân viên quản lý (tài liệu mục 2.3.2).
+ * Chỉ backend ghi log qua ActivityLogManagerService.record(...); không có API thêm / sửa / xóa log.
+ * @Immutable: Hibernate không cập nhật bản ghi log sau khi đã ghi.
+ */
 @Entity
+@Immutable
 @Table(name = "ActivityLogs")
 @Data
 @AllArgsConstructor
@@ -30,7 +37,18 @@ public class ActivityLog {
     private String description; // Chi tiết thao tác
 
     @Column(name = "performedBy", nullable = false, length = 100)
-        private String performedBy = "Quản lý hệ thống"; // Người thực hiện
+    private String performedBy = "Quản lý hệ thống"; // Tên người thực hiện
+
+    // ID tài khoản người thực hiện. Hiện để trống vì backend chưa có phiên đăng nhập (chờ hạng mục K1)
+    @Column(name = "performerId")
+    private Integer performerId;
+
+    // Dữ liệu trước và sau khi thay đổi (null khi thêm mới / không có dữ liệu sau)
+    @Column(name = "beforeData", columnDefinition = "TEXT")
+    private String beforeData;
+
+    @Column(name = "afterData", columnDefinition = "TEXT")
+    private String afterData;
 
     @Enumerated(EnumType.STRING)
 
