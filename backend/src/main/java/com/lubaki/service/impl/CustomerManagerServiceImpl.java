@@ -1,11 +1,9 @@
 package com.lubaki.service.impl;
 
 import com.lubaki.enums.AccountStatus;
-import com.lubaki.enums.ActivityLogStatus;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.CustomerDTO;
 import com.lubaki.entity.Account;
-import com.lubaki.entity.ActivityLog;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.service.ActivityLogManagerService;
@@ -48,8 +46,21 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
         if (status == null) {
             throw new IllegalArgumentException("Trạng thái không được để trống!");
         }
+        String beforeData = accountRepository.findById(id)
+                .map(account -> "status=" + account.getStatus())
+                .orElse(null);
 
         accountRepository.updateCustomerStatus(id, status.name());
+        activityLogManagerService.record(actionNameOf(status), "Khách hàng #" + id,
+                "Chuyển trạng thái tài khoản sang " + status, beforeData, "status=" + status);
+    }
+
+    private static String actionNameOf(AccountStatus status) {
+        return switch (status) {
+            case ACTIVE -> "Khách hàng khả dụng";
+            case INACTIVE -> "Khách hàng ngưng hoạt động";
+            case BANNED -> "Khóa tài khoản khách hàng";
+        };
     }
 
     @Override
@@ -58,21 +69,11 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy khách hàng với ID: " + id));
 
+        String beforeData = "status=" + account.getStatus();
         accountRepository.save(account);
         AccountStatus newStatus = c.getStatus() != null ? c.getStatus() : account.getStatus();
-        String actionName = switch (newStatus) {
-            case ACTIVE -> "Khách hàng khả dụng";
-            case INACTIVE -> "Khách hàng ngưng hoạt động";
-            case BANNED -> "Khóa tài khoản khách hàng";
-        };
-        ActivityLog log = new ActivityLog();
-        log.setAction(actionName);
-        log.setTarget("Khach Hang #" + id);
-        log.setDescription("Chuyển trạng thái sang " + newStatus);
-        log.setPerformedBy("Quản lý");
-        log.setStatus(ActivityLogStatus.SUCCESS);
-        log.setCreatedAt(LocalDateTime.now());
-        activityLogManagerService.save(log);
+        activityLogManagerService.record(actionNameOf(newStatus), "Khách hàng #" + id,
+                "Chuyển trạng thái sang " + newStatus, beforeData, "status=" + newStatus);
         return accountRepository.findCustomerDetailById(id);
     }
 }

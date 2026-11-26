@@ -2,6 +2,7 @@ package com.lubaki.repository;
 
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.entity.Booking;
+import com.lubaki.enums.BookingStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -11,11 +12,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Integer> {
+
+    // QTB-02: tài khoản đã có đơn dùng voucher này ở một trong các trạng thái cho trước hay chưa
+    boolean existsByAccount_IdAndVoucher_IdAndStatusIn(Integer accountId, Integer voucherId,
+                                                      Collection<BookingStatus> statuses);
 
     @Query(value = """
         SELECT 

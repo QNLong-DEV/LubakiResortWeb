@@ -34,9 +34,11 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -48,6 +50,9 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
     public static final int HOLD_MINUTES = 15;
     private static final LocalTime CHECK_IN_TIME = LocalTime.of(14, 0);
     private static final LocalTime CHECK_OUT_TIME = LocalTime.of(12, 0);
+    /** Trạng thái đơn được coi là "đã dùng" voucher (QTB-02). */
+    private static final Set<BookingStatus> VOUCHER_USED_STATUSES = EnumSet.of(
+            BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN, BookingStatus.CHECKED_OUT);
 
     private final AccountRepository accountRepository;
     private final RoomRepository roomRepository;
@@ -64,14 +69,16 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
         Account account = findBookingAccount(request.accountId());
 
         // 1. Khóa phòng và voucher trước khi kiểm tra, để đơn khác tạo cùng lúc phải chờ
+        //Lấy danh sách phòng và lock nó trong 1 transaction
         List<Integer> roomIds = request.rooms().stream().map(BookingQuoteRequest.RoomItem::roomId).distinct().toList();
         Map<Integer, Room> rooms = roomRepository.lockRoomsForBooking(roomIds).stream()
                 .collect(Collectors.toMap(Room::getId, Function.identity()));
+        // khóa voucher để usageCount không bị vượt giới hạn
         String voucherCode = normalizeVoucherCode(request.voucherCode());
         Voucher lockedVoucher = voucherCode == null ? null
                 : voucherRepository.lockByVoucherCode(voucherCode).orElse(null);
 
-        // 2. Tính tiền bằng đúng logic của API báo giá (giá lấy từ database)
+        // 2. Tính tiền bằng đúng logic của API báo giá (giá lấy từ database) (validate các dữ liệu phòng, voucher, dịch vụ)
         BookingQuoteResponse quote = bookingQuoteService.quote(
                 new BookingQuoteRequest(request.rooms(), request.services(), voucherCode));
         validate(request, quote, rooms, voucherCode);
@@ -79,6 +86,13 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
         // 3. Bookings: totalOfBooking = tiền phòng + dịch vụ - giảm giá (chưa thuế, chưa có phụ thu)
         LocalDateTime now = LocalDateTime.now();
         Voucher voucher = quote.voucherCode() == null ? null : lockedVoucher;
+        // QTB-02: mỗi tài khoản chỉ dùng một mã voucher một lần.
+        // Đơn đã hủy / bị từ chối / hết hạn không tính là đã dùng (lượt voucher được trả lại).
+        if (voucher != null && bookingRepository.existsByAccount_IdAndVoucher_IdAndStatusIn(
+                account.getId(), voucher.getId(), VOUCHER_USED_STATUSES)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Bạn đã sử dụng mã " + voucher.getVoucherCode() + " cho một đơn khác. Mỗi mã chỉ được dùng một lần.");
+        }
         BigDecimal totalOfBooking = quote.subtotal().subtract(quote.discountAmount());
 
         Booking booking = new Booking();

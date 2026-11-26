@@ -44,7 +44,7 @@ export function DashboardScreen({ openReservation }: DashboardScreenProps) {
     setError('');
 
     axios
-      .get<DashBoardDTO2>(`http://localhost:8080/api/manager/dashboard/month?month=${month}`)
+      .get<DashBoardDTO2>(`http://localhost:8080/api/manager/dashboard/month?month=${month}&year=${new Date().getFullYear()}`)
       .then((res) => {
         setData(res.data);
       })
@@ -182,6 +182,7 @@ export function DashboardScreen({ openReservation }: DashboardScreenProps) {
             <div className="legend">
               <i /> Lưu trú: <b>{formatMoney(statics?.doanhThuBooking)}</b>
               <i className="gold" /> Phụ thu: <b>{formatMoney(statics?.doanhThuPhuThu)}</b>
+              <i className="gray" /> Phí phạt: <b>{formatMoney(statics?.doanhThuPhiPhat)}</b>
             </div>
           </div>
 

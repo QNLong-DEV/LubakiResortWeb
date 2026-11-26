@@ -2,6 +2,8 @@ package com.lubaki.repository;
 
 import com.lubaki.dto.CustomerDTO;
 import com.lubaki.entity.Account;
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.AccountStatus;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -15,6 +17,9 @@ import java.util.Optional;
 @Repository
 public interface AccountRepository extends JpaRepository<Account, Integer> {
     Optional<Account> findByUserName(String userName);
+
+    // Tài khoản đầu tiên (theo ID) có vai trò và trạng thái cho trước, ví dụ quản lý đang hoạt động
+    Optional<Account> findFirstByRoleAndStatusOrderByIdAsc(AccountRole role, AccountStatus status);
     Optional<Account> findByEmail(String email);
     boolean existsByUserName(String userName);
     boolean existsByEmail(String email);

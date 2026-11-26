@@ -211,7 +211,7 @@ export function MessagesScreen() {
               <div className="message-list">
                 <div className="day">LỊCH SỬ TIN NHẮN</div>
                 {messages.map(m => {
-                  const isMine = m.senderRole === 'MANAGER' || m.senderRole === 'STAFF';
+                  const isMine = m.senderRole === 'MANAGER';
                   const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
                   return (
                     <div key={m.messageID} className={`bubble ${isMine ? 'mine' : ''}`}>

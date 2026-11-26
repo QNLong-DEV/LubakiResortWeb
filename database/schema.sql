@@ -305,7 +305,10 @@ CREATE TABLE IF NOT EXISTS `ActivityLogs` (
         action VARCHAR(150) NOT NULL,
         target VARCHAR(150) NULL,
         description TEXT NULL,
+        beforeData TEXT NULL,
+        afterData TEXT NULL,
         performedBy VARCHAR(100) NOT NULL,
+        performerId INT NULL,
         status VARCHAR(30) NOT NULL DEFAULT 'SUCCESS',
         createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT CK_ActivityLogs_status CHECK (status IN ('SUCCESS', 'FAILED'))

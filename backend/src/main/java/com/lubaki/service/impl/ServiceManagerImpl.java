@@ -1,9 +1,7 @@
 package com.lubaki.service.impl;
 
-import com.lubaki.enums.ActivityLogStatus;
 import com.lubaki.enums.ServiceStatus;
 import com.lubaki.dto.ServiceDTO;
-import com.lubaki.entity.ActivityLog;
 import com.lubaki.entity.ServiceEntity;
 import com.lubaki.repository.ServiceRepository;
 import com.lubaki.service.ActivityLogManagerService;
@@ -11,7 +9,6 @@ import com.lubaki.service.ServiceManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -24,16 +21,11 @@ public class ServiceManagerImpl implements ServiceManagerService {
         if (s.getStatus() == null) {
             s.setStatus(ServiceStatus.ACTIVE);
         }
-        String actionName = actionNameOf(s.getStatus());
-        ActivityLog log = new ActivityLog();
-        log.setAction(actionName);
-        log.setTarget("Dich vu #" + s.getId());
-        log.setDescription("Chuyển trạng thái sang " +s.getStatus());
-        log.setPerformedBy("Quản lý");
-        log.setStatus(ActivityLogStatus.SUCCESS);
-        log.setCreatedAt(LocalDateTime.now());
-        activityLogManagerService.save(log);
-        return serviceRepository.save(s);
+        // Lưu trước để nhật ký thao tác có đúng ID dịch vụ vừa tạo
+        ServiceEntity saved = serviceRepository.save(s);
+        activityLogManagerService.record(actionNameOf(saved.getStatus()), "Dịch vụ #" + saved.getId(),
+                "Thêm dịch vụ mới", null, describe(saved));
+        return saved;
     }
 
     @Override
@@ -52,6 +44,7 @@ public class ServiceManagerImpl implements ServiceManagerService {
         if (existing == null) {
             return null;
         }
+        String beforeData = describe(existing);   // dữ liệu trước khi thay đổi, cho nhật ký thao tác
         if (s.getServiceName() != null) {
             existing.setServiceName(s.getServiceName());
         }
@@ -67,21 +60,22 @@ public class ServiceManagerImpl implements ServiceManagerService {
         if (s.getServiceType() != null) {
             existing.setServiceType(s.getServiceType());
         }
-        String actionName = actionNameOf(existing.getStatus());
-        ActivityLog log = new ActivityLog();
-        log.setAction(actionName);
-        log.setTarget("Dich vu #" + existing.getId());
-        log.setDescription("Chuyển trạng thái sang " + existing.getStatus());
-        log.setPerformedBy("Quản lý");
-        log.setStatus(ActivityLogStatus.SUCCESS);
-        log.setCreatedAt(LocalDateTime.now());
-        activityLogManagerService.save(log);
-        return serviceRepository.save(existing);
+        ServiceEntity updated = serviceRepository.save(existing);
+        activityLogManagerService.record(actionNameOf(updated.getStatus()), "Dịch vụ #" + updated.getId(),
+                "Cập nhật dịch vụ", beforeData, describe(updated));
+        return updated;
     }
 
     @Override
     public ServiceDTO getByIdManager(Integer id) {
         return serviceRepository.getByIdManager(id);
+    }
+
+    // Ảnh chụp các trường chính của dịch vụ, dùng cho dữ liệu trước / sau trong nhật ký thao tác
+    private static String describe(ServiceEntity service) {
+        return String.format("serviceName=%s, servicePrice=%s, status=%s, serviceTypeId=%s",
+                service.getServiceName(), service.getServicePrice(), service.getStatus(),
+                service.getServiceType() != null ? service.getServiceType().getId() : null);
     }
 
     private static String actionNameOf(ServiceStatus status) {

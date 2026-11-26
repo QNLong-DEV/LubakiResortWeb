@@ -2,7 +2,7 @@ package com.lubaki.dto;
 
 import com.lubaki.enums.Gender;
 import jakarta.validation.constraints.NotBlank;
-import com.lubaki.enums.Gender;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
@@ -13,7 +13,7 @@ public class RegisterRequest {
     private String userName;
 
     @NotBlank(message = "Mật khẩu không được để trống")
-    @Size(min = 6, max = 100, message = "Mật khẩu phải từ 6 đến 100 ký tự")
+    @Pattern(regexp = PasswordPolicy.REGEX, message = PasswordPolicy.MESSAGE)
     private String passWord;
 
     private String firstName;

@@ -460,6 +460,12 @@ body {
   margin-left: 10px;
 }
 
+/* Phí phạt hủy trong chú thích doanh thu */
+.legend i.gray {
+  background: #9a9a9a;
+  margin-left: 10px;
+}
+
 .chart {
   height: 195px;
   margin: 12px 0 3px;
@@ -1175,7 +1181,7 @@ tbody tr:hover {
 
 .report-kpis {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
 }
 
