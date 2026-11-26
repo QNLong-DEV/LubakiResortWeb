@@ -1,4 +1,4 @@
-package com.lubaki.controller;
+package com.lubaki.controller.manager;
 
 import com.lubaki.enums.BookingStatus;
 import com.lubaki.dto.BookingCancellationResponse;
@@ -105,5 +105,10 @@ public class BookingManagerController {
                 name, phone, email, roomId, checkIn, checkOut, people, accountId);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("bookingID", bookingId, "message", "Tạo đặt phòng thành công"));
+    }
+
+    @GetMapping("/createdAt")
+    List<BookingDTO> getByCreatedAtDesc(){
+        return bookingService.getBookingsByCreatedAtDESC();
     }
 }

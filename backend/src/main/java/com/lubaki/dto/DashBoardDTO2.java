@@ -6,7 +6,8 @@ import java.util.List;
 
 public record DashBoardDTO2(
         DashBoardDTO dashBoardDTO,
-        List<ActivityLog> a,
-        StaticsDTO staticsDTO
+        List<ActivityLogsDTO> a,
+        StaticsDTO staticsDTO,
+        List<BookingDTO> bookingDTOS
 ) {
 }

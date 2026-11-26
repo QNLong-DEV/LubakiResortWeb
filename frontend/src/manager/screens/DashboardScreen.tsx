@@ -1,112 +1,190 @@
-import { Icon } from '../components/Icon';
-import { reservationsData } from '../data/mockData';
-import { ReservationTable } from './ReservationsScreen';
-import { Reservation } from '../types';
 import { useEffect, useState } from 'react';
-import {DashBoardDTO2,DashBoardDTO,ActivityLogsDTO,StaticsDTO} from "./../types"
 import axios from 'axios';
+import { Icon } from '../components/Icon';
+import { Badge } from '../components/UI';
+import { ReservationTable } from './ReservationsScreen';
+import { ACTIVITY_LOG_STATUS, statusMeta } from '../statuses';
+import { BookingDTO, DashBoardDTO2 } from '../types';
+
 interface DashboardScreenProps {
-  openReservation: (r: Reservation) => void;
+  openReservation: (r: BookingDTO) => void;
+}
+
+function formatMoney(value?: number | null) {
+  if (value == null) return '0 ₫';
+  return `${new Intl.NumberFormat('vi-VN').format(value)} ₫`;
+}
+
+function formatDateTime(value?: string) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+  });
+}
+
+function calcPercent(part = 0, total = 0) {
+  if (!total) return 0;
+  return Math.round((part / total) * 100);
 }
 
 export function DashboardScreen({ openReservation }: DashboardScreenProps) {
   const [data, setData] = useState<DashBoardDTO2 | null>(null);
-  const [staticsData, setStaticsData] = useState<StaticsDTO | null>(null);
-  const [loading,setLoading] = useState(false);
-  const [error,setError] = useState(false);
+  const [month, setMonth] = useState<number>(new Date().getMonth() + 1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
- const fetchData = () => {
+  // Gọi API lấy toàn bộ dữ liệu DashBoardDTO2 theo tháng
+  useEffect(() => {
     setLoading(true);
-    axios.get('http://localhost:8080/api/manager/dashboard/month?month=11')
-      .then(res => {
+    setError('');
+
+    axios
+      .get<DashBoardDTO2>(`http://localhost:8080/api/manager/dashboard/month?month=${month}`)
+      .then((res) => {
         setData(res.data);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error('Lỗi tải dashboard:', err);
+        setError('Không thể tải dữ liệu tổng quan từ máy chủ.');
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [month]);
 
-    axios.get('http://localhost:8080/api/manager/dashboard/statistics')
-      .then(res => {
-        setStaticsData(res.data);
-      })
-      .catch(() => {});
-  };
-  useEffect(() => {
-    fetchData();
-  },[])
+  // Tách 4 phần dữ liệu từ DashBoardDTO2 cho dễ đọc
+  const dashBoard = data?.dashBoardDTO;
+  const activityLogs = data?.a ?? [];
+  const statics = data?.staticsDTO;
+  const bookings = data?.bookingDTOS ?? data?.bookingDTO ?? [];
 
-  const dashboard = data?.dashBoardDTO;
-  const activityLogs = data?.a;
-  const statics = data?.staticsDTO || staticsData;
+  const totalRoom = dashBoard?.totalRoom ?? 0;
+  const availableRoom = dashBoard?.availableRoom ?? 0;
+  const bookedRoom = dashBoard?.bookedRoom ?? 0;
+  const unavailableRoom = dashBoard?.unavailableRoom ?? 0;
 
-  const formatMoney = (val?: number | null) => {
-    if (val == null) return '0 ₫';
-    return new Intl.NumberFormat('vi-VN').format(val) + ' ₫';
-  };
-  
+  const bookedPct = calcPercent(bookedRoom, totalRoom);
+  const availablePct = calcPercent(availableRoom, totalRoom);
+
   const kpis = [
-    ['Tổng số phòng', String(dashboard?.totalRoom ?? 0), '100% công suất thiết kế', 'bed'],
-    ['Phòng còn trống', String(dashboard?.availableRoom ?? 0), dashboard?.totalRoom ? `${((dashboard.availableRoom / dashboard.totalRoom) * 100).toFixed(1)}% tổng số phòng` : '0% tổng số phòng', 'grid'],
-    ['Phòng đang sử dụng', String(dashboard?.bookedRoom ?? 0), 'Tăng 3 phòng hôm nay', 'users'],
-    ['Phòng tạm ngưng', String(dashboard?.unavailableRoom ?? 0), '2 phòng đang bảo trì', 'clock']
+    {
+      label: 'Tổng số phòng',
+      value: totalRoom,
+      note: 'Tổng quy mô phòng của resort',
+      icon: 'bed',
+    },
+    {
+      label: 'Phòng còn trống',
+      value: availableRoom,
+      note: `${availablePct}% tổng số phòng`,
+      icon: 'grid',
+    },
+    {
+      label: 'Phòng đang sử dụng',
+      value: bookedRoom,
+      note: `${bookedPct}% công suất đang dùng`,
+      icon: 'users',
+    },
+    {
+      label: 'Phòng tạm ngưng',
+      value: unavailableRoom,
+      note: `${calcPercent(unavailableRoom, totalRoom)}% đang bảo trì / khóa`,
+      icon: 'clock',
+    },
   ];
 
-
-
+  // Màu vòng tròn donut khớp theo tỷ lệ phòng thực tế
+  const donutStyle = totalRoom > 0
+    ? {
+        background: `conic-gradient(
+          var(--green) 0 ${bookedPct}%,
+          var(--gold) ${bookedPct}% ${bookedPct + availablePct}%,
+          #dce1dd ${bookedPct + availablePct}% 100%
+        )`,
+      }
+    : { background: '#dce1dd' };
 
   return (
     <div className="stack">
+      {/* Tiêu đề + chọn tháng */}
       <div className="welcome">
         <div>
-          <p className="eyebrow">THỨ HAI, 24 THÁNG 5</p>
+          <p className="eyebrow">TỔNG QUAN VẬN HÀNH</p>
           <h2>Chào buổi sáng, Quốc Anh</h2>
-          <p>Đây là tình hình vận hành của Lubaki Resort hôm nay.</p>
+          <p>
+            {loading
+              ? 'Đang tải dữ liệu dashboard...'
+              : `Số liệu tổng hợp cho tháng ${month} của Lubaki Resort.`}
+          </p>
         </div>
-        <div className="date-chip">
-          <Icon name="calendar"/> 18/05/2026 – 24/05/2026
-        </div>
+
+        <select
+          aria-label="Chọn tháng"
+          value={month}
+          onChange={(e) => setMonth(Number(e.target.value))}
+        >
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+            <option key={m} value={m}>
+              Tháng {m}
+            </option>
+          ))}
+        </select>
       </div>
 
+      {error && (
+        <div className="notice" style={{ color: '#b91c1c', background: '#fef2f2', borderColor: '#fecaca' }}>
+          <Icon name="bell" />
+          <div>
+            <b>Lỗi kết nối</b>
+            <p>{error}</p>
+          </div>
+        </div>
+      )}
+
+      {/* 1. Thống kê phòng từ dashBoardDTO */}
       <div className="kpis">
-        {kpis.map((k, i) => (
-          <div className="kpi" key={k[0]}>
-            <span className={`kpi-icon c${i}`}><Icon name={k[3]}/></span>
+        {kpis.map((item, i) => (
+          <div className="kpi" key={item.label}>
+            <span className={`kpi-icon c${i}`}>
+              <Icon name={item.icon} />
+            </span>
             <div>
-              <p>{k[0]}</p>
-              <b>{k[1]}</b>
-              <small>{k[2]}</small>
+              <p>{item.label}</p>
+              <b>{item.value}</b>
+              <small>{item.note}</small>
             </div>
           </div>
         ))}
       </div>
 
+      {/* 2. Doanh thu (staticsDTO + dashBoardDTO.doanhThu) & Tình trạng phòng */}
       <div className="main-grid">
         <section className="card revenue">
           <div className="section-head">
             <div>
-              <h3>Doanh thu</h3>
-              <p>Doanh thu đã ghi nhận theo ngày trả phòng</p>
+              <h3>Doanh thu & Thống kê</h3>
+              <p>Tổng hợp từ hóa đơn đã thanh toán</p>
             </div>
-            <div className="segmented">
-              <button>Ngày</button>
-              <button className="on">Tuần</button>
-              <button>Tháng</button>
-              <button>Quý</button>
-            </div>
+            <span className="date-chip">Tháng {month}: {formatMoney(dashBoard?.doanhThu)}</span>
           </div>
+
           <div className="chart-summary">
             <div>
-              <small>Tổng doanh thu</small>
-              <strong>
-                {formatMoney(statics?.totalDoanhThu ?? dashboard?.doanhThu)}
-              </strong>
-              <span className="positive">↑ 12,4% so với tuần trước</span>
+              <small>Tổng doanh thu (toàn hệ thống)</small>
+              <strong>{formatMoney(statics?.totalDoanhThu ?? dashBoard?.doanhThu)}</strong>
+              <span className="positive">Doanh thu tháng {month}: {formatMoney(dashBoard?.doanhThu)}</span>
             </div>
             <div className="legend">
-              <i/> Lưu trú: <b>{formatMoney(statics?.doanhThuBooking)}</b> <i className="gold"/> Phụ thu: <b>{formatMoney(statics?.doanhThuPhuThu)}</b>
+              <i /> Lưu trú: <b>{formatMoney(statics?.doanhThuBooking)}</b>
+              <i className="gold" /> Phụ thu: <b>{formatMoney(statics?.doanhThuPhuThu)}</b>
             </div>
           </div>
+
           <div className="chart">
             <div className="y-labels">
               <span>40tr</span>
@@ -118,16 +196,22 @@ export function DashboardScreen({ openReservation }: DashboardScreenProps) {
             <svg viewBox="0 0 700 190" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#214E3D" stopOpacity=".18"/>
-                  <stop offset="1" stopColor="#214E3D" stopOpacity="0"/>
+                  <stop offset="0" stopColor="#214E3D" stopOpacity=".18" />
+                  <stop offset="1" stopColor="#214E3D" stopOpacity="0" />
                 </linearGradient>
               </defs>
-              <path className="area" d="M0 150 C70 130 105 95 170 110 S270 140 335 80 S430 115 500 62 S620 55 700 26 L700 190 L0 190Z"/>
-              <path className="line" d="M0 150 C70 130 105 95 170 110 S270 140 335 80 S430 115 500 62 S620 55 700 26"/>
+              <path
+                className="area"
+                d="M0 150 C70 130 105 95 170 110 S270 140 335 80 S430 115 500 62 S620 55 700 26 L700 190 L0 190Z"
+              />
+              <path
+                className="line"
+                d="M0 150 C70 130 105 95 170 110 S270 140 335 80 S430 115 500 62 S620 55 700 26"
+              />
             </svg>
             <div className="x-labels">
-              {['T2, 18', 'T3, 19', 'T4, 20', 'T5, 21', 'T6, 22', 'T7, 23', 'CN, 24'].map(x => (
-                <span key={x}>{x}</span>
+              {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((day) => (
+                <span key={day}>{day}</span>
               ))}
             </div>
           </div>
@@ -137,68 +221,88 @@ export function DashboardScreen({ openReservation }: DashboardScreenProps) {
           <div className="section-head">
             <div>
               <h3>Tình trạng phòng</h3>
-              <p>Cập nhật lúc 09:42</p>
+              <p>Tổng {totalRoom} phòng</p>
             </div>
-            <button className="icon-btn"><Icon name="more"/></button>
           </div>
-          <div className="donut">
+
+          <div className="donut" style={donutStyle}>
             <div>
-              <strong>
-                {dashboard?.totalRoom && dashboard.totalRoom > 0
-                  ? `${Math.round(((dashboard.bookedRoom ?? 0) / dashboard.totalRoom) * 100)}%`
-                  : '0%'}
-              </strong>
+              <strong>{bookedPct}%</strong>
               <small>Đang sử dụng</small>
             </div>
           </div>
+
           <div className="room-legend">
-            <p><span><i className="dot green"/>Đang sử dụng</span><b>{dashboard?.bookedRoom ?? 0}</b></p>
-            <p><span><i className="dot gold"/>Còn trống</span><b>{dashboard?.availableRoom ?? 0}</b></p>
-            <p><span><i className="dot gray"/>Tạm ngưng</span><b>{dashboard?.unavailableRoom ?? 0}</b></p>
+            <p>
+              <span><i className="dot green" />Đang sử dụng</span>
+              <b>{bookedRoom}</b>
+            </p>
+            <p>
+              <span><i className="dot gold" />Còn trống</span>
+              <b>{availableRoom}</b>
+            </p>
+            <p>
+              <span><i className="dot gray" />Tạm ngưng</span>
+              <b>{unavailableRoom}</b>
+            </p>
           </div>
         </section>
       </div>
 
+      {/* 3. Danh sách Booking mới nhất (bookingDTO / bookingDTOS) & Nhật ký hoạt động (a) */}
       <div className="bottom-grid">
         <section className="card table-card">
           <div className="section-head pad">
             <div>
               <h3>Đặt phòng gần đây</h3>
-              <p>5 yêu cầu mới nhất</p>
             </div>
-            <button className="text-btn">Xem tất cả <Icon name="chevron" size={15}/></button>
           </div>
-          <ReservationTable data={reservationsData.slice(0, 4)} compact onOpen={openReservation}/>
+
+          {loading ? (
+            <div style={{ padding: 24, textAlign: 'center', color: '#737A74' }}>
+              Đang tải danh sách đặt phòng...
+            </div>
+          ) : (
+            <ReservationTable data={bookings} compact onOpen={openReservation} />
+          )}
         </section>
 
         <section className="card operation">
-          <div className="section-head">
+          <div className="section-head" style={{ marginBottom: 10 }}>
             <div>
-              <h3>Vận hành hôm nay</h3>
-              <p>Nhận và trả phòng sắp tới</p>
+              <h3>Nhật ký hoạt động gần đây</h3>
+              <p>{activityLogs.length} hoạt động mới nhất</p>
             </div>
           </div>
-          {[
-            ['10:30', 'Nhận phòng', 'Trần Gia Huy', 'V.102'],
-            ['11:00', 'Trả phòng', 'Phạm Tuấn Kiệt', 'A.108'],
-            ['14:00', 'Nhận phòng', 'Nguyễn Minh Anh', 'A.203']
-          ].map((x, i) => (
-            <div className="op-row" key={x[0]}>
-              <div className="time">{x[0]}</div>
-              <span className={`op-icon ${i === 1 ? 'out' : ''}`}>{i === 1 ? '↗' : '↘'}</span>
-              <div>
-                <b>{x[1]}</b>
-                <p>{x[2]} · {x[3]}</p>
-              </div>
-            </div>
-          ))}
-          <div className="notice">
-            <Icon name="bell"/>
-            <div>
-              <b>2 yêu cầu cần xử lý</b>
-              <p>Một đặt phòng sắp hết hạn thanh toán.</p>
-            </div>
-          </div>
+
+          {activityLogs.length === 0 ? (
+            <p style={{ color: '#737A74', fontSize: 12, padding: '12px 0' }}>
+              Chưa có nhật ký hoạt động nào.
+            </p>
+          ) : (
+            activityLogs.map((log) => {
+              const status = statusMeta(ACTIVITY_LOG_STATUS, log.status);
+              return (
+                <div className="op-row" key={log.id} style={{ alignItems: 'flex-start' }}>
+                  <div className="time" style={{ width: 64, flexShrink: 0 }}>
+                    {formatDateTime(log.createdAt)}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                      <b>{log.action}</b>
+                      <Badge tone={status.tone}>{status.label}</Badge>
+                    </div>
+                    <p style={{ marginTop: 4 }}>
+                      {log.performedBy || 'Hệ thống'} · {log.target || '—'}
+                    </p>
+                    {log.description && (
+                      <p style={{ marginTop: 2, color: '#4d5650' }}>{log.description}</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
         </section>
       </div>
     </div>

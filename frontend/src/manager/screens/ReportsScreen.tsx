@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Button, ListPage } from '../components/UI';
-import { StaticsDTO } from './../types';
+import { StaticsDTO, RoomTypeStatDTO } from './../types';
 import axios from 'axios';
 
 export function ReportsScreen() {
   const [data, setData] = useState<StaticsDTO | null>(null);
+  const [roomTypeStats, setRoomTypeStats] = useState<RoomTypeStatDTO[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [period, setPeriod] = useState('Tháng');
@@ -14,16 +15,29 @@ export function ReportsScreen() {
     setLoading(true);
     try {
       let url = "http://localhost:8080/api/manager/statics";
+      let roomTypeUrl = `http://localhost:8080/api/manager/statics/roomTypeByMonth?date=${selectedDate}`;
+
       if (period === 'Ngày') {
         url = `http://localhost:8080/api/manager/statics/staticsByDayAndMonthAndYear?day=${selectedDate}`;
+        roomTypeUrl = `http://localhost:8080/api/manager/statics/roomType?date=${selectedDate}`;
       } else if (period === 'Tháng') {
         url = `http://localhost:8080/api/manager/statics/staticsByMonthAndYear?day=${selectedDate}`;
+        roomTypeUrl = `http://localhost:8080/api/manager/statics/roomTypeByMonth?date=${selectedDate}`;
       } else if (period === 'Năm') {
         url = `http://localhost:8080/api/manager/statics/staticsByYear?day=${selectedDate}`;
+        roomTypeUrl = `http://localhost:8080/api/manager/statics/roomTypeByYear?date=${selectedDate}`;
       }
 
-      const res = await axios.get(url);
-      setData(res.data);
+      const [resRev, resRoom] = await Promise.all([
+        axios.get(url),
+        axios.get(roomTypeUrl).catch(err => {
+          console.warn("Lỗi tải thống kê loại phòng:", err);
+          return { data: [] };
+        })
+      ]);
+
+      setData(resRev.data);
+      setRoomTypeStats(Array.isArray(resRoom.data) ? resRoom.data : []);
     } catch (err) {
       console.error(err);
       setError(true);
@@ -120,21 +134,37 @@ export function ReportsScreen() {
         </section>
 
         <section className="card breakdown">
-          <h3>Đặt phòng theo loại</h3>
-          {[
-            ['Deluxe Garden', '42%', 124],
-            ['Suite hướng biển', '31%', 92],
-            ['Villa hồ bơi', '18%', 53],
-            ['Phòng gia đình', '9%', 26]
-          ].map((x, i) => (
-            <div key={i}>
-              <p>
-                <span><i className={`swatch s${i}`}/>{x[0]}</span>
-                <b>{x[2]} lượt</b>
-              </p>
-              <div><span style={{ width: `${x[1]}` }}/></div>
+          <div className="section-head" style={{ marginBottom: 12 }}>
+            <div>
+              <h3>Đặt phòng theo loại</h3>
+              <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Số lượt theo ngày trả phòng thực tế</p>
             </div>
-          ))}
+          </div>
+          {roomTypeStats.length === 0 ? (
+            <p style={{ color: '#888', fontStyle: 'italic', fontSize: 13, marginTop: 12 }}>
+              Không có dữ liệu đặt phòng trong thời gian này.
+            </p>
+          ) : (
+            (() => {
+              const totalRooms = roomTypeStats.reduce((sum, item) => sum + (item.soLuongRoom || 0), 0);
+              return roomTypeStats.map((x, i) => {
+                const percent = totalRooms > 0 ? ((x.soLuongRoom / totalRooms) * 100).toFixed(1) : '0';
+                return (
+                  <div key={x.nhomPhong || i}>
+                    <p>
+                      <span>
+                        <i className={`swatch s${i % 4}`}/>
+                        <b>{x.nhomPhong}</b>
+                        <small style={{ color: '#64748b' }}>({percent}%)</small>
+                      </span>
+                      <b>{x.soLuongRoom} lượt</b>
+                    </p>
+                    <div><span style={{ width: `${percent}%` }}/></div>
+                  </div>
+                );
+              });
+            })()
+          )}
         </section>
       </div>
     </ListPage>

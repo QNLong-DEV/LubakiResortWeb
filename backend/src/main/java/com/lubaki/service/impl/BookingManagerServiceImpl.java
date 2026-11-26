@@ -187,6 +187,11 @@ public class BookingManagerServiceImpl implements BookingService {
         return roomRepository.getAllRoomsNative();
     }
 
+    @Override
+    public List<BookingDTO> getBookingsByCreatedAtDESC() {
+        return bookingRepository.getBookingsByCreatedAtDESC();
+    }
+
     private static String actionNameOf(BookingStatus status) {
         return switch (status) {
             case PENDING -> "Tạo đơn đặt phòng chờ xác nhận";

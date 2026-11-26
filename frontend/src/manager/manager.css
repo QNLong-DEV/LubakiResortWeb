@@ -1241,29 +1241,29 @@ tbody tr:hover {
   padding: 20px;
 }
 
-.breakdown > div {
+.breakdown > div:not(.section-head) {
   margin-top: 21px;
 }
 
-.breakdown p {
+.breakdown > div:not(.section-head) p {
   display: flex;
   justify-content: space-between;
   font-size: 10px;
 }
 
-.breakdown p span {
+.breakdown > div:not(.section-head) p span {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.breakdown > div > div {
+.breakdown > div:not(.section-head) > div {
   height: 6px;
   background: #edf0ed;
   border-radius: 4px;
 }
 
-.breakdown > div > div span {
+.breakdown > div:not(.section-head) > div span {
   display: block;
   height: 100%;
   background: var(--green);

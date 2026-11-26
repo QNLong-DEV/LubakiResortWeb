@@ -1,4 +1,4 @@
-package com.lubaki.controller;
+package com.lubaki.controller.manager;
 
 import com.lubaki.dto.DashBoardDTO2;
 import com.lubaki.dto.StaticsDTO;
@@ -20,7 +20,7 @@ public class DashBoardManagerController {
         return dashBoardManagerService.getDoanhThuPhongTheoThang(month);
     }
 
-    @GetMapping("/statistics")
+    @GetMapping("/statics")
     public StaticsDTO getStatistics() {
         return staticsRepository.getThongKeByAll();
     }

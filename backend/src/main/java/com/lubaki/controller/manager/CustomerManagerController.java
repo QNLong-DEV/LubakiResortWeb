@@ -1,4 +1,4 @@
-package com.lubaki.controller;
+package com.lubaki.controller.manager;
 
 import com.lubaki.enums.AccountStatus;
 import com.lubaki.dto.BookingDTO;
