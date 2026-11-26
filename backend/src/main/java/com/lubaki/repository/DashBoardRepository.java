@@ -32,7 +32,7 @@ public interface DashBoardRepository extends JpaRepository<Invoice,Integer> {
                               WHERE r.`status` = "UNAVAILABLE"
                               ) AS unavailableRoom
                               FROM  invoices i
-                              WHERE i.status = "PAID"
+                              WHERE i.status = "PAID"   
                               AND MONTH(i.createAt) = :month
 """,nativeQuery = true)
     DashBoardDTO getDoanhThuPhongTheoThang(@Param("month")Integer month);

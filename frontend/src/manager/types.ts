@@ -260,3 +260,8 @@ export interface StaticsDTO{
   totalDoanhThu : number;
   doanhThuPhuThu : number;
 }
+
+export interface RoomTypeStatDTO {
+  nhomPhong: string;
+  soLuongRoom: number;
+}
