@@ -19,6 +19,14 @@ const RoomListPage = () => {
 
     // Bộ lọc đang áp dụng; null = chưa lọc (hiện tất cả phòng)
     const [filters, setFilters] = useState(null);
+    // Bộ tìm kiếm & lọc mặc định thu gọn, mở bằng nút icon cạnh "Quay lại bản đồ"
+    const [filterOpen, setFilterOpen] = useState(false);
+
+    // Áp dụng xong thì thu bộ lọc lại để khách thấy ngay tòa nhà và danh sách phòng
+    const handleApplyFilters = (next) => {
+        setFilters(next);
+        setFilterOpen(false);
+    };
 
     return (
         <div className="room-list-page">
@@ -26,13 +34,19 @@ const RoomListPage = () => {
             <RoomBanner
                 selectedFloor={selectedFloor}
                 setSelectedFloor={setSelectedFloor}
+                filters={filters}
+                filterOpen={filterOpen}
+                onToggleFilter={() => setFilterOpen((open) => !open)}
             />
             <main className="room-list-main">
-                <RoomFilter
-                    onApply={setFilters}
-                    onReset={() => setFilters(null)}
-                    isApplied={filters !== null}
-                />
+                {/* Chỉ ẩn chứ không bỏ khỏi trang, để giữ các giá trị khách đã nhập */}
+                <div id="room-filter-panel" hidden={!filterOpen}>
+                    <RoomFilter
+                        onApply={handleApplyFilters}
+                        onReset={() => setFilters(null)}
+                        isApplied={filters !== null}
+                    />
+                </div>
                 <RoomGrid
                     selectedFloor={selectedFloor}
                     setSelectedFloor={setSelectedFloor}
