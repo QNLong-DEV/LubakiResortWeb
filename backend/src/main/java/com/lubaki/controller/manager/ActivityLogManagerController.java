@@ -1,4 +1,4 @@
-package com.lubaki.controller;
+package com.lubaki.controller.manager;
 
 import com.lubaki.entity.ActivityLog;
 import com.lubaki.service.ActivityLogManagerService;

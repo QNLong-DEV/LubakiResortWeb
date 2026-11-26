@@ -1,4 +1,4 @@
-package com.lubaki.controller;
+package com.lubaki.controller.manager;
 
 import com.lubaki.enums.ConversationStatus;
 import com.lubaki.dto.ChatMessageDTO;
