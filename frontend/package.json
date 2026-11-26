@@ -3,20 +3,28 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "scripts": { "dev": "vite", "build": "tsc -b && vite build", "preview": "vite preview" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "models:build": "node scripts/build-zone-models.mjs"
+  },
   "dependencies": {
+    "@ant-design/icons": "latest",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
     "@vitejs/plugin-react": "latest",
     "antd": "latest",
-    "@ant-design/icons": "latest",
     "axios": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "react-router-dom": "latest"
+    "react-router-dom": "latest",
+    "three": "0.187.0"
   },
   "devDependencies": {
-    "typescript": "latest",
-    "vite": "latest",
     "@types/react": "latest",
-    "@types/react-dom": "latest"
+    "@types/react-dom": "latest",
+    "typescript": "latest",
+    "vite": "latest"
   }
 }

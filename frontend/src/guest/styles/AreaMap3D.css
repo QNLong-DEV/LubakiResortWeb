@@ -1,0 +1,193 @@
+/* Sơ đồ 3D: giữ cùng tỉ lệ khung với bản 2D để khi đổi qua lại trang không bị nhảy */
+.area-map-3d {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1918 / 870;
+    max-height: 82vh;
+    overflow: hidden;
+    /* Đơn vị cqw trong .map-pill tính theo khung này */
+    container-type: inline-size;
+    /* Cùng màu nền với cảnh 3D (và thanh tiêu đề) để khung chờ → bản đồ hiện dần không bị đổi màu */
+    background-color: #1c1c1c;
+
+}
+
+/* Hiện dần: canvas, nhãn và thanh công cụ ẩn cho tới khi cảnh dựng xong (.is-ready) */
+.area-map-3d > :not(.area3d-loading) {
+    opacity: 0;
+    transition: opacity 0.6s ease;
+}
+
+.area-map-3d.is-ready > :not(.area3d-loading) {
+    opacity: 1;
+}
+
+/* Dòng chữ chờ ở giữa khung, nhấp nháy nhẹ */
+.area3d-loading {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #8a7a4a;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    animation: area3d-loading-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes area3d-loading-pulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .area-map-3d > :not(.area3d-loading) {
+        transition: none;
+    }
+
+    .area3d-loading {
+        animation: none;
+    }
+}
+
+/* Lớp chứa nhãn phủ khít canvas; bản thân lớp không chặn chuột, chỉ các nhãn mới nhận click */
+.area3d-label-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.area3d-label-layer .area3d-pill {
+    pointer-events: auto;
+}
+
+.area-map-3d.is-pointer canvas {
+    cursor: pointer;
+}
+
+.area3d-pill {
+    /* Nhãn 3D không bị giới hạn bởi khung ô như bản 2D, hiện đủ tên khu */
+    max-width: none;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.area3d-pill.is-hovered,
+.area3d-pill:focus-visible {
+    background-color: #d4af37;
+    border-color: #d4af37;
+    color: #141414;
+    transform: translateY(-4px);
+    outline: none;
+}
+
+.area3d-pill.is-hovered .map-pill-arrow,
+.area3d-pill:focus-visible .map-pill-arrow {
+    color: #141414;
+}
+
+.area3d-pill.is-hovered .map-pill-badge,
+.area3d-pill:focus-visible .map-pill-badge {
+    background-color: #141414;
+    color: #d4af37;
+}
+
+/* Khung nhãn: thẻ mô tả nằm tuyệt đối bên dưới nên không làm lệch tâm nhãn */
+.area3d-label {
+    position: relative;
+}
+
+.area3d-info {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    width: 240px;
+    padding: 10px 12px;
+    background-color: rgba(18, 18, 18, 0.95);
+    border: 1px solid #d4af37;
+    border-radius: 8px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    color: #e0e0e0;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: normal;
+    pointer-events: none;
+    /* Ẩn bằng opacity (không display:none) để trình đọc màn hình vẫn đọc qua aria-describedby */
+    opacity: 0;
+    transform: translate(-50%, -4px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.area3d-info.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.area3d-info p {
+    margin: 0;
+}
+
+.area3d-info-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 6px;
+    color: #d4af37;
+    font-size: 11px;
+}
+
+.area3d-toolbar {
+    z-index: 20;
+}
+
+.area3d-toolbar .area-zoom-value {
+    font-size: 11px;
+    letter-spacing: 0.04em;
+}
+
+/* Nút chuyển 2D / 3D trên thanh tiêu đề Khu Vực */
+.area-banner {
+    position: relative;
+}
+
+.area-mode-toggle {
+    position: absolute;
+    top: 50%;
+    right: 24px;
+    display: inline-flex;
+    padding: 3px;
+    transform: translateY(-50%);
+    background-color: #141414;
+    border: 1px solid #4a463d;
+    border-radius: 999px;
+}
+
+.area-mode-toggle button {
+    min-width: 44px;
+    padding: 6px 14px;
+    background: none;
+    border: none;
+    border-radius: 999px;
+    color: #cfcfcf;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.area-mode-toggle button:hover {
+    color: #d4af37;
+}
+
+.area-mode-toggle button[aria-pressed='true'] {
+    background-color: #d4af37;
+    color: #141414;
+}
+
+.area-mode-toggle button:focus-visible {
+    outline: 2px solid #d4af37;
+    outline-offset: 2px;
+}

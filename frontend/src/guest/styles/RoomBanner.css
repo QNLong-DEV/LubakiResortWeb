@@ -147,9 +147,13 @@
     max-width: 1140px;
     margin: 24px auto;
     padding: 0 24px;
+    display: flex;
+    gap: 10px;
 }
 
 .breadcrumb-bar {
+    flex: 1;
+    min-width: 0;
     background-color: #1c1c1c;
     border: 1px solid #2a2a2a;
     border-radius: 6px;
@@ -185,4 +189,49 @@
 .breadcrumb-path strong {
     color: #d4af37;
     font-weight: 500;
+}
+
+/* Nút icon mở bộ tìm kiếm & lọc, cùng kiểu với panel "Quay lại bản đồ" */
+.filter-toggle-btn {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    background-color: #1c1c1c;
+    border: 1px solid #2a2a2a;
+    border-radius: 6px;
+    color: #d4af37;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.filter-toggle-btn:hover,
+.filter-toggle-btn:focus-visible {
+    border-color: #d4af37;
+    outline: none;
+}
+
+.filter-toggle-btn.is-open {
+    background-color: #d4af37;
+    border-color: #d4af37;
+    color: #141414;
+}
+
+/* Chấm vàng báo đang có bộ lọc */
+.filter-toggle-dot {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 8px;
+    height: 8px;
+    background-color: #d4af37;
+    border: 2px solid #1c1c1c;
+    border-radius: 50%;
+}
+
+.filter-toggle-btn.is-open .filter-toggle-dot {
+    background-color: #141414;
+    border-color: #d4af37;
 }
