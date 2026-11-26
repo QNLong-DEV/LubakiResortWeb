@@ -20,7 +20,7 @@ public class DashBoardManagerController {
         return dashBoardManagerService.getDoanhThuPhongTheoThang(month);
     }
 
-    @GetMapping("/statistics")
+    @GetMapping("/statics")
     public StaticsDTO getStatistics() {
         return staticsRepository.getThongKeByAll();
     }

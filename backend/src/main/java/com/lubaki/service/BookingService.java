@@ -31,4 +31,7 @@ public interface BookingService {
         Integer accountID
     );
     List<Map<String, Object>> getRooms();
+
+    List<BookingDTO> getBookingsByCreatedAtDESC();
+
 }

@@ -106,4 +106,9 @@ public class BookingManagerController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("bookingID", bookingId, "message", "Tạo đặt phòng thành công"));
     }
+
+    @GetMapping("/createdAt")
+    List<BookingDTO> getByCreatedAtDesc(){
+        return bookingService.getBookingsByCreatedAtDESC();
+    }
 }

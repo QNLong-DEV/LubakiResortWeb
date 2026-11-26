@@ -1,5 +1,6 @@
 package com.lubaki.controller.manager;
 
+import com.lubaki.dto.ActivityLogsDTO;
 import com.lubaki.entity.ActivityLog;
 import com.lubaki.service.ActivityLogManagerService;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +16,7 @@ public class ActivityLogManagerController {
     private final ActivityLogManagerService activityLogManagerService;
 
     @GetMapping
-    public List<ActivityLog> getAll(){
+    public List<ActivityLogsDTO> getAll(){
         return activityLogManagerService.getAll();
     }
     @PostMapping
@@ -23,4 +24,8 @@ public class ActivityLogManagerController {
         return activityLogManagerService.save(a);
     }
 
+    @GetMapping("/createdAt")
+    List<ActivityLogsDTO> getByCreatedAt(){
+        return activityLogManagerService.getByCreatedAtDesc();
+    }
 }

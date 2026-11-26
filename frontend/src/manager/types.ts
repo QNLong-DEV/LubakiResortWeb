@@ -1,4 +1,4 @@
-export type Page = 
+export type Page =
   | 'Tổng quan'
   | 'Quản lý đặt phòng'
   | 'Quản lý phòng'
@@ -234,31 +234,33 @@ export interface VoucherDTO {
   createdAt?: string;
 }
 
-export interface ActivityLogsDTO{
+export interface ActivityLogsDTO {
   id: number;
-  action : string;
-  target : string;
-  description : string;
-  performedBy : string;
-  status : "SUCCESS" | string;
-  createdAt : string;
+  action: string;
+  target: string;
+  description: string;
+  performedBy: string;
+  status: "SUCCESS" | string;
+  createdAt: string;
 }
-export interface DashBoardDTO{
-  availableRoom : number;
-  unavailableRoom : number;
-  bookedRoom : number;
-  doanhThu : number;
-  totalRoom : number;
+export interface DashBoardDTO {
+  availableRoom: number;
+  unavailableRoom: number;
+  bookedRoom: number;
+  doanhThu: number;
+  totalRoom: number;
 }
-export interface DashBoardDTO2{
+export interface DashBoardDTO2 {
   dashBoardDTO: DashBoardDTO;
   a: ActivityLogsDTO[];
   staticsDTO?: StaticsDTO;
+  bookingDTO?: BookingDTO[];
+  bookingDTOS?: BookingDTO[];
 }
-export interface StaticsDTO{
-  doanhThuBooking : number | undefined;
-  totalDoanhThu : number;
-  doanhThuPhuThu : number;
+export interface StaticsDTO {
+  doanhThuBooking: number | undefined;
+  totalDoanhThu: number;
+  doanhThuPhuThu: number;
 }
 
 export interface RoomTypeStatDTO {

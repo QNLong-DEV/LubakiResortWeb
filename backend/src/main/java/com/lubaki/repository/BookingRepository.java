@@ -220,4 +220,41 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
         WHERE bookingID = :bookingID AND invoiceType = 'BOOKING' AND status = 'UNPAID'
         """, nativeQuery = true)
     int markBookingInvoicePaid(@Param("bookingID") Integer bookingId);
+
+
+    @Query(value = """
+
+            SELECT\s
+            b.bookingID AS bookingID,
+            MIN(bd.checkInTime) AS checkInTime,
+            MAX(bd.checkOutTime) AS checkOutTime,
+            MIN(bd.checkInDate) AS checkInDate,
+            MAX(bd.checkOutDate) AS checkOutDate,
+            b.amountOfRoom AS amountOfRoom,
+            b.amountOfPeople AS amountOfPeople,
+            b.discountAmount AS discountAmount,
+            b.totalOfBooking AS totalOfBooking,
+            COALESCE((SELECT SUM(i.amount) FROM Invoices i WHERE i.bookingID = b.bookingID), 0)
+                + COALESCE((SELECT SUM(ef.amountOfFee) FROM ExtraFees ef WHERE ef.bookingID = b.bookingID AND ef.invoiceID IS NULL), 0)
+                AS grandTotalAmount,
+            b.isModified AS isModified,
+            b.status AS status,
+            b.nameOfCustomer AS nameOfCustomer,
+            b.phoneOfCustomer AS phoneOfCustomer,
+            b.emailOfCustomer AS emailOfCustomer,
+            b.createdAt AS createdAt,
+            b.accountID AS accountID,
+            b.voucherID AS voucherID,
+            r.roomNumber AS roomNumber,
+            rt.typeName AS roomTypeName
+        FROM Bookings b
+        LEFT JOIN BookingDetails bd ON bd.bookingID = b.bookingID
+        LEFT JOIN Rooms r ON bd.roomID = r.roomID
+        LEFT JOIN RoomTypes rt ON r.roomTypeID = rt.roomTypeID
+        GROUP BY b.bookingID
+        ORDER BY b.createdAt DESC
+        LIMIT 5
+""",nativeQuery = true)
+    List<BookingDTO> getBookingsByCreatedAtDESC();
+
 }
