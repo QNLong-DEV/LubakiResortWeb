@@ -12,6 +12,9 @@ pnpm-debug.log*
 
 # Hệ thống Java & Backend Spring Boot
 backend/target/
+# Ảnh người dùng tải lên khi chạy thử
+backend/uploads/
+uploads/
 target/
 build/
 out/

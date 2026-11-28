@@ -32,7 +32,7 @@ public class AccountAuthServiceTest {
     void setUp() {
         accountRepository = mock(AccountRepository.class);
         passwordEncoder = new BCryptPasswordEncoder();
-        accountService = new AccountServiceImpl(accountRepository, passwordEncoder);
+        accountService = new AccountServiceImpl(accountRepository, passwordEncoder, "target/test-uploads");
     }
 
     @Test

@@ -1,14 +1,13 @@
 package com.lubaki.controller;
 
-import com.lubaki.dto.AccountResponse;
-import com.lubaki.dto.ChangePasswordRequest;
-import com.lubaki.dto.LoginRequest;
-import com.lubaki.dto.RegisterRequest;
+import com.lubaki.dto.*;
 import com.lubaki.service.AccountService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.Map;
 
 @RestController
@@ -45,5 +44,18 @@ public class AccountController {
     @GetMapping("/profile/{id}")
     public ResponseEntity<AccountResponse> getProfile(@PathVariable("id") Integer id) {
         return ResponseEntity.ok(accountService.getById(id));
+    }
+
+    @PutMapping("/profile/{id}")
+    public ResponseEntity<AccountResponse> updateProfile(@PathVariable("id") Integer id,
+                                                         @Valid @RequestBody UploadProfileRequest request) {
+        return ResponseEntity.ok(accountService.updateProfile(id, request));
+    }
+
+    /** Tải ảnh đại diện (multipart, trường "file"): JPG, PNG hoặc WEBP, tối đa 2MB */
+    @PostMapping(value = "/profile/{id}/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<AccountResponse> updateAvatar(@PathVariable("id") Integer id,
+                                                        @RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(accountService.updateAvatar(id, file));
     }
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { getDisplayName, logout, useCurrentUser } from '../utils/authStore';
+import { getAvatarUrl, getDisplayName, logout, useCurrentUser } from '../utils/authStore';
 import '../styles/Navbar.css';
 
 // Danh sách các mục trên Navbar và id tương ứng của từng section
@@ -88,10 +88,14 @@ const Navbar = () => {
                         onClick={() => setIsMenuOpen((prev) => !prev)}
                     >
                         <span className="navbar-user-avatar" aria-hidden="true">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                <circle cx="12" cy="8" r="4" />
-                                <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
-                            </svg>
+                            {getAvatarUrl(user) ? (
+                                <img src={getAvatarUrl(user)} alt="" className="navbar-user-avatar-img" />
+                            ) : (
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                                    <circle cx="12" cy="8" r="4" />
+                                    <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
+                                </svg>
+                            )}
                         </span>
                         <span className="navbar-user-name">{getDisplayName(user)}</span>
                         <span className="navbar-user-arrow" aria-hidden="true">⌄</span>

@@ -19,6 +19,7 @@ public class AccountResponse {
     private String email;
     private LocalDate dateBorn;
     private Gender gender;
+    private String avatarUrl;
     private LocalDateTime createdAt;
 
     public AccountResponse() {}
@@ -38,6 +39,7 @@ public class AccountResponse {
         response.setEmail(account.getEmail());
         response.setDateBorn(account.getDateBorn());
         response.setGender(account.getGender());
+        response.setAvatarUrl(account.getAvatarUrl());
         response.setCreatedAt(account.getCreatedAt());
         return response;
     }
@@ -71,6 +73,9 @@ public class AccountResponse {
 
     public Gender getGender() { return gender; }
     public void setGender(Gender gender) { this.gender = gender; }
+
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
