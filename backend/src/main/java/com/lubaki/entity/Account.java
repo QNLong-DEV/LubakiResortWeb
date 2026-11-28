@@ -72,6 +72,10 @@ public class Account {
     @Column(name = "gender", length = 20)
     private Gender gender;
 
+    /** Đường dẫn ảnh đại diện, ví dụ /uploads/avatars/5-1a2b3c.png (file nằm ở thư mục app.upload-dir) */
+    @Column(name = "avatarUrl", length = 255)
+    private String avatarUrl;
+
     @Column(name = "createdAt", nullable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
 

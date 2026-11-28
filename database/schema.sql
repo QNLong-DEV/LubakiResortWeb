@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS `Accounts` (
         email VARCHAR(255) NULL,
         dateBorn DATE NULL,
         gender VARCHAR(20) NULL,
+        avatarUrl VARCHAR(255) NULL,
         createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT UQ_Accounts_userName UNIQUE (userName),
         CONSTRAINT UQ_Accounts_email UNIQUE (email)

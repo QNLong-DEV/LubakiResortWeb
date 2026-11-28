@@ -1,17 +1,25 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.dto.*;
 import com.lubaki.enums.AccountRole;
 import com.lubaki.enums.AccountStatus;
-import com.lubaki.dto.AccountResponse;
-import com.lubaki.dto.ChangePasswordRequest;
-import com.lubaki.dto.LoginRequest;
-import com.lubaki.dto.RegisterRequest;
 import com.lubaki.entity.Account;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.service.AccountService;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.UUID;
 
 @Service
 public class AccountServiceImpl implements AccountService {
@@ -19,9 +27,15 @@ public class AccountServiceImpl implements AccountService {
     private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public AccountServiceImpl(AccountRepository accountRepository, PasswordEncoder passwordEncoder) {
+    /** Ảnh đại diện lưu ở {app.upload-dir}/avatars, phục vụ tại /uploads/avatars (UploadResourceConfig) */
+    private static final String AVATAR_URL_PREFIX = "/uploads/avatars/";
+    private final Path avatarDir;
+
+    public AccountServiceImpl(AccountRepository accountRepository, PasswordEncoder passwordEncoder,
+                              @Value("${app.upload-dir:uploads}") String uploadDir) {
         this.accountRepository = accountRepository;
         this.passwordEncoder = passwordEncoder;
+        this.avatarDir = Path.of(uploadDir, "avatars").toAbsolutePath().normalize();
     }
 
     @Override
@@ -74,10 +88,14 @@ public class AccountServiceImpl implements AccountService {
     @Transactional
     public void changePassword(Integer accountId, ChangePasswordRequest request) {
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản với id: " + accountId));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản với id: " + accountId));
 
         if (!passwordEncoder.matches(request.getOldPassword(), account.getPassWord())) {
-            throw new IllegalArgumentException("Mật khẩu cũ không chính xác");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không chính xác");
+        }
+        if (passwordEncoder.matches(request.getNewPassword(), account.getPassWord())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải khác mật khẩu hiện tại");
         }
 
         // Băm mật khẩu mới bằng BCrypt trước khi cập nhật
@@ -92,4 +110,108 @@ public class AccountServiceImpl implements AccountService {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản với id: " + id));
         return AccountResponse.fromEntity(account);
     }
+
+    @Override
+    @Transactional
+    public AccountResponse updateProfile(Integer accountId, UploadProfileRequest request) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản với id: " + accountId));
+
+        String email = request.getEmail().trim();
+
+        // Chỉ báo trùng khi email đang thuộc về một tài khoản KHÁC.
+        // Khách giữ nguyên email của mình thì vẫn lưu bình thường.
+        accountRepository.findByEmail(email)
+                .filter(other -> !other.getId().equals(accountId))
+                .ifPresent(other -> {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Email đã được sử dụng: " + email);
+                });
+
+        account.setFirstName(request.getFirstName().trim());
+        account.setLastName(request.getLastName().trim());
+        account.setPhone(blankToNull(request.getPhone()));
+        account.setEmail(email);
+        account.setDateBorn(request.getDateBorn());
+        account.setGender(request.getGender());
+
+        Account saved = accountRepository.save(account);
+        return AccountResponse.fromEntity(saved);
+    }
+
+    @Override
+    @Transactional
+    public AccountResponse updateAvatar(Integer accountId, MultipartFile file) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản với id: " + accountId));
+
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn ảnh đại diện");
+        }
+        // Xác định loại ảnh theo nội dung file, không tin phần đuôi hay Content-Type trình duyệt gửi lên
+        String extension = detectImageExtension(file);
+        if (extension == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ảnh đại diện chỉ nhận định dạng JPG, PNG hoặc WEBP");
+        }
+
+        String fileName = accountId + "-" + UUID.randomUUID() + "." + extension;
+        try {
+            Files.createDirectories(avatarDir);
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, avatarDir.resolve(fileName));
+            }
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Không lưu được ảnh, vui lòng thử lại", e);
+        }
+
+        String oldAvatarUrl = account.getAvatarUrl();
+        account.setAvatarUrl(AVATAR_URL_PREFIX + fileName);
+        Account saved = accountRepository.save(account);
+        deleteOldAvatar(oldAvatarUrl);
+        return AccountResponse.fromEntity(saved);
+    }
+
+    /** Đọc vài byte đầu (magic number): JPG FF D8 FF, PNG 89 50 4E 47, WEBP "RIFF....WEBP" */
+    private static String detectImageExtension(MultipartFile file) {
+        byte[] head;
+        try (InputStream in = file.getInputStream()) {
+            head = in.readNBytes(12);
+        } catch (IOException e) {
+            return null;
+        }
+        if (head.length >= 3 && (head[0] & 0xFF) == 0xFF && (head[1] & 0xFF) == 0xD8 && (head[2] & 0xFF) == 0xFF) {
+            return "jpg";
+        }
+        if (head.length >= 4 && (head[0] & 0xFF) == 0x89 && head[1] == 'P' && head[2] == 'N' && head[3] == 'G') {
+            return "png";
+        }
+        if (head.length >= 12 && new String(Arrays.copyOfRange(head, 0, 4)).equals("RIFF")
+                && new String(Arrays.copyOfRange(head, 8, 12)).equals("WEBP")) {
+            return "webp";
+        }
+        return null;
+    }
+
+    /** Xóa file ảnh cũ sau khi đã lưu ảnh mới; chỉ xóa file nằm trong thư mục avatars */
+    private void deleteOldAvatar(String oldAvatarUrl) {
+        if (oldAvatarUrl == null || !oldAvatarUrl.startsWith(AVATAR_URL_PREFIX)) {
+            return;
+        }
+        Path oldFile = avatarDir.resolve(oldAvatarUrl.substring(AVATAR_URL_PREFIX.length())).normalize();
+        if (!oldFile.startsWith(avatarDir)) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(oldFile);
+        } catch (IOException ignored) {
+            // Không xóa được file cũ thì chỉ để lại file thừa, không ảnh hưởng tài khoản
+        }
+    }
+
+    // Chuỗi rỗng hoặc toàn khoảng trắng thì lưu NULL, tránh lưu "" vào database
+    private static String blankToNull(String value) {
+        return (value == null || value.isBlank()) ? null : value.trim();
+    }
+
 }
