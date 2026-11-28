@@ -1,13 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import OrderActionModal from './OrderActionModal';
 import { formatPrice } from '../data/services';
-import { vouchersList } from '../data/vouchers';
 import {
     TAX_PERCENT,
     calculateTotals,
-    checkVoucher,
     describeVoucher,
     getPaymentBlockers,
     getRoomCost,
@@ -19,7 +16,8 @@ import { useCurrentUser } from '../utils/authStore';
 import { removeFromCart } from '../utils/cartStore';
 import { saveCreatedOrder } from '../utils/orderStore';
 import { countNights, loadRoomSchedule } from '../utils/roomAvailability';
-import { createBooking, toCreateBookingPayload } from '../api/bookingApi';
+import { createBooking, quoteBooking, toCreateBookingPayload, toQuotePayload } from '../api/bookingApi';
+import { fetchAvailableVouchers } from '../api/voucherApi';
 import { getErrorMessage } from '../api/client';
 import '../styles/BookingPaymentSummary.css';
 
@@ -36,39 +34,100 @@ const CostLine = ({ label, detail, amount, hasProblem = false }) => (
 const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => {
     const navigate = useNavigate();
     const user = useCurrentUser();
-    const [vouchers, setVouchers] = useState(vouchersList);
+    const [vouchers, setVouchers] = useState([]);
     const [voucherInput, setVoucherInput] = useState('');
-    const [submittedCode, setSubmittedCode] = useState('');
+    // Mã khách đã bấm áp dụng; voucherQuote là kết quả backend kiểm tra mã đó: { code, error, discount }
+    const [appliedCode, setAppliedCode] = useState('');
+    const [voucherQuote, setVoucherQuote] = useState(null);
+    const [checkingVoucher, setCheckingVoucher] = useState(false);
     const [isCancelOpen, setIsCancelOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
 
-    // Backend chưa chạy thì giữ dữ liệu mẫu để vẫn xem được trang
+    // Gợi ý mã: backend đã bỏ các mã hết hạn, hết lượt và mã tài khoản này đã dùng
+    const loadVouchers = useCallback(() => {
+        fetchAvailableVouchers(user?.accountID)
+            .then(setVouchers)
+            .catch(() => setVouchers([]));
+    }, [user?.accountID]);
+
     useEffect(() => {
-        axios.get('http://localhost:8080/api/vouchers/available')
-            .then((response) => setVouchers(response.data))
-            .catch(() => {});
-    }, []);
+        loadVouchers();
+    }, [loadVouchers]);
 
-    const { subtotal } = calculateTotals(rooms, services);
+    const billableServices = services.filter((srv) => getServiceQuantity(srv) > 0);
+    // Chỉ báo giá khi mọi phòng đã có ngày hợp lệ, phòng lỗi thì backend báo lỗi cả đơn
+    const canQuote = rooms.length > 0 && rooms.every((room) => !getRoomProblem(room));
+    const quoteKey = JSON.stringify(toQuotePayload({
+        accountId: user?.accountID,
+        rooms,
+        services: billableServices,
+        voucherCode: appliedCode,
+    }));
 
-    // Kiểm tra lại mỗi lần đơn đổi vì tiền đơn có thể xuống dưới minValueOfBooking
-    const voucherCheck = submittedCode ? checkVoucher(submittedCode, subtotal, vouchers) : null;
-    const appliedVoucher = voucherCheck?.voucher ?? null;
+    // Backend kiểm tra mã (QTB-01, QTB-02) và tính mức giảm (QTB-03).
+    // Chạy lại khi đơn thay đổi vì tiền đơn có thể xuống dưới giá trị tối thiểu của mã
+    useEffect(() => {
+        if (!appliedCode) {
+            setVoucherQuote(null);
+            setCheckingVoucher(false);
+            return undefined;
+        }
+        if (!canQuote) {
+            setVoucherQuote({
+                code: appliedCode,
+                error: 'Vui lòng chọn phòng và ngày lưu trú hợp lệ trước khi áp dụng mã voucher.',
+            });
+            setCheckingVoucher(false);
+            return undefined;
+        }
 
-    const { roomTotal, serviceTotal, discount, tax, total } = calculateTotals(
+        let ignore = false;
+        setCheckingVoucher(true);
+        // Đợi khách ngừng sửa đơn một chút rồi mới gọi API, tránh gửi request mỗi lần gõ phím
+        const timer = setTimeout(async () => {
+            try {
+                const quote = await quoteBooking(JSON.parse(quoteKey));
+                if (!ignore) {
+                    setVoucherQuote({ code: appliedCode, error: quote.voucherError, discount: quote.discountAmount });
+                }
+            } catch (error) {
+                if (!ignore) {
+                    setVoucherQuote({
+                        code: appliedCode,
+                        error: getErrorMessage(error, 'Không kiểm tra được mã voucher, vui lòng thử lại.'),
+                    });
+                }
+            } finally {
+                if (!ignore) setCheckingVoucher(false);
+            }
+        }, 400);
+
+        return () => {
+            ignore = true;
+            clearTimeout(timer);
+        };
+    }, [appliedCode, canQuote, quoteKey]);
+
+    const currentQuote = voucherQuote?.code === appliedCode ? voucherQuote : null;
+    const voucherError = currentQuote?.error || '';
+    const appliedVoucher = currentQuote && !currentQuote.error
+        ? vouchers.find((item) => item.voucherCode === appliedCode) ?? { voucherCode: appliedCode }
+        : null;
+    const appliedDescription = appliedVoucher?.discountPercent != null
+        ? describeVoucher(appliedVoucher)
+        : `Giảm ${formatPrice(currentQuote?.discount ?? 0)}`;
+
+    const { roomTotal, serviceTotal, subtotal, discount, tax, total } = calculateTotals(
         rooms,
         services,
-        appliedVoucher
+        appliedVoucher ? currentQuote.discount : 0
     );
 
     const discountText = discount > 0 ? `-${formatPrice(discount)}` : formatPrice(0);
     const blockers = getPaymentBlockers(rooms, contact, amountOfPeople);
 
-    // Chỉ gợi ý mã còn dùng được, chưa xét giá trị đơn tối thiểu
-    const suggestedVouchers = vouchers.filter(
-        (item) => !checkVoucher(item.voucherCode, item.minValueOfBooking, vouchers).error
-    );
+    const suggestedVouchers = vouchers;
 
     // Bấm thanh toán: gọi API tạo đơn PENDING, backend giữ phòng 15 phút và tính lại toàn bộ tiền từ database
     const handleCheckout = async () => {
@@ -83,7 +142,7 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                     contact,
                     amountOfPeople,
                     rooms,
-                    services: services.filter((srv) => getServiceQuantity(srv) > 0),
+                    services: billableServices,
                     voucherCode: appliedVoucher?.voucherCode,
                 })
             );
@@ -98,7 +157,13 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
             removeFromCart(rooms.map((room) => room.id));
             navigate(`/payment/${order.id}`, { replace: true });
         } catch (error) {
-            setSubmitError(getErrorMessage(error, 'Không tạo được đơn đặt phòng. Vui lòng thử lại.'));
+            const message = getErrorMessage(error, 'Không tạo được đơn đặt phòng. Vui lòng thử lại.');
+            setSubmitError(message);
+            // Mã còn hợp lệ lúc áp dụng nhưng vừa hết lượt / đã được dùng ở đơn khác: bỏ phần giảm giá và báo lỗi tại ô voucher
+            if (appliedVoucher && error?.response?.status === 400 && /mã|voucher/i.test(message)) {
+                setVoucherQuote({ code: appliedCode, error: message });
+                loadVouchers();
+            }
             // Trùng lịch: tải lại lịch các phòng để thông báo dưới từng phòng hiển thị đúng
             if (error?.response?.status === 409) {
                 rooms.forEach((room) => room.roomId && loadRoomSchedule(room.roomId, room.id, true));
@@ -109,13 +174,14 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
 
     const handleInputChange = (value) => {
         setVoucherInput(value);
-        setSubmittedCode('');
+        setAppliedCode('');
     };
 
     const applyVoucher = (code) => {
         const normalizedCode = code.trim().toUpperCase();
+        if (!normalizedCode) return;
         setVoucherInput(normalizedCode);
-        setSubmittedCode(normalizedCode);
+        setAppliedCode(normalizedCode);
     };
 
     const handleInputKeyDown = (e) => {
@@ -127,7 +193,7 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
 
     const removeVoucher = () => {
         setVoucherInput('');
-        setSubmittedCode('');
+        setAppliedCode('');
     };
 
     return (
@@ -188,7 +254,7 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                         <div className="voucher-applied">
                             <div className="voucher-applied-info">
                                 <strong>{appliedVoucher.voucherCode}</strong>
-                                <span>Đã áp dụng. {describeVoucher(appliedVoucher)}</span>
+                                <span>Đã áp dụng. {appliedDescription}{checkingVoucher ? ' · Đang cập nhật...' : ''}</span>
                             </div>
                             <button type="button" className="voucher-remove-btn" onClick={removeVoucher}>
                                 Bỏ mã
@@ -197,7 +263,7 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                     ) : (
                         <>
                             <div className="voucher-input-row">
-                                <div className={`voucher-input-box ${voucherCheck ? 'has-error' : ''}`}>
+                                <div className={`voucher-input-box ${voucherError ? 'has-error' : ''}`}>
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d4af37" strokeWidth="2" aria-hidden="true">
                                         <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
                                         <path d="M13 5v2" />
@@ -218,15 +284,15 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                                 <button
                                     type="button"
                                     className="voucher-apply-btn"
-                                    disabled={!voucherInput.trim()}
+                                    disabled={!voucherInput.trim() || checkingVoucher}
                                     onClick={() => applyVoucher(voucherInput)}
                                 >
-                                    Áp dụng
+                                    {checkingVoucher ? 'Đang kiểm tra...' : 'Áp dụng'}
                                 </button>
                             </div>
 
-                            {voucherCheck && (
-                                <p className="voucher-error" role="alert">{voucherCheck.error}</p>
+                            {voucherError && (
+                                <p className="voucher-error" role="alert">{voucherError}</p>
                             )}
 
                             <div className="voucher-suggestions">
@@ -235,6 +301,7 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                                         type="button"
                                         className="voucher-chip"
                                         key={item.id}
+                                        disabled={checkingVoucher}
                                         onClick={() => applyVoucher(item.voucherCode)}
                                     >
                                         <strong>{item.voucherCode}</strong>
@@ -318,7 +385,7 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                     <button
                         type="button"
                         className="btn-gold-checkout"
-                        disabled={blockers.length > 0 || submitting}
+                        disabled={blockers.length > 0 || submitting || checkingVoucher}
                         onClick={handleCheckout}
                     >
                         {submitting ? 'Đang tạo đơn...' : <>Thanh toán <span>→</span></>}

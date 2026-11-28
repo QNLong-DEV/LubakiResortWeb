@@ -51,8 +51,7 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
     private static final LocalTime CHECK_IN_TIME = LocalTime.of(14, 0);
     private static final LocalTime CHECK_OUT_TIME = LocalTime.of(12, 0);
     /** Trạng thái đơn được coi là "đã dùng" voucher (QTB-02). */
-    private static final Set<BookingStatus> VOUCHER_USED_STATUSES = EnumSet.of(
-            BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN, BookingStatus.CHECKED_OUT);
+    private static final Set<BookingStatus> VOUCHER_USED_STATUSES = BookingStatus.VOUCHER_USED;
 
     private final AccountRepository accountRepository;
     private final RoomRepository roomRepository;
@@ -80,7 +79,7 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
 
         // 2. Tính tiền bằng đúng logic của API báo giá (giá lấy từ database) (validate các dữ liệu phòng, voucher, dịch vụ)
         BookingQuoteResponse quote = bookingQuoteService.quote(
-                new BookingQuoteRequest(request.rooms(), request.services(), voucherCode));
+                new BookingQuoteRequest(request.rooms(), request.services(), voucherCode, account.getId()));
         validate(request, quote, rooms, voucherCode);
 
         // 3. Bookings: totalOfBooking = tiền phòng + dịch vụ - giảm giá (chưa thuế, chưa có phụ thu)

@@ -1,5 +1,6 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.entity.Voucher;
 import com.lubaki.enums.AccountRole;
 import com.lubaki.enums.AccountStatus;
 import com.lubaki.enums.BookingStatus;
@@ -12,6 +13,7 @@ import com.lubaki.entity.BookingCancellation;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.BookingCancellationRepository;
 import com.lubaki.repository.BookingRepository;
+import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.BookingCancellationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -38,6 +40,7 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
     private final BookingCancellationRepository cancellationRepository;
     private final BookingRepository bookingRepository;
     private final AccountRepository accountRepository;
+    private final VoucherRepository voucherRepository;
 
     /**
      * Tài khoản quản lý ghi nhận thao tác. Có truyền ID thì ID đó phải là tài khoản quản lý;
@@ -60,12 +63,13 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng."));
         Account staff = resolveManager(request.cancelledBy());
+        // Lưu trạng thái cũ trước khi đổi sang CANCELLED, dùng để quyết định có trả lượt voucher hay không
+        BookingStatus oldStatus = booking.getStatus();
 
-        if (!CANCELLABLE_STATUSES.contains(booking.getStatus())
+        if (!CANCELLABLE_STATUSES.contains(oldStatus)
                 || cancellationRepository.existsByBooking_Id(bookingId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn này không còn ở trạng thái có thể hủy.");
         }
-
         LocalDate checkIn = cancellationRepository.findEarliestCheckIn(bookingId);
         if (checkIn == null || LocalDate.now().isBefore(checkIn)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Chưa đến ngày check-in nên chưa thể ghi nhận khách không đến.");
@@ -92,6 +96,15 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
                 : RefundStatus.NOT_REQUIRED);
 
         booking.setStatus(BookingStatus.CANCELLED);
+
+        // QTB-01: đơn đã hủy không tính là đã dùng voucher nên trả lại một lượt.
+        // Đặt sau mọi bước kiểm tra để chỉ trả lượt khi chắc chắn hủy được đơn
+        Voucher voucher = booking.getVoucher();
+        boolean wasUsing = BookingStatus.VOUCHER_USED.contains(oldStatus);
+        if (voucher != null && wasUsing) {
+            voucherRepository.releaseUsage(voucher.getId());
+        }
+
         return BookingCancellationResponse.from(cancellationRepository.save(cancellation));
     }
 

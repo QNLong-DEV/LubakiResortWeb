@@ -1,5 +1,6 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.RoomStatus;
 import com.lubaki.enums.ServiceStatus;
 import com.lubaki.enums.VoucherStatus;
@@ -8,10 +9,7 @@ import com.lubaki.dto.BookingQuoteResponse;
 import com.lubaki.entity.Room;
 import com.lubaki.entity.ServiceEntity;
 import com.lubaki.entity.Voucher;
-import com.lubaki.repository.BookingDetailRepository;
-import com.lubaki.repository.RoomRepository;
-import com.lubaki.repository.ServiceRepository;
-import com.lubaki.repository.VoucherRepository;
+import com.lubaki.repository.*;
 import com.lubaki.service.BookingQuoteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -37,15 +35,17 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
     private final ServiceRepository serviceRepository;
     private final VoucherRepository voucherRepository;
     private final BookingDetailRepository bookingDetailRepository;
+    private final BookingRepository bookingRepository;
 
     public BookingQuoteServiceImpl(RoomRepository roomRepository,
                                    ServiceRepository serviceRepository,
                                    VoucherRepository voucherRepository,
-                                   BookingDetailRepository bookingDetailRepository) {
+                                   BookingDetailRepository bookingDetailRepository, BookingRepository bookingRepository) {
         this.roomRepository = roomRepository;
         this.serviceRepository = serviceRepository;
         this.voucherRepository = voucherRepository;
         this.bookingDetailRepository = bookingDetailRepository;
+        this.bookingRepository = bookingRepository;
     }
 
     @Override
@@ -67,7 +67,7 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
         String voucherCode = request.voucherCode() == null ? "" : request.voucherCode().trim().toUpperCase();
         if (!voucherCode.isEmpty()) {
             voucher = voucherRepository.findByVoucherCode(voucherCode).orElse(null);
-            voucherError = findVoucherError(voucher, subtotal, LocalDateTime.now());
+            voucherError = findVoucherError(voucher, subtotal, LocalDateTime.now(),request.accountId());
             if (voucherError != null) {
                 voucher = null;
             }
@@ -186,7 +186,7 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
         return lines;
     }
 
-    private String findVoucherError(Voucher voucher, BigDecimal subtotal, LocalDateTime now) {
+    private String findVoucherError(Voucher voucher, BigDecimal subtotal, LocalDateTime now, Integer accountId) {
         if (voucher == null) {
             return "Mã voucher không tồn tại hoặc đã hết hiệu lực.";
         }
@@ -198,6 +198,10 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
         }
         if (voucher.getUsageLimit() != null && voucher.getUsageCount() >= voucher.getUsageLimit()) {
             return "Mã " + voucher.getVoucherCode() + " đã hết lượt sử dụng.";
+        }
+        if (accountId != null && bookingRepository.existsByAccount_IdAndVoucher_IdAndStatusIn(
+                accountId, voucher.getId(), BookingStatus.VOUCHER_USED)) {
+            return "Bạn đã sử dụng mã " + voucher.getVoucherCode() + ". Mỗi mã chỉ được dùng một lần.";
         }
         if (subtotal.compareTo(voucher.getMinValueOfBooking()) < 0) {
             return "Mã " + voucher.getVoucherCode() + " chưa đạt giá trị đơn tối thiểu.";
