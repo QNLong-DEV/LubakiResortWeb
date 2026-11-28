@@ -12,7 +12,8 @@ public record BookingQuoteRequest(
         @NotEmpty(message = "Đơn cần có ít nhất một phòng")
         List<@Valid RoomItem> rooms,
         List<@Valid ServiceItem> services,
-        String voucherCode
+        String voucherCode,
+        Integer accountId
 ) {
 
     public record RoomItem(

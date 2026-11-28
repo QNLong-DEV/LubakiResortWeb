@@ -9,6 +9,7 @@ import com.lubaki.entity.Room;
 import com.lubaki.entity.ServiceEntity;
 import com.lubaki.entity.Voucher;
 import com.lubaki.repository.BookingDetailRepository;
+import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.RoomRepository;
 import com.lubaki.repository.ServiceRepository;
 import com.lubaki.repository.VoucherRepository;
@@ -36,6 +37,7 @@ public class BookingQuoteServiceTest {
     private ServiceRepository serviceRepository;
     private VoucherRepository voucherRepository;
     private BookingDetailRepository bookingDetailRepository;
+    private BookingRepository bookingRepository;
     private BookingQuoteServiceImpl service;
 
     @BeforeEach
@@ -44,7 +46,8 @@ public class BookingQuoteServiceTest {
         serviceRepository = mock(ServiceRepository.class);
         voucherRepository = mock(VoucherRepository.class);
         bookingDetailRepository = mock(BookingDetailRepository.class);
-        service = new BookingQuoteServiceImpl(roomRepository, serviceRepository, voucherRepository, bookingDetailRepository);
+        bookingRepository = mock(BookingRepository.class);
+        service = new BookingQuoteServiceImpl(roomRepository, serviceRepository, voucherRepository, bookingDetailRepository, bookingRepository);
 
         when(roomRepository.findById(1)).thenReturn(Optional.of(room(1, "800000", RoomStatus.ACTIVE)));
         when(roomRepository.findById(9)).thenReturn(Optional.of(room(9, "2500000", RoomStatus.ACTIVE)));
@@ -96,7 +99,7 @@ public class BookingQuoteServiceTest {
         BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(
                 List.of(stay(9, 4)),
                 List.of(new BookingQuoteRequest.ServiceItem(5, 2)),
-                " family5 "));
+                " family5 ", null));
 
         // 5% của 10.240.000 là 512.000, vượt giới hạn 300.000
         assertAmount("10240000", quote.subtotal());
@@ -111,7 +114,7 @@ public class BookingQuoteServiceTest {
     void testDiscountBelowCapUsesPercent() {
         stubVoucher("WELCOME10", "10", "500000", "1000000", VoucherStatus.ACTIVE);
 
-        BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(1, 3)), null, "WELCOME10"));
+        BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(1, 3)), null, "WELCOME10", null));
 
         assertAmount("240000", quote.discountAmount());
         assertAmount("2332800", quote.total());
@@ -121,14 +124,14 @@ public class BookingQuoteServiceTest {
     void testVoucherWithoutMaxDiscountIsNotCapped() {
         stubVoucher("NOCAP", "50", null, "0", VoucherStatus.ACTIVE);
 
-        BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(9, 4)), null, "NOCAP"));
+        BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(9, 4)), null, "NOCAP", null));
 
         assertAmount("5000000", quote.discountAmount());
     }
 
     @Test
     void testNoVoucherOnlyAddsTax() {
-        BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(1, 3)), null, null));
+        BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(1, 3)), null, null, null));
 
         assertAmount("0", quote.discountAmount());
         assertAmount("192000", quote.taxAmount());
@@ -143,7 +146,7 @@ public class BookingQuoteServiceTest {
         when(voucherRepository.findByVoucherCode("KHONGCO")).thenReturn(Optional.empty());
 
         for (String code : List.of("EXPIRED20", "BIGORDER", "KHONGCO")) {
-            BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(1, 3)), null, code));
+            BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(1, 3)), null, code, null));
             assertNotNull(quote.voucherError(), code);
             assertNull(quote.voucherCode(), code);
             assertAmount("2592000", quote.total());
@@ -155,7 +158,7 @@ public class BookingQuoteServiceTest {
         when(bookingDetailRepository.existsOverlap(eq(9), any(), any())).thenReturn(true);
 
         BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(
-                List.of(stay(1, 3), stay(9, 4)), null, null));
+                List.of(stay(1, 3), stay(9, 4)), null, null, null));
 
         assertFalse(quote.payable());
         assertNull(quote.rooms().get(0).problem());
@@ -165,7 +168,7 @@ public class BookingQuoteServiceTest {
 
     @Test
     void testSameRoomTwiceWithOverlappingDatesBlocksPayment() {
-        BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(1, 3), stay(1, 2)), null, null));
+        BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(stay(1, 3), stay(1, 2)), null, null, null));
 
         assertFalse(quote.payable());
         assertAmount("2400000", quote.roomTotal());
@@ -181,7 +184,7 @@ public class BookingQuoteServiceTest {
                 stay(4, 2));
 
         for (BookingQuoteRequest.RoomItem badStay : badStays) {
-            BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(badStay), null, null));
+            BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(List.of(badStay), null, null, null));
             assertFalse(quote.payable());
             assertAmount("0", quote.total());
         }
@@ -193,9 +196,9 @@ public class BookingQuoteServiceTest {
         when(serviceRepository.findById(6)).thenReturn(Optional.of(serviceEntity(6, "80000", ServiceStatus.INACTIVE)));
 
         assertThrows(ResponseStatusException.class,
-                () -> service.quote(new BookingQuoteRequest(List.of(stay(404, 1)), null, null)));
+                () -> service.quote(new BookingQuoteRequest(List.of(stay(404, 1)), null, null, null)));
         assertThrows(ResponseStatusException.class,
                 () -> service.quote(new BookingQuoteRequest(
-                        List.of(stay(1, 1)), List.of(new BookingQuoteRequest.ServiceItem(6, 1)), null)));
+                        List.of(stay(1, 1)), List.of(new BookingQuoteRequest.ServiceItem(6, 1)), null, null)));
     }
 }

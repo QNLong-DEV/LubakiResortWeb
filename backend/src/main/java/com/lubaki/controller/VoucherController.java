@@ -16,8 +16,9 @@ public class VoucherController {
 
 
     @GetMapping("/available")
-    public List<Voucher> getAvailableVouchers() {
-        return voucherService.getAvailableVouchers();
+    public List<Voucher> getAvailableVouchers(
+            @RequestParam(value = "accountId", required = false) Integer accountId) {
+        return voucherService.getAvailableVouchers(accountId);
     }
 
 }

@@ -20,6 +20,33 @@ export const toCreateBookingPayload = ({ accountId, contact, amountOfPeople, roo
     voucherCode: voucherCode || null,
 });
 
+// Dữ liệu gửi lên API báo giá: phòng, dịch vụ, mã voucher và tài khoản (để kiểm tra mỗi mã chỉ dùng một lần)
+export const toQuotePayload = ({ accountId, rooms, services, voucherCode }) => ({
+    rooms: rooms.map((room) => ({
+        roomId: room.roomId,
+        checkInDate: room.checkIn,
+        checkOutDate: room.checkOut,
+    })),
+    services: services.map((service) => ({
+        serviceId: service.serviceId,
+        quantity: parseInt(service.quantity, 10) || 0,
+    })),
+    voucherCode: voucherCode || null,
+    accountId: accountId ?? null,
+});
+
+// API báo giá: backend tính tiền từ database và kiểm tra voucher (voucherError khác null là mã không dùng được)
+export const quoteBooking = async (payload) => {
+    const { data } = await api.post('/bookings/quote', payload);
+    return {
+        ...data,
+        subtotal: Number(data.subtotal),
+        discountAmount: Number(data.discountAmount),
+        taxAmount: Number(data.taxAmount),
+        total: Number(data.total),
+    };
+};
+
 // API #5: tạo đơn PENDING + hóa đơn BOOKING (UNPAID). Trả về CreateBookingResponse
 export const createBooking = async (payload) => {
     const { data } = await api.post('/bookings', payload);

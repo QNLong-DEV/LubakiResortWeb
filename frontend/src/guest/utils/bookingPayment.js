@@ -1,4 +1,3 @@
-import { vouchersList } from '../data/vouchers';
 import { formatPrice } from '../data/services';
 import { countNights, defaultStay, getStayStatus } from './roomAvailability';
 
@@ -40,60 +39,26 @@ export const getServiceCost = (service) => service.unitPrice * getServiceQuantit
 
 const sumBy = (items, getCost) => items.reduce((sum, item) => sum + getCost(item), 0);
 
-// Giảm giá = min(Tạm tính * %giảm / 100, maxDiscountValue). maxDiscountValue null là không giới hạn
-export const calculateDiscount = (subtotal, voucher) => {
-    if (!voucher) return 0;
-
-    const discount = Math.round((subtotal * voucher.discountPercent) / 100);
-    return voucher.maxDiscountValue === null ? discount : Math.min(discount, voucher.maxDiscountValue);
-};
-
-// Tổng = (Tạm tính - Giảm giá) * (1 + %thuế / 100)
-export const calculateTotals = (rooms, services, voucher = null) => {
+// Tổng = (Tạm tính - Giảm giá) * (1 + %thuế / 100).
+// discount lấy từ API báo giá (backend kiểm tra voucher và tính mức giảm), không tự tính ở trình duyệt
+export const calculateTotals = (rooms, services, discount = 0) => {
     const roomTotal = sumBy(rooms, getRoomCost);
     const serviceTotal = sumBy(services, getServiceCost);
     const subtotal = roomTotal + serviceTotal;
 
-    const discount = calculateDiscount(subtotal, voucher);
-    const afterDiscount = subtotal - discount;
+    const appliedDiscount = Math.min(Math.max(discount, 0), subtotal);
+    const afterDiscount = subtotal - appliedDiscount;
     const total = Math.round(afterDiscount * (1 + TAX_PERCENT / 100));
     // Tính thuế từ tổng để các dòng hiển thị luôn cộng lại đúng bằng tổng sau khi làm tròn
     const tax = total - afterDiscount;
 
-    return { roomTotal, serviceTotal, subtotal, discount, tax, total };
+    return { roomTotal, serviceTotal, subtotal, discount: appliedDiscount, tax, total };
 };
 
 export const describeVoucher = (voucher) =>
     voucher.maxDiscountValue === null
         ? `Giảm ${voucher.discountPercent}%`
         : `Giảm ${voucher.discountPercent}%, tối đa ${formatPrice(voucher.maxDiscountValue)}`;
-
-// Kiểm tra theo các cột của Vouchers: status, startAt, endAt, usageLimit, usageCount, minValueOfBooking
-export const checkVoucher = (code, subtotal, vouchers = vouchersList, now = new Date()) => {
-    const normalizedCode = code.trim().toUpperCase();
-    const voucher = vouchers.find((item) => item.voucherCode === normalizedCode);
-
-    if (!voucher) {
-        return { voucher: null, error: 'Mã voucher không tồn tại hoặc đã hết hiệu lực.' };
-    }
-    if (voucher.status !== 'ACTIVE' || now > new Date(voucher.endAt)) {
-        return { voucher: null, error: `Mã ${voucher.voucherCode} đã hết hạn.` };
-    }
-    if (now < new Date(voucher.startAt)) {
-        return { voucher: null, error: `Mã ${voucher.voucherCode} chưa đến thời gian áp dụng.` };
-    }
-    if (voucher.usageLimit !== null && voucher.usageCount >= voucher.usageLimit) {
-        return { voucher: null, error: `Mã ${voucher.voucherCode} đã hết lượt sử dụng.` };
-    }
-    if (subtotal < voucher.minValueOfBooking) {
-        return {
-            voucher: null,
-            error: `Mã ${voucher.voucherCode} chỉ áp dụng cho đơn từ ${formatPrice(voucher.minValueOfBooking)}.`,
-        };
-    }
-
-    return { voucher, error: '' };
-};
 
 // Những lý do khiến khách chưa thể chuyển sang bước thanh toán
 export const getPaymentBlockers = (rooms, contact, amountOfPeople) => {

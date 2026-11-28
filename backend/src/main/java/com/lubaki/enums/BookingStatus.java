@@ -15,4 +15,5 @@ public enum BookingStatus {
 
     /** Các trạng thái đơn đang giữ phòng: phòng không thể nhận đơn khác trùng ngày. */
     public static final Set<BookingStatus> HOLDING_ROOM = EnumSet.of(PENDING, CONFIRMED, CHECKED_IN);
+    public static final Set<BookingStatus> VOUCHER_USED = EnumSet.of(PENDING, CONFIRMED, CHECKED_IN, CHECKED_OUT);
 }

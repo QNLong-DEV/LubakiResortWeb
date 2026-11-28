@@ -1,5 +1,6 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.repository.VoucherRepository;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import com.lubaki.entity.*;
@@ -31,6 +32,7 @@ public class BookingManagerServiceImpl implements BookingService {
     private final RoomRepository roomRepository;
     private final InvoiceRepository invoiceRepository;
     private final ActivityLogManagerService activityLogManagerService;
+    private final VoucherRepository voucherRepository;
     @Override
     public List<BookingDTO> getAll() {
         return bookingRepository.getAll();
@@ -42,11 +44,16 @@ public class BookingManagerServiceImpl implements BookingService {
         if (status == null) {
             throw new IllegalArgumentException("Trạng thái đặt phòng không được để trống!");
         }
-        // Ghi nhận trạng thái cũ cho nhật ký thao tác (dữ liệu trước khi thay đổi)
-        String beforeData = bookingRepository.findById(bookingId)
-                .map(booking -> "status=" + booking.getStatus())
-                .orElse(null);
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng #" + bookingId));
+
+        // Đọc trước khi UPDATE: câu UPDATE native không cập nhật lại object booking đang giữ
+        BookingStatus oldStatus = booking.getStatus();
+        Voucher voucher = booking.getVoucher();
+
         bookingRepository.updateStatus(bookingId, status.name());
+
         // Xác nhận đơn = đã nhận tiền đặt phòng. Nhận/trả phòng cũng đảm bảo hóa đơn đã PAID
         if (status == BookingStatus.CONFIRMED || status == BookingStatus.CHECKED_IN
                 || status == BookingStatus.CHECKED_OUT) {
@@ -55,8 +62,17 @@ public class BookingManagerServiceImpl implements BookingService {
         if (status == BookingStatus.CHECKED_OUT) {
             billUninvoicedExtraFees(bookingId);
         }
+
+        // QTB-01: đơn bị hủy / từ chối / hết hạn không tính là đã dùng voucher nên trả lại một lượt.
+        // Chỉ trả khi đơn đang giữ lượt (oldStatus thuộc VOUCHER_USED), nên đổi trạng thái nhiều lần cũng không trả hai lần
+        boolean wasUsing = BookingStatus.VOUCHER_USED.contains(oldStatus);
+        boolean nowReleased = !BookingStatus.VOUCHER_USED.contains(status);
+        if (voucher != null && wasUsing && nowReleased) {
+            voucherRepository.releaseUsage(voucher.getId());
+        }
+
         activityLogManagerService.record(actionNameOf(status), "Đơn #" + bookingId,
-                "Chuyển trạng thái sang " + status, beforeData, "status=" + status);
+                "Chuyển trạng thái sang " + status, "status=" + oldStatus, "status=" + status);
     }
 
     @Override
