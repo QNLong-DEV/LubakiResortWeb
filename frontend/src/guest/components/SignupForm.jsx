@@ -1,10 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { register } from '../utils/authStore';
+import { PASSWORD_PATTERN, register } from '../utils/authStore';
 import '../styles/SignupForm.css';
-
-// Cùng quy tắc với PasswordPolicy.REGEX ở backend
-const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{9,100}$/;
 
 const emptyForm = {
     firstName: '',
