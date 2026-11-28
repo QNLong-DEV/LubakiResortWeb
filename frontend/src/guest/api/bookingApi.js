@@ -92,3 +92,51 @@ export const fetchMyBooking = async (bookingId, accountId) => {
     const { data } = await api.get(`/bookings/${bookingId}`, { params: { accountId } });
     return toOrderView(data);
 };
+
+// ---------- UC13: cập nhật đơn đặt phòng ----------
+
+// Dữ liệu gửi lên khi sửa đơn: mọi phòng dùng chung thời gian lưu trú mới. Không gửi voucher (đơn giữ voucher cũ)
+export const toUpdateBookingPayload = ({ accountId, contact, amountOfPeople, rooms, stay, services }) => ({
+    accountId,
+    nameOfCustomer: contact.fullName.trim(),
+    phoneOfCustomer: contact.phone.trim() || null,
+    emailOfCustomer: contact.email.trim() || null,
+    amountOfPeople: parseInt(amountOfPeople, 10) || 0,
+    rooms: rooms.map((room) => ({
+        roomId: room.roomId,
+        checkInDate: stay.checkIn,
+        checkOutDate: stay.checkOut,
+    })),
+    services: services
+        .filter((service) => (parseInt(service.quantity, 10) || 0) > 0)
+        .map((service) => ({ serviceId: service.serviceId, quantity: parseInt(service.quantity, 10) })),
+});
+
+// Kết quả sửa đơn từ backend (BookingModificationResponse): đổi các khoản tiền sang số
+const toModificationView = (data) => ({
+    ...data,
+    oldTotal: Number(data.oldTotal),
+    newTotal: Number(data.newTotal),
+    difference: Number(data.difference),
+    quote: {
+        ...data.quote,
+        roomTotal: Number(data.quote.roomTotal),
+        serviceTotal: Number(data.quote.serviceTotal),
+        subtotal: Number(data.quote.subtotal),
+        discountAmount: Number(data.quote.discountAmount),
+        taxAmount: Number(data.quote.taxAmount),
+        total: Number(data.quote.total),
+    },
+});
+
+// Xem trước: backend kiểm tra quy tắc QTE và tính đơn mới, chưa lưu gì
+export const previewBookingModification = async (bookingId, payload) => {
+    const { data } = await api.post(`/bookings/${bookingId}/modification/quote`, payload);
+    return toModificationView(data);
+};
+
+// Xác nhận: lưu đơn mới, đơn chuyển sang "đã chỉnh sửa" (chỉ sửa được 1 lần)
+export const updateBooking = async (bookingId, payload) => {
+    const { data } = await api.put(`/bookings/${bookingId}`, payload);
+    return toModificationView(data);
+};

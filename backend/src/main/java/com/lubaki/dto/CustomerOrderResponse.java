@@ -12,6 +12,7 @@ import java.util.List;
  * totalOfBooking: giá trị đơn chưa thuế. total: tổng khách phải trả = các hóa đơn + phụ thu chưa lập hóa đơn.
  * invoice: hóa đơn đặt phòng (BOOKING); invoices: mọi hóa đơn của đơn (gồm phụ thu EXTRA_FEE).
  * paymentReported: khách đã báo chuyển khoản (hóa đơn BOOKING UNPAID đã có thông tin người chuyển).
+ * isModified: đơn đã dùng lượt chỉnh sửa duy nhất chưa (QTE-02).
  */
 public record CustomerOrderResponse(
         Integer id,
@@ -21,6 +22,7 @@ public record CustomerOrderResponse(
         LocalDateTime createdAt,
         LocalDateTime holdExpiresAt,
         Integer amountOfPeople,
+        boolean isModified,
         Contact contact,
         List<RoomLine> rooms,
         List<ServiceLine> services,

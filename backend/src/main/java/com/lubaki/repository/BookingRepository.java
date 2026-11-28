@@ -3,7 +3,9 @@ package com.lubaki.repository;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.entity.Booking;
 import com.lubaki.enums.BookingStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,6 +20,11 @@ import java.util.Map;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Integer> {
+
+    // UC13: khóa đơn khi khách xác nhận cập nhật, để hai lần bấm cùng lúc không cùng sửa được (QTE-02)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Booking b WHERE b.id = :id")
+    java.util.Optional<Booking> lockById(@Param("id") Integer id);
 
     // QTB-02: tài khoản đã có đơn dùng voucher này ở một trong các trạng thái cho trước hay chưa
     boolean existsByAccount_IdAndVoucher_IdAndStatusIn(Integer accountId, Integer voucherId,

@@ -8,6 +8,7 @@ import OrderActionModal from '../components/OrderActionModal';
 import { formatPrice } from '../data/services';
 import { useCurrentUser } from '../utils/authStore';
 import { canCancelOrder } from '../utils/cancellationPolicy';
+import { checkEditEligibility } from '../utils/editBookingPolicy';
 import { bookingStatusLabels, formatBookingCode, getOrderCosts } from '../utils/orderStore';
 import { useMyBooking } from '../hooks/useMyBookings';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
@@ -31,6 +32,7 @@ const invoiceStatusLabels = {
 const invoiceTypeLabels = {
     BOOKING: 'Đặt phòng',
     EXTRA_FEE: 'Phụ thu',
+    ADJUSTMENT: 'Chênh lệch cập nhật đơn',
 };
 
 const serviceColumns = ['Dịch vụ', 'Số lượng', 'Đơn giá', 'Thành tiền'];
@@ -50,7 +52,7 @@ const BookingDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const user = useCurrentUser();
-    const [activeModal, setActiveModal] = useState(null); // 'review' | 'edit' | null
+    const [activeModal, setActiveModal] = useState(null); // 'review' | null
     const [selectedRoom, setSelectedRoom] = useState(null);
 
     // Đơn lấy từ database (API #9); đơn không thuộc tài khoản thì backend trả 404
@@ -220,9 +222,11 @@ const BookingDetailPage = () => {
                 {/* Cụm nút hành động dưới cùng */}
                 <OrderActionFooter
                     canPay={order.status === 'PENDING' && !order.paymentReported}
+                    // UC13: chỉ hiện nút khi đơn còn được sửa (trạng thái, trước 72 giờ, chưa sửa lần nào)
+                    canEdit={checkEditEligibility(order).eligible}
                     canCancel={canCancelOrder(order)}
                     onPay={() => navigate(`/payment/${order.id}`)}
-                    onEditOrder={() => setActiveModal('edit')}
+                    onEditOrder={() => navigate(`/bookings/${order.id}/edit`)}
                     onCancelOrder={() => navigate(`/bookings/${order.id}/cancel`)}
                 />
             </main>

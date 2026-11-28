@@ -51,7 +51,21 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
     @Override
     @Transactional(readOnly = true)
     public BookingQuoteResponse quote(BookingQuoteRequest request) {
-        List<BookingQuoteResponse.RoomLine> roomLines = buildRoomLines(request.rooms());
+        return calculate(request, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BookingQuoteResponse quoteForModification(BookingQuoteRequest request, Integer bookingId) {
+        return calculate(request, bookingId);
+    }
+
+    /**
+     * Tính tiền chung cho cả đặt mới và cập nhật đơn.
+     * modifyingBookingId: null khi đặt đơn mới; có giá trị khi đang cập nhật đơn đó (UC13).
+     */
+    private BookingQuoteResponse calculate(BookingQuoteRequest request, Integer modifyingBookingId) {
+        List<BookingQuoteResponse.RoomLine> roomLines = buildRoomLines(request.rooms(), modifyingBookingId);
         List<BookingQuoteResponse.ServiceLine> serviceLines = buildServiceLines(request.services());
 
         BigDecimal roomTotal = roomLines.stream()
@@ -67,7 +81,9 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
         String voucherCode = request.voucherCode() == null ? "" : request.voucherCode().trim().toUpperCase();
         if (!voucherCode.isEmpty()) {
             voucher = voucherRepository.findByVoucherCode(voucherCode).orElse(null);
-            voucherError = findVoucherError(voucher, subtotal, LocalDateTime.now(),request.accountId());
+            voucherError = modifyingBookingId == null
+                    ? findVoucherError(voucher, subtotal, LocalDateTime.now(), request.accountId())
+                    : findModificationVoucherError(voucher, subtotal);
             if (voucherError != null) {
                 voucher = null;
             }
@@ -110,7 +126,8 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
         return maxDiscount == null ? discount : discount.min(maxDiscount);
     }
 
-    private List<BookingQuoteResponse.RoomLine> buildRoomLines(List<BookingQuoteRequest.RoomItem> items) {
+    private List<BookingQuoteResponse.RoomLine> buildRoomLines(List<BookingQuoteRequest.RoomItem> items,
+                                                               Integer modifyingBookingId) {
         List<BookingQuoteResponse.RoomLine> lines = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
             BookingQuoteRequest.RoomItem item = items.get(i);
@@ -118,7 +135,7 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                             "Không tìm thấy phòng: " + item.roomId()));
 
-            String problem = findRoomProblem(room, item, items.subList(0, i));
+            String problem = findRoomProblem(room, item, items.subList(0, i), modifyingBookingId);
             long nights = ChronoUnit.DAYS.between(item.checkInDate(), item.checkOutDate());
             BigDecimal cost = problem == null
                     ? room.getBasePrice().multiply(BigDecimal.valueOf(nights))
@@ -141,7 +158,8 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
 
     private String findRoomProblem(Room room,
                                    BookingQuoteRequest.RoomItem item,
-                                   List<BookingQuoteRequest.RoomItem> previousItems) {
+                                   List<BookingQuoteRequest.RoomItem> previousItems,
+                                   Integer modifyingBookingId) {
         if (room.getStatus() != RoomStatus.ACTIVE) {
             return "Phòng hiện không nhận đặt.";
         }
@@ -155,8 +173,12 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
                 previous.roomId().equals(item.roomId())
                         && item.checkInDate().isBefore(previous.checkOutDate())
                         && item.checkOutDate().isAfter(previous.checkInDate()));
-        if (duplicated
-                || bookingDetailRepository.existsOverlap(room.getId(), item.checkInDate(), item.checkOutDate())) {
+        // Đang cập nhật đơn thì bỏ qua lịch cũ của chính đơn đó
+        boolean bookedByOthers = modifyingBookingId == null
+                ? bookingDetailRepository.existsOverlap(room.getId(), item.checkInDate(), item.checkOutDate())
+                : bookingDetailRepository.existsOverlapExcludingBooking(
+                        room.getId(), item.checkInDate(), item.checkOutDate(), modifyingBookingId);
+        if (duplicated || bookedByOthers) {
             return "Trùng lịch: phòng đã có khách trong khoảng thời gian này.";
         }
         return null;
@@ -205,6 +227,20 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
         }
         if (subtotal.compareTo(voucher.getMinValueOfBooking()) < 0) {
             return "Mã " + voucher.getVoucherCode() + " chưa đạt giá trị đơn tối thiểu.";
+        }
+        return null;
+    }
+
+    /**
+     * QTE-04: khi cập nhật đơn, voucher cũ chỉ cần đơn mới còn đạt giá trị tối thiểu.
+     * Mức giảm tối đa vẫn được áp dụng trong calculateDiscount.
+     */
+    private String findModificationVoucherError(Voucher voucher, BigDecimal subtotal) {
+        if (voucher == null) {
+            return "Không tìm thấy voucher của đơn.";
+        }
+        if (subtotal.compareTo(voucher.getMinValueOfBooking()) < 0) {
+            return "Đơn mới chưa đạt giá trị tối thiểu của mã " + voucher.getVoucherCode() + ".";
         }
         return null;
     }

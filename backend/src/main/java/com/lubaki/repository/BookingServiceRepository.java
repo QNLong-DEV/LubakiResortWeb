@@ -31,6 +31,11 @@ public interface BookingServiceRepository extends JpaRepository<BookingServiceEn
         @Param("unitPrice") BigDecimal unitPrice
     );
 
+    // UC13: xóa các dịch vụ cũ trước khi lưu danh sách dịch vụ mới của đơn
+    @Modifying
+    @Query("DELETE FROM BookingServiceEntity s WHERE s.booking.id = :bookingId")
+    int deleteByBookingId(@Param("bookingId") Integer bookingId);
+
     @EntityGraph(attributePaths = "service")
     List<BookingServiceEntity> findByBooking_IdInOrderByIdAsc(Collection<Integer> bookingIds);
 }

@@ -1,12 +1,15 @@
 package com.lubaki.controller;
 
 import com.lubaki.dto.BookingCancellationResponse;
+import com.lubaki.dto.BookingModificationResponse;
 import com.lubaki.dto.BookingQuoteRequest;
 import com.lubaki.dto.BookingQuoteResponse;
 import com.lubaki.dto.CreateBookingRequest;
 import com.lubaki.dto.CreateBookingResponse;
 import com.lubaki.dto.CustomerOrderResponse;
+import com.lubaki.dto.UpdateBookingRequest;
 import com.lubaki.service.BookingCancellationService;
+import com.lubaki.service.BookingModificationService;
 import com.lubaki.service.BookingQuoteService;
 import com.lubaki.service.CustomerBookingQueryService;
 import com.lubaki.service.CustomerBookingService;
@@ -25,15 +28,18 @@ public class BookingController {
     private final BookingCancellationService cancellationService;
     private final CustomerBookingService customerBookingService;
     private final CustomerBookingQueryService customerBookingQueryService;
+    private final BookingModificationService bookingModificationService;
 
     public BookingController(BookingQuoteService bookingQuoteService,
                              BookingCancellationService cancellationService,
                              CustomerBookingService customerBookingService,
-                             CustomerBookingQueryService customerBookingQueryService) {
+                             CustomerBookingQueryService customerBookingQueryService,
+                             BookingModificationService bookingModificationService) {
         this.bookingQuoteService = bookingQuoteService;
         this.cancellationService = cancellationService;
         this.customerBookingService = customerBookingService;
         this.customerBookingQueryService = customerBookingQueryService;
+        this.bookingModificationService = bookingModificationService;
     }
 
     // API #8 - GET /api/bookings?accountId=1 : lịch sử đặt phòng của khách, mới nhất trước
@@ -59,6 +65,20 @@ public class BookingController {
     @PostMapping("/quote")
     public BookingQuoteResponse quote(@Valid @RequestBody BookingQuoteRequest request) {
         return bookingQuoteService.quote(request);
+    }
+
+    // UC13 - Xem trước khi cập nhật đơn: kiểm tra quy tắc, trả đơn mới và chênh lệch. Không ghi database
+    @PostMapping("/{id}/modification/quote")
+    public BookingModificationResponse previewModification(@PathVariable("id") Integer id,
+                                                           @Valid @RequestBody UpdateBookingRequest request) {
+        return bookingModificationService.preview(id, request);
+    }
+
+    // UC13 - Xác nhận cập nhật đơn: lưu đơn mới, isModified = true, lập hóa đơn chênh lệch nếu đơn đã thanh toán
+    @PutMapping("/{id}")
+    public BookingModificationResponse updateBooking(@PathVariable("id") Integer id,
+                                                     @Valid @RequestBody UpdateBookingRequest request) {
+        return bookingModificationService.apply(id, request);
     }
 
     @GetMapping("/cancellations")
