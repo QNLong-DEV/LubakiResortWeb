@@ -39,7 +39,12 @@
     transition: background-color 0.2s, border-color 0.2s;
 }
 
-.btn-order-cancel:hover {
+.btn-order-cancel:hover:not(:disabled) {
     background-color: #202020;
     border-color: #d4af37;
+}
+
+.btn-order-cancel:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }

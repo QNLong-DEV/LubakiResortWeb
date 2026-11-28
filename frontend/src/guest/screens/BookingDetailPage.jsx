@@ -225,6 +225,11 @@ const BookingDetailPage = () => {
                     // UC13: chỉ hiện nút khi đơn còn được sửa (trạng thái, trước 72 giờ, chưa sửa lần nào)
                     canEdit={checkEditEligibility(order).eligible}
                     canCancel={canCancelOrder(order)}
+                    cancelDisabledReason={
+                        !['PENDING', 'CONFIRMED'].includes(order.status)
+                            ? 'Chỉ có thể hủy đơn ở trạng thái Chờ thanh toán hoặc Đã xác nhận.'
+                            : 'Đơn đã quá ngày check-in nên không thể tự hủy.'
+                    }
                     onPay={() => navigate(`/payment/${order.id}`)}
                     onEditOrder={() => navigate(`/bookings/${order.id}/edit`)}
                     onCancelOrder={() => navigate(`/bookings/${order.id}/cancel`)}
