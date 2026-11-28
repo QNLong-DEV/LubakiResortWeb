@@ -8,6 +8,7 @@ import java.util.Collection;
 import com.lubaki.dto.BookingDetailDTO;
 import com.lubaki.entity.BookingDetail;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -30,6 +31,28 @@ public interface BookingDetailRepository extends JpaRepository<BookingDetail, In
     boolean existsOverlap(@Param("roomId") Integer roomId,
                           @Param("checkIn") LocalDate checkIn,
                           @Param("checkOut") LocalDate checkOut);
+
+    // UC13: xóa các dòng phòng cũ trước khi lưu danh sách phòng mới của đơn
+    @Modifying
+    @Query("DELETE FROM BookingDetail d WHERE d.booking.id = :bookingId")
+    int deleteByBookingId(@Param("bookingId") Integer bookingId);
+
+    // Giống existsOverlap nhưng bỏ qua một đơn: khi khách cập nhật đơn (UC13),
+    // lịch cũ của chính đơn đó không được tính là trùng
+    @Query("""
+            SELECT COUNT(d) > 0 FROM BookingDetail d
+            WHERE d.room.id = :roomId
+              AND d.booking.id <> :excludeBookingId
+              AND d.booking.status IN (com.lubaki.enums.BookingStatus.PENDING,
+                                       com.lubaki.enums.BookingStatus.CONFIRMED,
+                                       com.lubaki.enums.BookingStatus.CHECKED_IN)
+              AND d.checkInDate < :checkOut
+              AND d.checkOutDate > :checkIn
+            """)
+    boolean existsOverlapExcludingBooking(@Param("roomId") Integer roomId,
+                                          @Param("checkIn") LocalDate checkIn,
+                                          @Param("checkOut") LocalDate checkOut,
+                                          @Param("excludeBookingId") Integer excludeBookingId);
 
     // Các khoảng ngày còn giữ phòng tính từ fromDate (checkOut sau fromDate)
     @Query("""

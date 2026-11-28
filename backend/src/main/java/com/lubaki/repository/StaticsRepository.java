@@ -14,7 +14,8 @@ import java.util.List;
 /**
  * Thống kê doanh thu – nguồn duy nhất, dùng chung cho trang Báo cáo và Dashboard.
  * <ul>
- *   <li>QTJ-01: doanh thu lưu trú (hóa đơn BOOKING) và phụ thu (EXTRA_FEE) đã thanh toán của các đơn
+ *   <li>QTJ-01: doanh thu lưu trú (hóa đơn BOOKING và chênh lệch ADJUSTMENT khi khách cập nhật đơn,
+ *       có thể âm khi hoàn lại) và phụ thu (EXTRA_FEE) đã thanh toán của các đơn
  *       đã trả phòng (CHECKED_OUT), ghi nhận theo ngày check-out (ngày trả phòng muộn nhất trong BookingDetails).</li>
  *   <li>QTJ-02: phí phạt hủy / khách không đến, ghi nhận theo ngày hủy (BookingCancellations.cancelledAt),
  *       bằng số tiền thực giữ lại = đã thanh toán − đã hoàn.</li>
@@ -26,7 +27,7 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
     /** Doanh thu lưu trú và phụ thu; nối thêm điều kiện lọc theo d.checkOutDate. */
     String STAY_REVENUE = """
             SELECT
-                COALESCE(SUM(CASE WHEN i.invoiceType = 'BOOKING' THEN i.amount ELSE 0 END), 0) AS stayRevenue,
+                COALESCE(SUM(CASE WHEN i.invoiceType IN ('BOOKING', 'ADJUSTMENT') THEN i.amount ELSE 0 END), 0) AS stayRevenue,
                 COALESCE(SUM(CASE WHEN i.invoiceType = 'EXTRA_FEE' THEN i.amount ELSE 0 END), 0) AS extraRevenue
             FROM Invoices i
             JOIN Bookings b ON b.bookingID = i.bookingID
@@ -36,7 +37,7 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
                 GROUP BY bookingID
             ) d ON d.bookingID = i.bookingID
             WHERE i.status = 'PAID'
-              AND i.invoiceType IN ('BOOKING', 'EXTRA_FEE')
+              AND i.invoiceType IN ('BOOKING', 'ADJUSTMENT', 'EXTRA_FEE')
               AND b.status = 'CHECKED_OUT'
             """;
 

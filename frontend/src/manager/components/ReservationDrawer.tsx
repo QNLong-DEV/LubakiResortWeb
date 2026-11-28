@@ -7,7 +7,7 @@ import { NoShowModal } from './NoShowModal';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
 import { BOOKING_STATUS, INVOICE_STATUS, statusMeta } from '../statuses';
 
-const invoiceTypeLabels: Record<string, string> = { BOOKING: 'Hóa đơn đặt phòng', EXTRA_FEE: 'Hóa đơn phụ thu' };
+const invoiceTypeLabels: Record<string, string> = { BOOKING: 'Hóa đơn đặt phòng', EXTRA_FEE: 'Hóa đơn phụ thu', ADJUSTMENT: 'Chênh lệch cập nhật đơn' };
 const paymentMethodLabels: Record<string, string> = {
   CASH: 'Tiền mặt',
   BANK_TRANSFER: 'Chuyển khoản',

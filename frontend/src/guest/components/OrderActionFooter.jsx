@@ -1,7 +1,7 @@
 import React from 'react';
 import '../styles/OrderActionFooter.css';
 
-const OrderActionFooter = ({ canPay, canCancel, onPay, onEditOrder, onCancelOrder }) => {
+const OrderActionFooter = ({ canPay, canEdit, canCancel, onPay, onEditOrder, onCancelOrder }) => {
     return (
         <div className="order-action-footer">
             {canPay && (
@@ -10,13 +10,15 @@ const OrderActionFooter = ({ canPay, canCancel, onPay, onEditOrder, onCancelOrde
                 </button>
             )}
 
-            <button
-                type="button"
-                className="btn-order-gold"
-                onClick={onEditOrder}
-            >
-                Thay đổi thông tin đơn đặt phòng
-            </button>
+            {canEdit && (
+                <button
+                    type="button"
+                    className="btn-order-gold"
+                    onClick={onEditOrder}
+                >
+                    Thay đổi thông tin đơn đặt phòng
+                </button>
+            )}
 
             {canCancel && (
                 <button

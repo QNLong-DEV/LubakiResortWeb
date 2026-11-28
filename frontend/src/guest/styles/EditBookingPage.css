@@ -1,0 +1,832 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* Trang cập nhật đơn đặt phòng (UC13): cùng bảng màu với trang đặt phòng và trang hủy phòng */
+.edit-page {
+    background-color: #111111;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 90px;
+}
+
+.edit-container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 116px 24px 0;
+}
+
+.edit-muted {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #8c8c8c;
+}
+
+.edit-muted strong {
+    color: #e6e6e6;
+}
+
+.edit-hint {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #8c8c8c;
+    margin-top: 12px;
+}
+
+.edit-gold {
+    color: #d4af37 !important;
+}
+
+/* Đường dẫn và tiêu đề */
+.edit-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 13px;
+    color: #8c8c8c;
+    margin-bottom: 14px;
+}
+
+.edit-breadcrumb a {
+    color: #a0a0a0;
+    text-decoration: none;
+}
+
+.edit-breadcrumb a:hover {
+    color: #d4af37;
+}
+
+.edit-breadcrumb-current {
+    color: #d4af37;
+    font-weight: 600;
+}
+
+.edit-header {
+    margin-bottom: 24px;
+}
+
+.edit-header h1 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 1.15;
+    color: #f5f5f5;
+    margin-bottom: 6px;
+}
+
+.edit-header p {
+    max-width: 760px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #8c8c8c;
+}
+
+/* Thanh các bước */
+.edit-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+    margin-bottom: 20px;
+}
+
+.edit-steps li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #161616;
+    border: 1px solid #262626;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #8c8c8c;
+}
+
+.edit-steps li span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid #3a3a3a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.edit-steps li.active {
+    border-color: #d4af37;
+    background-color: #2a2616;
+    color: #f2f2f2;
+}
+
+.edit-steps li.active span,
+.edit-steps li.done span {
+    background-color: #d4af37;
+    border-color: #d4af37;
+    color: #141414;
+}
+
+.edit-steps li.done {
+    color: #c4c4c4;
+}
+
+/* Thẻ chung */
+.edit-card {
+    background-color: #1b1b1d;
+    border: 1px solid #2e2e2e;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.edit-card-title {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #ffffff;
+    margin-bottom: 16px;
+}
+
+.edit-badge {
+    display: inline-flex;
+    align-items: center;
+    background-color: #2a2616;
+    border: 1px solid rgba(212, 175, 55, 0.6);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #e0bc48;
+    white-space: nowrap;
+}
+
+/* Thông tin đơn hiện tại */
+.edit-order-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-bottom: 18px;
+}
+
+.edit-order-heading h2 {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.edit-order-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 28px;
+    margin-bottom: 18px;
+}
+
+.edit-order-grid dt {
+    font-size: 12.5px;
+    color: #8c8c8c;
+    margin-bottom: 6px;
+}
+
+.edit-order-grid dd {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #f2f2f2;
+    overflow-wrap: anywhere;
+}
+
+/* Điều kiện được phép chỉnh sửa */
+.edit-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    list-style: none;
+    margin: 14px 0;
+}
+
+.edit-rules.compact {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    border-top: 1px solid #2e2e2e;
+    padding-top: 16px;
+}
+
+.edit-rules li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #c4c4c4;
+}
+
+.edit-rules.compact li {
+    background-color: #131313;
+    border: 1px solid #262626;
+    border-radius: 20px;
+    padding: 6px 12px;
+}
+
+.edit-rules li > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.edit-rules li.passed > span {
+    background-color: rgba(111, 207, 151, 0.15);
+    color: #6fcf97;
+}
+
+.edit-rules li.failed > span {
+    background-color: rgba(239, 125, 125, 0.15);
+    color: #ef7d7d;
+}
+
+.edit-rules small {
+    color: #8c8c8c;
+}
+
+.edit-blocked-card {
+    border-color: rgba(239, 125, 125, 0.45);
+}
+
+/* Thông báo kiểm tra dữ liệu: cùng màu với .stay-status của form đặt phòng */
+.edit-status {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border: 1px solid;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.edit-status-success {
+    background-color: rgba(111, 207, 151, 0.08);
+    border-color: rgba(111, 207, 151, 0.35);
+    color: #6fcf97;
+}
+
+.edit-status-error {
+    background-color: rgba(239, 125, 125, 0.08);
+    border-color: rgba(239, 125, 125, 0.35);
+    color: #ef7d7d;
+}
+
+.edit-status-info {
+    background-color: rgba(212, 175, 55, 0.08);
+    border-color: rgba(212, 175, 55, 0.35);
+    color: #d4af37;
+}
+
+.edit-inline-status {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: -8px 0 20px;
+}
+
+.edit-inline-status .edit-status {
+    margin-top: 0;
+}
+
+/* Thời gian lưu trú */
+.edit-section {
+    margin-bottom: 20px;
+}
+
+.edit-stay-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 0.7fr 1.3fr 0.7fr;
+    gap: 14px;
+}
+
+.edit-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.edit-field > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #a8a8a8;
+}
+
+.edit-lock {
+    color: #8c8c8c;
+}
+
+.edit-input {
+    width: 100%;
+    height: 44px;
+    background-color: #131313;
+    border: 1px solid #2e2e2e;
+    border-radius: 8px;
+    padding: 0 14px;
+    color: #f0f0f0;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    color-scheme: dark;
+    transition: border-color 0.2s;
+}
+
+.edit-input:focus {
+    border-color: #d4af37;
+}
+
+.edit-input:disabled {
+    color: #8c8c8c;
+    background-color: #181818;
+    cursor: not-allowed;
+}
+
+/* Danh sách phòng */
+.edit-room-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.edit-room {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    background-color: #181818;
+    border: 1px solid #262626;
+    border-radius: 12px;
+    padding: 16px 18px;
+}
+
+.edit-room.has-conflict {
+    border-color: rgba(239, 125, 125, 0.5);
+}
+
+.edit-room-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.edit-room-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.edit-room-title strong {
+    font-size: 15px;
+    color: #f0f0f0;
+}
+
+.edit-room-main small {
+    font-size: 12px;
+    color: #888888;
+}
+
+.edit-room-main .edit-status {
+    margin-top: 10px;
+}
+
+.edit-room-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    text-align: right;
+}
+
+.edit-room-side span {
+    font-size: 12px;
+    color: #888888;
+}
+
+.edit-room-side strong {
+    font-size: 16px;
+    color: #d4af37;
+}
+
+.edit-room-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.edit-room-actions .btn-cancel-orange:disabled {
+    background-color: #3a2a1d;
+    color: #8c7a6a;
+    cursor: not-allowed;
+}
+
+.edit-btn-swap {
+    background-color: transparent;
+    color: #d4af37;
+    border: 1px solid #d4af37;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.edit-btn-swap:hover {
+    background-color: rgba(212, 175, 55, 0.12);
+}
+
+/* So sánh giá trị đơn */
+.edit-compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.edit-cost-column {
+    background-color: #151515;
+    border: 1px solid #2e2e2e;
+    border-radius: 12px;
+    padding: 18px 20px;
+}
+
+.edit-cost-column.highlight {
+    background-color: #2a2616;
+    border-color: #d4af37;
+}
+
+/* Cột đơn mới khi chưa có kết quả tính từ backend */
+.edit-cost-pending {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.edit-cost-column h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f2f2f2;
+    margin-bottom: 14px;
+}
+
+.edit-cost-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.edit-cost-list > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 13.5px;
+}
+
+.edit-cost-list dt {
+    color: #a0a0a0;
+}
+
+.edit-cost-list dd {
+    font-weight: 600;
+    color: #f2f2f2;
+    text-align: right;
+}
+
+.edit-cost-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid #2e2e2e;
+    margin-top: 14px;
+    padding-top: 14px;
+    font-size: 14.5px;
+    font-weight: 600;
+}
+
+.edit-cost-total strong {
+    color: #d4af37;
+}
+
+.edit-difference {
+    background-color: #121212;
+    border: 1px solid #2e2e2e;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin: 18px 0 4px;
+}
+
+.edit-difference.pay {
+    border-color: rgba(212, 175, 55, 0.6);
+}
+
+.edit-difference.refund {
+    border-color: rgba(111, 207, 151, 0.45);
+}
+
+.edit-difference span {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #e6e6e6;
+    margin-bottom: 4px;
+}
+
+.edit-difference strong {
+    display: block;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #d4af37;
+    overflow-wrap: anywhere;
+}
+
+.edit-difference.refund strong {
+    color: #6fcf97;
+}
+
+.edit-difference small {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #8c8c8c;
+    margin-top: 6px;
+}
+
+/* Chân trang và nút */
+.edit-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid #2e2e2e;
+    padding-top: 20px;
+}
+
+.edit-problems {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 18px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #ef7d7d;
+}
+
+.edit-footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.edit-btn-back,
+.edit-btn-confirm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 8px;
+    padding: 12px 22px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.edit-btn-back {
+    background-color: #1b1b1d;
+    color: #ffffff;
+    border: 1px solid #333333;
+}
+
+.edit-btn-back:hover {
+    border-color: #d4af37;
+}
+
+.edit-btn-confirm {
+    background-color: #d4af37;
+    color: #141414;
+    border: 1px solid #d4af37;
+}
+
+.edit-btn-confirm:hover:not(:disabled) {
+    background-color: #e0bc48;
+}
+
+.edit-btn-confirm:disabled {
+    background-color: #4a4230;
+    border-color: #4a4230;
+    color: #a39b85;
+    cursor: not-allowed;
+}
+
+.edit-btn-back:focus-visible,
+.edit-btn-confirm:focus-visible,
+.edit-btn-swap:focus-visible,
+.edit-input:focus-visible {
+    outline: 2px solid #f2d675;
+    outline-offset: 2px;
+}
+
+/* Hộp thoại đề xuất đổi phòng và xác nhận */
+.edit-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: rgba(0, 0, 0, 0.72);
+}
+
+.edit-modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    background-color: #181818;
+    border: 1px solid #2e2e2e;
+    border-radius: 14px;
+    padding: 24px 26px;
+}
+
+.edit-modal .edit-cost-list {
+    margin-top: 4px;
+}
+
+.edit-swap-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 16px 0 4px;
+}
+
+.edit-swap-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background-color: #131313;
+    border: 1px solid #262626;
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+.edit-swap-item strong {
+    font-size: 14px;
+    color: #f0f0f0;
+}
+
+.edit-swap-item .edit-status {
+    margin-top: 8px;
+}
+
+.edit-swap-item .edit-btn-confirm {
+    padding: 9px 14px;
+    font-size: 12.5px;
+    flex-shrink: 0;
+}
+
+.edit-agree {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 18px 0;
+    cursor: pointer;
+}
+
+.edit-agree input {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    accent-color: #d4af37;
+    cursor: pointer;
+}
+
+.edit-agree strong {
+    display: block;
+    font-size: 14px;
+    color: #f2f2f2;
+}
+
+.edit-agree small {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #8c8c8c;
+    margin-top: 4px;
+}
+
+/* Màn hình đã cập nhật */
+.edit-done-card {
+    max-width: 640px;
+    margin: 40px auto 0;
+    text-align: center;
+}
+
+.edit-done-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background-color: #2a2616;
+    border: 1px solid #d4af37;
+    color: #d4af37;
+    font-size: 26px;
+    margin-bottom: 14px;
+}
+
+.edit-done-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 32px;
+    font-weight: 500;
+    margin-bottom: 10px;
+}
+
+.edit-done-card .edit-difference {
+    text-align: left;
+}
+
+.edit-done-card .edit-footer-actions {
+    justify-content: center;
+    margin-top: 18px;
+}
+
+@media (max-width: 960px) {
+    .edit-order-grid,
+    .edit-stay-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .edit-compare-grid,
+    .edit-inline-status {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .edit-container {
+        padding: 104px 16px 0;
+    }
+
+    .edit-header h1 {
+        font-size: 32px;
+    }
+
+    .edit-card {
+        padding: 18px 16px;
+    }
+
+    .edit-steps {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .edit-order-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .edit-room,
+    .edit-swap-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .edit-room-side {
+        align-items: flex-start;
+        text-align: left;
+    }
+
+    .edit-room-actions,
+    .edit-footer-actions {
+        justify-content: stretch;
+    }
+
+    .edit-footer-actions > button {
+        flex: 1;
+    }
+
+    .edit-difference strong {
+        font-size: 26px;
+    }
+}

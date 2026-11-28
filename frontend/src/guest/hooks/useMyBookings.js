@@ -38,6 +38,8 @@ export const useMyBooking = (bookingId, accountId) => {
     const [result, setResult] = useState({ order: null, loading: true, error: '', notFound: false });
 
     useEffect(() => {
+        // Không có mã đơn (vd trang xem đơn mẫu) thì không gọi API
+        if (bookingId == null) return undefined;
         let active = true;
         setResult({ order: null, loading: true, error: '', notFound: false });
 
