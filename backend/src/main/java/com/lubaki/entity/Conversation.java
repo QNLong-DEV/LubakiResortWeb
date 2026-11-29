@@ -12,7 +12,12 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "Conversations")
+@Table(
+    name = "Conversations",
+    // Mỗi đơn chỉ có một hộp thoại. bookingID null = hộp "Trao đổi chung" (MariaDB cho phép nhiều NULL,
+    // nên hộp chung được giữ duy nhất bằng code trong CustomerChatServiceImpl)
+    uniqueConstraints = @UniqueConstraint(name = "UQ_Conversations_Customer_Booking", columnNames = {"customerID", "bookingID"})
+)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -36,6 +41,12 @@ public class Conversation {
     @JoinColumn(name = "customerID", nullable = false, foreignKey = @ForeignKey(name = "FK_Conversations_Customer"))
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "passWord"})
     private Account customer;
+
+    /** Đơn đặt phòng của hộp thoại; null là hộp "Trao đổi chung" */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "bookingID", foreignKey = @ForeignKey(name = "FK_Conversations_Bookings"))
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private Booking booking;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "managerID", foreignKey = @ForeignKey(name = "FK_Conversations_Manager"))

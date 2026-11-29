@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 
 @Repository
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Integer> {
@@ -44,4 +46,32 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Intege
         @Param("conversationId") Integer conversationId,
         @Param("customerId") Integer customerId
     );
+
+    // ---------- Phía khách (UC23) ----------
+
+    Optional<ChatMessage> findByClientMessageId(String clientMessageId);
+
+    /** Trang tin mới nhất (id giảm dần); service đảo lại thành cũ đến mới */
+    List<ChatMessage> findByConversation_IdOrderByIdDesc(Integer conversationId, Pageable pageable);
+
+    /** Trang tin cũ hơn beforeId, dùng khi khách cuộn lên xem tin cũ */
+    List<ChatMessage> findByConversation_IdAndIdLessThanOrderByIdDesc(Integer conversationId, Integer beforeId, Pageable pageable);
+
+    Optional<ChatMessage> findFirstByConversation_IdOrderByIdDesc(Integer conversationId);
+
+    /** Số tin của nhân viên khách chưa đọc */
+    long countByConversation_IdAndIsReadFalseAndAccount_IdNot(Integer conversationId, Integer customerId);
+
+    /** Khách mở hộp thoại: các tin của nhân viên được tính là đã đọc */
+    @Modifying
+    @Transactional
+    @Query(value = """
+        UPDATE ChatMessages
+        SET isRead = 1
+        WHERE conversationID = :conversationId
+          AND isRead = 0
+          AND accountID <> :customerId
+        """, nativeQuery = true)
+    int markStaffMessagesAsRead(@Param("conversationId") Integer conversationId,
+                                @Param("customerId") Integer customerId);
 }
