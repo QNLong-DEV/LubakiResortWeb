@@ -5,6 +5,9 @@ import com.lubaki.service.impl.BookingDetailServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 @RestController
 @RequestMapping("/api/manager/bookingdetail")
 @CrossOrigin(origins = "http://localhost:5173")
@@ -17,4 +20,11 @@ public class BookingDetailManagerController {
     public BookingDetailDTO getById(@PathVariable("id")Integer id){
         return bookingDetailService.getById(id);
     }
+
+
+    @PutMapping
+    public boolean updateCheckInCheckOutTime(@RequestParam("CheckInDate")LocalDate CheckInDate,@RequestParam("CheckInTime") LocalTime checkInTime,@RequestParam("CheckOutDate")LocalDate CheckOutDate,@RequestParam("CheckOutTime") LocalTime CheckOutTime,@RequestParam("bookingId")Integer bookingId ){
+        return bookingDetailService.updateCheckInCheckOutTime(CheckInDate,checkInTime,CheckOutDate,CheckOutTime,bookingId);
+    }
+
 }

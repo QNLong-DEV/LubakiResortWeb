@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -269,5 +271,4 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
         LIMIT 5
 """,nativeQuery = true)
     List<BookingDTO> getBookingsByCreatedAtDESC();
-
 }
