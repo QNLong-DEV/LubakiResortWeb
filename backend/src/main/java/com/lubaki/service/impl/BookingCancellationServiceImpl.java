@@ -1,20 +1,27 @@
 package com.lubaki.service.impl;
 
-import com.lubaki.entity.Voucher;
-import com.lubaki.enums.AccountRole;
-import com.lubaki.enums.AccountStatus;
-import com.lubaki.enums.BookingStatus;
-import com.lubaki.enums.RefundStatus;
 import com.lubaki.dto.BookingCancellationResponse;
+import com.lubaki.dto.CancelBookingRequest;
+import com.lubaki.dto.CancellationQuoteResponse;
 import com.lubaki.dto.NoShowRequest;
 import com.lubaki.entity.Account;
 import com.lubaki.entity.Booking;
 import com.lubaki.entity.BookingCancellation;
+import com.lubaki.entity.Invoice;
+import com.lubaki.entity.Voucher;
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.AccountStatus;
+import com.lubaki.enums.BookingStatus;
+import com.lubaki.enums.InvoiceStatus;
+import com.lubaki.enums.InvoiceType;
+import com.lubaki.enums.RefundStatus;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.BookingCancellationRepository;
 import com.lubaki.repository.BookingRepository;
+import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.BookingCancellationService;
+import com.lubaki.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,7 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -32,6 +42,10 @@ import java.util.Set;
 public class BookingCancellationServiceImpl implements BookingCancellationService {
 
     private static final String NO_SHOW_REASON = "Khách không đến";
+    private static final String OTHER_REASON = "Lý do khác";
+    private static final String REFUND_PROCESSING_TIME = "5–10 ngày";
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    private static final BigDecimal STANDARD_PENALTY_PERCENT = BigDecimal.valueOf(50);
     private static final BigDecimal FULL_PENALTY_PERCENT = BigDecimal.valueOf(100);
     // Hệ thống chỉ có hai vai trò: khách hàng và nhân viên quản lý (đã bỏ role STAFF)
     private static final Set<AccountRole> STAFF_ROLES = Set.of(AccountRole.MANAGER);
@@ -41,6 +55,8 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
     private final BookingRepository bookingRepository;
     private final AccountRepository accountRepository;
     private final VoucherRepository voucherRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final EmailService emailService;
 
     /**
      * Tài khoản quản lý ghi nhận thao tác. Có truyền ID thì ID đó phải là tài khoản quản lý;
@@ -56,6 +72,192 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
         return accountRepository.findFirstByRoleAndStatusOrderByIdAsc(AccountRole.MANAGER, AccountStatus.ACTIVE)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Không có tài khoản quản lý đang hoạt động để ghi nhận."));
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CancellationQuoteResponse previewCancellation(Integer bookingId, Integer accountId) {
+        Booking booking = findOwnedCancellableBooking(bookingId, accountId);
+        CancellationCalculation calc = calculateCancellation(booking);
+        return new CancellationQuoteResponse(
+                booking.getId(),
+                calc.checkIn(),
+                calc.daysBeforeCheckIn(),
+                calc.tierId(),
+                calc.paymentState(),
+                calc.orderTotal(),
+                calc.paidAmount(),
+                calc.penaltyPercent(),
+                calc.penaltyAmount(),
+                calc.refundAmount(),
+                calc.refundStatus(),
+                REFUND_PROCESSING_TIME,
+                calc.payerBankName(),
+                calc.payerAccountLast4(),
+                calc.payerAccountHolder()
+        );
+    }
+
+    @Override
+    @Transactional
+    public BookingCancellationResponse cancelByCustomer(Integer bookingId, CancelBookingRequest request) {
+        String reason = request.reason().trim();
+        String note = request.note() == null || request.note().isBlank() ? null : request.note().trim();
+        if (OTHER_REASON.equals(reason) && note == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập thông tin bổ sung cho lý do hủy phòng.");
+        }
+
+        Booking booking = findOwnedCancellableBooking(bookingId, request.accountId());
+        BookingStatus oldStatus = booking.getStatus();
+        CancellationCalculation calc = calculateCancellation(booking);
+
+        BookingCancellation cancellation = new BookingCancellation();
+        cancellation.setBooking(booking);
+        cancellation.setCancelledBy(booking.getAccount());
+        cancellation.setReason(reason);
+        cancellation.setNote(note);
+        cancellation.setPenaltyPercent(calc.penaltyPercent());
+        cancellation.setPenaltyAmount(calc.penaltyAmount());
+        cancellation.setPaidAmount(calc.paidAmount());
+        cancellation.setRefundAmount(calc.refundAmount());
+        cancellation.setRefundStatus(calc.refundStatus());
+
+        booking.setStatus(BookingStatus.CANCELLED);
+
+        // QTB-01: đơn đã hủy không tính là đã dùng voucher nên trả lại một lượt.
+        Voucher voucher = booking.getVoucher();
+        if (voucher != null && BookingStatus.VOUCHER_USED.contains(oldStatus)) {
+            voucherRepository.releaseUsage(voucher.getId());
+        }
+
+        BookingCancellation saved = cancellationRepository.save(cancellation);
+        if (emailService.sendCancellationEmail(booking, saved)) {
+            saved.setEmailSentAt(LocalDateTime.now());
+            saved = cancellationRepository.save(saved);
+        }
+        return BookingCancellationResponse.from(saved);
+    }
+
+    private Booking findOwnedCancellableBooking(Integer bookingId, Integer accountId) {
+        if (accountId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thiếu tài khoản (accountId).");
+        }
+        // BM-06: đơn của người khác trả 404 để không lộ thông tin
+        Booking booking = bookingRepository.findById(bookingId)
+                .filter(b -> b.getAccount() != null && b.getAccount().getId().equals(accountId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Không tìm thấy đơn đặt phòng #" + bookingId + " trong tài khoản của bạn."));
+        if (!CANCELLABLE_STATUSES.contains(booking.getStatus())
+                || cancellationRepository.existsByBooking_Id(bookingId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn này không còn ở trạng thái có thể hủy.");
+        }
+        LocalDate checkIn = cancellationRepository.findEarliestCheckIn(bookingId);
+        if (checkIn == null || LocalDate.now().isAfter(checkIn)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn đã quá ngày check-in nên không thể tự hủy.");
+        }
+        return booking;
+    }
+
+    private CancellationCalculation calculateCancellation(Booking booking) {
+        LocalDate checkIn = cancellationRepository.findEarliestCheckIn(booking.getId());
+        long daysBeforeCheckIn = Math.max(0, ChronoUnit.DAYS.between(LocalDate.now(), checkIn));
+
+        String tierId;
+        BigDecimal tierPenaltyPercent;
+        if (daysBeforeCheckIn >= 7) {
+            tierId = "EARLY";
+            tierPenaltyPercent = BigDecimal.ZERO;
+        } else if (daysBeforeCheckIn >= 3) {
+            tierId = "STANDARD";
+            tierPenaltyPercent = STANDARD_PENALTY_PERCENT;
+        } else {
+            tierId = "LATE";
+            tierPenaltyPercent = FULL_PENALTY_PERCENT;
+        }
+
+        List<Invoice> invoices = invoiceRepository.findByBooking_IdInOrderByIdAsc(List.of(booking.getId()));
+        Invoice bookingInvoice = invoices.stream()
+                .filter(i -> i.getInvoiceType() == InvoiceType.BOOKING)
+                .findFirst()
+                .orElse(null);
+
+        BigDecimal orderTotal = invoices.isEmpty()
+                ? (booking.getTotalOfBooking() != null ? booking.getTotalOfBooking() : BigDecimal.ZERO)
+                : invoices.stream().map(Invoice::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal paidSum = invoices.stream()
+                .filter(i -> i.getStatus() == InvoiceStatus.PAID)
+                .map(Invoice::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        boolean paymentReported = bookingInvoice != null
+                && bookingInvoice.getStatus() == InvoiceStatus.UNPAID
+                && bookingInvoice.getPayerBankName() != null;
+
+        String paymentState;
+        BigDecimal paidAmount;
+        if (paidSum.signum() > 0) {
+            paymentState = "PAID";
+            paidAmount = paidSum;
+        } else if (paymentReported) {
+            paymentState = "REPORTED";
+            paidAmount = bookingInvoice.getAmount();
+        } else {
+            paymentState = "UNPAID";
+            paidAmount = BigDecimal.ZERO;
+        }
+
+        boolean hasPayment = !"UNPAID".equals(paymentState);
+        BigDecimal penaltyPercent = hasPayment ? tierPenaltyPercent : BigDecimal.ZERO;
+        BigDecimal penaltyAmount = hasPayment
+                ? orderTotal.multiply(penaltyPercent).divide(HUNDRED, 0, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        BigDecimal refundAmount = paidAmount.subtract(penaltyAmount).max(BigDecimal.ZERO);
+
+        RefundStatus refundStatus;
+        if (refundAmount.signum() <= 0) {
+            refundStatus = RefundStatus.NOT_REQUIRED;
+        } else if ("PAID".equals(paymentState)) {
+            refundStatus = RefundStatus.PENDING;
+        } else {
+            refundStatus = RefundStatus.AWAITING_VERIFICATION;
+        }
+
+        String payerBankName = "PAID".equals(paymentState) && bookingInvoice != null ? bookingInvoice.getPayerBankName() : null;
+        String payerAccountLast4 = "PAID".equals(paymentState) && bookingInvoice != null ? bookingInvoice.getPayerAccountLast4() : null;
+        String payerAccountHolder = "PAID".equals(paymentState) && bookingInvoice != null ? bookingInvoice.getPayerAccountHolder() : null;
+
+        return new CancellationCalculation(
+                checkIn,
+                daysBeforeCheckIn,
+                tierId,
+                paymentState,
+                orderTotal,
+                paidAmount,
+                penaltyPercent,
+                penaltyAmount,
+                refundAmount,
+                refundStatus,
+                payerBankName,
+                payerAccountLast4,
+                payerAccountHolder
+        );
+    }
+
+    private record CancellationCalculation(
+            LocalDate checkIn,
+            long daysBeforeCheckIn,
+            String tierId,
+            String paymentState,
+            BigDecimal orderTotal,
+            BigDecimal paidAmount,
+            BigDecimal penaltyPercent,
+            BigDecimal penaltyAmount,
+            BigDecimal refundAmount,
+            RefundStatus refundStatus,
+            String payerBankName,
+            String payerAccountLast4,
+            String payerAccountHolder
+    ) {}
 
     @Override
     @Transactional

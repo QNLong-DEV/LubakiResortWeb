@@ -131,18 +131,23 @@ CREATE TABLE IF NOT EXISTS `Conversations` (
         createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         customerID INT NOT NULL,
         managerID INT NULL,
+        bookingID INT NULL,
         CONSTRAINT FK_Conversations_Customer FOREIGN KEY (customerID) REFERENCES Accounts(accountID),
-        CONSTRAINT FK_Conversations_Manager FOREIGN KEY (managerID) REFERENCES Accounts(accountID)
+        CONSTRAINT FK_Conversations_Manager FOREIGN KEY (managerID) REFERENCES Accounts(accountID),
+        CONSTRAINT UQ_Conversations_Customer_Booking UNIQUE (customerID, bookingID)
     );
 
 
 CREATE TABLE IF NOT EXISTS `ChatMessages` (
         messageID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
         content LONGTEXT NOT NULL,
+        messageType VARCHAR(20) NOT NULL DEFAULT 'TEXT',
+        clientMessageId VARCHAR(64) NULL,
         isRead TINYINT(1) NOT NULL DEFAULT 0,
         createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         accountID INT NOT NULL,
         conversationID INT NOT NULL,
+        CONSTRAINT UQ_ChatMessages_clientMessageId UNIQUE (clientMessageId),
         CONSTRAINT FK_ChatMessages_Accounts FOREIGN KEY (accountID) REFERENCES Accounts(accountID),
         CONSTRAINT FK_ChatMessages_Conversations FOREIGN KEY (conversationID) REFERENCES Conversations(conversationID)
     );
@@ -313,4 +318,23 @@ CREATE TABLE IF NOT EXISTS `ActivityLogs` (
         status VARCHAR(30) NOT NULL DEFAULT 'SUCCESS',
         createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT CK_ActivityLogs_status CHECK (status IN ('SUCCESS', 'FAILED'))
+    );
+
+
+-- Hộp thoại theo đơn (UC23) và yêu cầu đổi giờ nhận / trả phòng (QTA-03)
+ALTER TABLE `Conversations`
+    ADD CONSTRAINT FK_Conversations_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID);
+
+CREATE TABLE IF NOT EXISTS `TimeChangeRequests` (
+        requestID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        messageID INT NOT NULL,
+        bookingDetailID INT NOT NULL,
+        type VARCHAR(20) NOT NULL,
+        requestedTime TIME NOT NULL,
+        reason VARCHAR(200) NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+        createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT UQ_TimeChangeRequests_message UNIQUE (messageID),
+        CONSTRAINT FK_TimeChangeRequests_ChatMessages FOREIGN KEY (messageID) REFERENCES ChatMessages(messageID),
+        CONSTRAINT FK_TimeChangeRequests_BookingDetails FOREIGN KEY (bookingDetailID) REFERENCES BookingDetails(detailID)
     );

@@ -4,6 +4,8 @@ import com.lubaki.dto.BookingCancellationResponse;
 import com.lubaki.dto.BookingModificationResponse;
 import com.lubaki.dto.BookingQuoteRequest;
 import com.lubaki.dto.BookingQuoteResponse;
+import com.lubaki.dto.CancelBookingRequest;
+import com.lubaki.dto.CancellationQuoteResponse;
 import com.lubaki.dto.CreateBookingRequest;
 import com.lubaki.dto.CreateBookingResponse;
 import com.lubaki.dto.CustomerOrderResponse;
@@ -84,5 +86,19 @@ public class BookingController {
     @GetMapping("/cancellations")
     public List<BookingCancellationResponse> getCancellations(@RequestParam("accountId") Integer accountId) {
         return cancellationService.getByAccount(accountId);
+    }
+
+    // UC16 - Xem trước phí phạt và số tiền hoàn lại theo QTD-01 trước khi hủy
+    @GetMapping("/{id}/cancellation-quote")
+    public CancellationQuoteResponse previewCancellation(@PathVariable("id") Integer id,
+                                                           @RequestParam("accountId") Integer accountId) {
+        return cancellationService.previewCancellation(id, accountId);
+    }
+
+    // UC16 - Khách hàng hủy đơn đặt phòng: cập nhật CANCELLED, hoàn lượt voucher, gửi email xác nhận
+    @PostMapping("/{id}/cancel")
+    public BookingCancellationResponse cancelBooking(@PathVariable("id") Integer id,
+                                                     @Valid @RequestBody CancelBookingRequest request) {
+        return cancellationService.cancelByCustomer(id, request);
     }
 }

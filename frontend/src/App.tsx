@@ -16,6 +16,8 @@ import BookingConfirmationPage from './guest/screens/BookingConfirmationPage';
 import CancelBookingPage from './guest/screens/CancelBookingPage';
 import EditBookingPage from './guest/screens/EditBookingPage';
 import ZoneDetailPage from './guest/screens/ZoneDetailPage';
+import ChatMockupPage from './mockup/ChatMockupPage';
+import ChatWidget from './guest/components/chat/ChatWidget';
 import RequireLogin from './guest/components/RequireLogin';
 import ScrollToTop from './ScrollToTop';
 function ViewSwitcher() {
@@ -100,12 +102,15 @@ export default function App() {
         <Route path="/bookings/:id/confirmation" element={<RequireLogin><BookingConfirmationPage /></RequireLogin>} />
         <Route path="/bookings/:id/cancel" element={<RequireLogin><CancelBookingPage /></RequireLogin>} />
         <Route path="/bookings/:id/edit" element={<RequireLogin><EditBookingPage /></RequireLogin>} />
+        <Route path="/mockup/chat" element={<ChatMockupPage />} />
         <Route path="/roomdetail" element={<Navigate to="/rooms" replace />} />
         <Route path="/payment" element={<Navigate to="/bookinghistory" replace />} />
         <Route path="/bookingdetail" element={<Navigate to="/bookinghistory" replace />} />
         <Route path="/" element={<Navigate to="/manager" replace />} />
         <Route path="*" element={<Navigate to="/manager" replace />} />
       </Routes>
+      {/* Hộp thoại hỗ trợ khách hàng (UC23): tự ẩn ở trang quản lý, đăng nhập, đăng ký */}
+      <ChatWidget />
     </BrowserRouter>
   );
 }
