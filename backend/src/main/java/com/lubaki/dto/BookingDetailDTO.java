@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 public interface BookingDetailDTO {
@@ -28,6 +29,8 @@ public interface BookingDetailDTO {
     Integer getNumberOfNight();
     LocalDate getCheckInDate();
     LocalDate getCheckOutDate();
+    LocalTime getCheckInTime();
+    LocalTime getCheckOutTime();
     BigDecimal getPricePerNight();
 
         // Tiền tệ

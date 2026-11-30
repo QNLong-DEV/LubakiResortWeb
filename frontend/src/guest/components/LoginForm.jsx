@@ -32,9 +32,10 @@ const LoginForm = () => {
         setError('');
         setIsSubmitting(true);
         try {
-            await login(username.trim(), password, captchaToken);
-            // Quay lại trang đang vào dở, giữ cả phòng khách đã chọn
-            navigate(from?.pathname ?? '/home', { replace: true, state: from?.state });
+            const loggedUser = await login(username.trim(), password, captchaToken);
+            // Nếu đăng nhập bằng tài khoản MANAGER (không có trang trước đó) thì vào thẳng /manager
+            const fallback = loggedUser?.role === 'MANAGER' ? '/manager' : '/home';
+            navigate(from?.pathname ?? fallback, { replace: true, state: from?.state });
         } catch (err) {
             // 400 là lỗi reCAPTCHA (hiện câu backend gửi), lỗi khác coi như sai tài khoản / mật khẩu
             setError(

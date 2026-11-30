@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Button } from './UI';
+import { CustomerDTO } from '../types';
 
 interface RoomOption {
   id: number;
@@ -36,6 +37,8 @@ export function CreateBookingModal({
   toast: (msg: string) => void;
 }) {
   const [rooms, setRooms] = useState<RoomOption[]>(DEFAULT_ROOMS);
+  const [customers, setCustomers] = useState<CustomerDTO[]>([]);
+  const [accountId, setAccountId] = useState<number | ''>('');
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -82,6 +85,21 @@ export function CreateBookingModal({
     };
 
     fetchRooms();
+
+    axios.get<CustomerDTO[]>('http://localhost:8080/api/manager/customers')
+      .then(res => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        setCustomers(list);
+        if (list.length > 0) {
+          setAccountId(list[0].accountID);
+          setCustomerName(list[0].customerName || '');
+          setPhone(list[0].phone || '');
+          setEmail(list[0].email || '');
+        }
+      })
+      .catch(err => {
+        console.warn('Không tải được danh sách khách hàng:', err);
+      });
   }, []);
 
   const selectedRoom = rooms.find(r => r.id === roomId) || rooms[0];
@@ -94,6 +112,10 @@ export function CreateBookingModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!accountId) {
+      toast('Vui lòng chọn tài khoản khách hàng');
+      return;
+    }
     if (!customerName.trim()) {
       toast('Vui lòng nhập tên khách hàng');
       return;
@@ -114,6 +136,7 @@ export function CreateBookingModal({
   const handleConfirmPayment = () => {
     setSubmitting(true);
     axios.post('http://localhost:8080/api/manager/bookings', {
+      accountId: Number(accountId),
       nameOfCustomer: customerName.trim(),
       phoneOfCustomer: phone.trim(),
       emailOfCustomer: email.trim(),
@@ -152,6 +175,40 @@ export function CreateBookingModal({
 
         <form onSubmit={handleSubmit}>
           <div className="form-grid">
+            <label className="wide">
+              Tài khoản khách hàng *
+              <select
+                required
+                value={accountId}
+                onChange={e => {
+                  const id = Number(e.target.value);
+                  setAccountId(id);
+                  const found = customers.find(c => c.accountID === id);
+                  if (found) {
+                    setCustomerName(found.customerName || '');
+                    setPhone(found.phone || '');
+                    setEmail(found.email || '');
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: 8,
+                  border: '1px solid #cbd5e1',
+                  fontSize: 14,
+                  backgroundColor: '#fff',
+                  cursor: 'pointer'
+                }}
+              >
+                <option value="">-- Chọn tài khoản khách hàng --</option>
+                {customers.map(c => (
+                  <option key={c.accountID} value={c.accountID}>
+                    KH-{c.accountID} · {c.customerName} ({c.phone || c.email || c.userName})
+                  </option>
+                ))}
+              </select>
+            </label>
+
             <label className="wide">
               Họ và tên khách hàng *
               <input

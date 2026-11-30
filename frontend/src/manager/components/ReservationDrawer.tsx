@@ -4,6 +4,7 @@ import { Icon } from './Icon';
 import { Button, Badge } from './UI';
 import { AddExtraFeeModal } from './AddExtraFeeModal';
 import { NoShowModal } from './NoShowModal';
+import { InvoicePrintModal } from './InvoicePrintModal';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
 import { BOOKING_STATUS, INVOICE_STATUS, statusMeta } from '../statuses';
 
@@ -59,8 +60,16 @@ export function ReservationDrawer({
   const [error, setError] = useState<string>('');
   const [showExtraFeeModal, setShowExtraFeeModal] = useState<boolean>(false);
   const [showNoShowModal, setShowNoShowModal] = useState<boolean>(false);
+  const [showPrintPreview, setShowPrintPreview] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [cancellation, setCancellation] = useState<BookingCancellationInfo | null>(null);
+  const [editingTime, setEditingTime] = useState<boolean>(false);
+  const [timeForm, setTimeForm] = useState({
+    checkInDate: '',
+    checkInTime: '14:00',
+    checkOutDate: '',
+    checkOutTime: '12:00',
+  });
 
   const fetchDetail = () => {
     setLoading(true);
@@ -75,6 +84,12 @@ export function ReservationDrawer({
     ])
       .then(([resDetail, resFees, resCancellation, resInvoices]) => {
         setDetail(resDetail.data);
+        setTimeForm({
+          checkInDate: resDetail.data.checkInDate || '',
+          checkInTime: (resDetail.data.checkInTime || '14:00:00').slice(0, 5),
+          checkOutDate: resDetail.data.checkOutDate || '',
+          checkOutTime: (resDetail.data.checkOutTime || '12:00:00').slice(0, 5),
+        });
         setExtraFees(Array.isArray(resFees.data) ? resFees.data : []);
         setInvoices(Array.isArray(resInvoices.data) ? resInvoices.data : []);
         setCancellation(resCancellation.data);
@@ -105,6 +120,37 @@ export function ReservationDrawer({
       .catch(err => {
         console.error('Lỗi cập nhật trạng thái:', err);
         toast('Cập nhật trạng thái thất bại, vui lòng thử lại.');
+      })
+      .finally(() => {
+        setActionLoading(false);
+      });
+  };
+
+  const handleSaveCheckTimes = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!timeForm.checkInDate || !timeForm.checkOutDate || timeForm.checkOutDate <= timeForm.checkInDate) {
+      toast('Ngày trả phòng phải sau ngày nhận phòng!');
+      return;
+    }
+    setActionLoading(true);
+    axios.put('http://localhost:8080/api/manager/bookingdetail', null, {
+      params: {
+        CheckInDate: timeForm.checkInDate,
+        CheckInTime: timeForm.checkInTime.length === 5 ? `${timeForm.checkInTime}:00` : timeForm.checkInTime,
+        CheckOutDate: timeForm.checkOutDate,
+        CheckOutTime: timeForm.checkOutTime.length === 5 ? `${timeForm.checkOutTime}:00` : timeForm.checkOutTime,
+        bookingId,
+      },
+    })
+      .then(() => {
+        toast('Đã cập nhật ngày/giờ nhận - trả phòng!');
+        setEditingTime(false);
+        fetchDetail();
+        onRefresh?.();
+      })
+      .catch(err => {
+        console.error('Lỗi cập nhật giờ check-in/out:', err);
+        toast('Không thể cập nhật thời gian lưu trú.');
       })
       .finally(() => {
         setActionLoading(false);
@@ -186,7 +232,20 @@ export function ReservationDrawer({
 
               {/* Thông tin lưu trú */}
               <section>
-                <h3>Thông tin lưu trú</h3>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <h3 style={{ margin: 0 }}>Thông tin lưu trú</h3>
+                  {!['CHECKED_OUT', 'CANCELLED', 'REJECTED', 'EXPIRED'].includes(detail.bookingStatus) && (
+                    <button
+                      type="button"
+                      className="add-charge"
+                      style={{ margin: 0, padding: '4px 10px', fontSize: 12 }}
+                      onClick={() => setEditingTime(v => !v)}
+                    >
+                      {editingTime ? 'Đóng' : 'Đổi ngày / giờ'}
+                    </button>
+                  )}
+                </div>
+
                 <div className="room-summary">
                   <img 
                     src={detail.roomImageUrl || "https://images.unsplash.com/photo-1655265172896-8eeedaf38e32?auto=format&fit=crop&w=300&q=80"} 
@@ -198,9 +257,60 @@ export function ReservationDrawer({
                   <div>
                     <b>Phòng {detail.roomNumber} · {detail.roomTypeName || 'Phòng tiêu chuẩn'}</b>
                     <p>{detail.numberOfNight} đêm · {formatVND(detail.pricePerNight)} / đêm</p>
-                    <small>{detail.checkInDate || '—'} đến {detail.checkOutDate || '—'}</small>
+                    <small>
+                      {detail.checkInDate || '—'} ({(detail.checkInTime || '14:00').slice(0, 5)}) → {detail.checkOutDate || '—'} ({(detail.checkOutTime || '12:00').slice(0, 5)})
+                    </small>
                   </div>
                 </div>
+
+                {editingTime && (
+                  <form
+                    onSubmit={handleSaveCheckTimes}
+                    className="form-grid"
+                    style={{ marginTop: 12, padding: 12, background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}
+                  >
+                    <label>
+                      Ngày nhận phòng
+                      <input
+                        type="date"
+                        required
+                        value={timeForm.checkInDate}
+                        onChange={e => setTimeForm(f => ({ ...f, checkInDate: e.target.value }))}
+                      />
+                    </label>
+                    <label>
+                      Giờ nhận phòng
+                      <input
+                        type="time"
+                        required
+                        value={timeForm.checkInTime}
+                        onChange={e => setTimeForm(f => ({ ...f, checkInTime: e.target.value }))}
+                      />
+                    </label>
+                    <label>
+                      Ngày trả phòng
+                      <input
+                        type="date"
+                        required
+                        value={timeForm.checkOutDate}
+                        onChange={e => setTimeForm(f => ({ ...f, checkOutDate: e.target.value }))}
+                      />
+                    </label>
+                    <label>
+                      Giờ trả phòng
+                      <input
+                        type="time"
+                        required
+                        value={timeForm.checkOutTime}
+                        onChange={e => setTimeForm(f => ({ ...f, checkOutTime: e.target.value }))}
+                      />
+                    </label>
+                    <div className="wide" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                      <Button tone="secondary" type="button" onClick={() => setEditingTime(false)}>Hủy</Button>
+                      <Button type="submit" disabled={actionLoading}>Lưu thời gian</Button>
+                    </div>
+                  </form>
+                )}
               </section>
 
               {/* Chi tiết phụ phí phát sinh */}
@@ -369,7 +479,7 @@ export function ReservationDrawer({
           )}
 
           <footer>
-            <Button tone="secondary" icon="print" onClick={() => toast('Đã mở bản xem trước hóa đơn')}>
+            <Button tone="secondary" icon="print" onClick={() => setShowPrintPreview(true)} disabled={!detail}>
               In hóa đơn
             </Button>
             <div className="spacer"/>
@@ -452,6 +562,14 @@ export function ReservationDrawer({
             onRefresh?.();
           }}
           toast={toast}
+        />
+      )}
+
+      {showPrintPreview && detail && (
+        <InvoicePrintModal
+          detail={detail}
+          extraFees={extraFees}
+          close={() => setShowPrintPreview(false)}
         />
       )}
     </>
