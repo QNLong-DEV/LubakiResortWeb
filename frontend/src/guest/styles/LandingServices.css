@@ -1,8 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Upright:wght@300;400;500;600;700&display=swap');
 
 .landing-services {
-    padding: 70px 60px;
+    padding: 70px 60px 0;
     background-color: #141414;
+    overflow-x: hidden;
     text-align: center;
 }
 
@@ -15,76 +16,183 @@
     /* font-weight: 100; */
 }
 
-.services-grid {
-    max-width: 1920px;
-    padding-left: 50px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
+/* ---------- Lưới ô dọc tràn ngang màn hình ---------- */
+.services-strip {
+    display: flex;
+    width: 100vw;
+    margin-left: calc(50% - 50vw); /* tràn ra khỏi padding của section, sát 2 mép màn hình */
+    height: 78vh;
+    min-height: 520px;
+    max-height: 820px;
+    overflow: hidden;
 }
 
-.service-card {
-    background-color: #1a1a1a;
-    padding: 40px 26px;
-    border-radius: 10px;
-    border: 2px solid #9c8438;
-    transition: transform 0.2s;
-    width: 500px;
-    height: 400px;
+.service-panel {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    background-color: #1f1c14; /* màu nền khi ảnh chưa tải được */
+    background-size: cover;
+    background-position: center;
+    border-right: 1px solid rgba(212, 175, 55, 0.25);
+    overflow: hidden;
+    cursor: default;
+    outline: none;
+    transition: flex-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1), background-size 0.6s ease;
 }
 
-.service-card:hover {
-    transform: translateY(-5px);
+.service-panel:last-child {
+    border-right: none;
+}
+
+/* Rê chuột (hoặc bấm Tab tới) thì ô nở rộng */
+.service-panel:hover,
+.service-panel:focus-visible {
+    flex-grow: 2.2;
+}
+
+.service-panel-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.35) 45%, rgba(10, 10, 10, 0.92) 100%);
+    transition: background-color 0.4s ease;
+}
+
+.service-panel:hover .service-panel-shade,
+.service-panel:focus-visible .service-panel-shade {
+    background-color: rgba(0, 0, 0, 0.25);
+}
+
+.service-panel-body {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0 28px 44px;
+    text-align: left;
 }
 
 .service-icon {
-    margin-bottom: 16px;
+    margin-bottom: 14px;
 }
 
 .service-title {
+    margin: 0 0 6px;
     font-size: 30px;
-    font-weight: 100;
-    color: #F5F5F5;
-    margin-bottom: 14px;
+    font-weight: 500;
+    line-height: 1.15;
+    color: #f5f5f5;
     font-family: 'Cormorant Upright', serif;
-    ;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
 }
 
-.service-desc {
-    font-size: 15px;
-    line-height: 1.6;
-    color: #999999;
-}
-/* Số dịch vụ và giá thấp nhất của loại */
+/* Số dịch vụ của loại */
 .service-meta {
-    margin: -4px 0 10px;
-    font-size: 13px;
-    font-weight: 600;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
     color: #d4af37;
 }
 
-/* Vài dịch vụ tiêu biểu kèm giá */
+/* Phần chi tiết: ẩn, chỉ hiện khi ô được mở rộng */
+.service-panel-more {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.6s ease, opacity 0.4s ease;
+}
+
+.service-panel:hover .service-panel-more,
+.service-panel:focus-visible .service-panel-more {
+    max-height: 320px;
+    opacity: 1;
+    transition-delay: 0.15s;
+}
+
+.service-desc {
+    max-width: 420px;
+    margin: 16px 0 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #e0dccf;
+}
+
+/* Vài dịch vụ tiêu biểu (chỉ tên) */
 .service-preview {
     list-style: none;
     margin: 14px 0 0;
     padding: 12px 0 0;
-    border-top: 1px solid #2e2e2e;
+    border-top: 1px solid rgba(212, 175, 55, 0.35);
 }
 
 .service-preview li {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 4px 0;
+    position: relative;
+    padding: 4px 0 4px 16px;
     font-size: 14px;
-    color: #cfcfcf;
+    color: #f0ece2;
 }
 
-.service-preview strong {
-    color: #d4af37;
-    font-weight: 600;
-    white-space: nowrap;
+.service-preview li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #d4af37;
+    transform: translateY(-50%);
+}
+
+/* Màn hình nhỏ hoặc thiết bị cảm ứng (không rê chuột được): xếp lưới, luôn hiện chi tiết */
+@media (max-width: 1100px), (hover: none) {
+    .services-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        height: auto;
+        max-height: none;
+        min-height: 0;
+    }
+
+    .service-panel {
+        height: 480px;
+        border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+    }
+
+    .service-panel-more {
+        max-height: none;
+        opacity: 1;
+    }
+}
+
+@media (max-width: 900px) {
+    .services-strip {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .services-strip {
+        grid-template-columns: 1fr;
+    }
+
+    .service-panel {
+        height: 420px;
+        border-right: none;
+    }
+
+    .services-heading {
+        font-size: 40px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .service-panel,
+    .service-panel-more {
+        transition: none;
+    }
 }
 
 .services-message {

@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { floorsData } from './RoomBanner';
 import { hasDateFilter, useRoomSearch } from '../hooks/useRooms';
-import { formatDate } from '../utils/roomAvailability';
 import { toBookingRoom } from '../utils/bookingPayment';
+import { formatDate } from '../utils/format';
 import '../styles/RoomGrid.css';
 
 const PAGE_SIZE = 6;

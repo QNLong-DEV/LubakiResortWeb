@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import ServicePickerModal from './ServicePickerModal';
-import { formatPrice } from '../data/services';
 import { getServiceCost, getServiceQuantity, toBookingService } from '../utils/bookingPayment';
+import { formatPrice } from '../utils/format';
 import '../styles/BookingExtraServices.css';
 
 const BookingExtraServices = ({ services, setServices }) => {

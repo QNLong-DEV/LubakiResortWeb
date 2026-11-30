@@ -9,41 +9,40 @@ export { API_URL };
 const sessionStore = createLocalStore('lubaki_session', null);
 
 export const useCurrentUser = sessionStore.useValue;
-export const getCurrentUser = sessionStore.get;
 export const logout = () => sessionStore.set(null);
 
 // Dữ liệu mẫu lưu họ ở firstName và tên ở lastName
 export const getDisplayName = (user) =>
     [user.firstName, user.lastName].filter(Boolean).join(' ') || user.userName;
 
-export const login = async (userName, passWord) => {
-    const { data } = await axios.post(`${API_URL}/auth/login`, { userName, passWord });
+// Token reCAPTCHA gửi trong header, backend (RecaptchaService) kiểm tra với Google trước khi xử lý
+const captchaHeaders = (captchaToken) => ({ headers: { 'X-Recaptcha-Token': captchaToken ?? '' } });
+
+export const login = async (userName, passWord, captchaToken) => {
+    const { data } = await axios.post(`${API_URL}/auth/login`, { userName, passWord }, captchaHeaders(captchaToken));
     sessionStore.set(data);
     return data;
 };
 
-export const register = async (account) => {
-    const { data } = await axios.post(`${API_URL}/auth/register`, account);
+export const register = async (account, captchaToken) => {
+    const { data } = await axios.post(`${API_URL}/auth/register`, account, captchaHeaders(captchaToken));
     sessionStore.set(data);
     return data;
 };
-
-// Cùng quy tắc với PasswordPolicy.REGEX ở backend: 9–100 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt
-export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{9,100}$/;
 
 // Đường dẫn ảnh đại diện backend trả về là "/uploads/avatars/...", ghép với địa chỉ server của API_URL
 export const getAvatarUrl = (user) => (user?.avatarUrl ? new URL(user.avatarUrl, API_URL).href : null);
 
 // UC09: cập nhật họ tên, liên hệ, ngày sinh, giới tính. Lưu lại session để Navbar, ProfileHeader hiện thông tin mới
-export const updateProfile = async (accountId, profile) => {
-    const { data } = await axios.put(`${API_URL}/auth/profile/${accountId}`, profile);
+export const updateProfile = async (accountId, profile, captchaToken) => {
+    const { data } = await axios.put(`${API_URL}/auth/profile/${accountId}`, profile, captchaHeaders(captchaToken));
     sessionStore.set(data);
     return data;
 };
 
 // UC10: đổi mật khẩu, backend kiểm tra mật khẩu hiện tại trước khi đổi
-export const changePassword = async (accountId, oldPassword, newPassword) => {
-    await axios.post(`${API_URL}/auth/change-password/${accountId}`, { oldPassword, newPassword });
+export const changePassword = async (accountId, oldPassword, newPassword, captchaToken) => {
+    await axios.post(`${API_URL}/auth/change-password/${accountId}`, { oldPassword, newPassword }, captchaHeaders(captchaToken));
 };
 
 // Tải ảnh đại diện (JPG, PNG, WEBP, tối đa 2MB)

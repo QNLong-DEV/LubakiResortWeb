@@ -7,6 +7,14 @@ import LandingFooter from '../components/LandingFooter';
 import Navbar from '../components/Navbar';
 import '../styles/RoomListPage.css';
 
+/*
+ * DANH SÁCH PHÒNG (/rooms) - UC03, UC04
+ * Luồng:
+ *   1. Tầng đang xem nằm trên URL (?floor=Tầng 2) để tải lại trang vẫn đúng tầng.
+ *   2. RoomBanner: mô hình tòa nhà 3D, bấm tầng để đổi tầng.
+ *   3. RoomFilter (thu gọn, mở bằng nút): lọc theo ngày, số khách, loại phòng, giá -> lưu vào filters.
+ *   4. RoomGrid: hiện phòng của tầng đang chọn, áp dụng filters.
+ */
 const RoomListPage = () => {
     // Tầng nằm trên đường dẫn để bản đồ khu vực mở đúng khu và không mất khi tải lại trang
     const [searchParams, setSearchParams] = useSearchParams();

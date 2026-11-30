@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import TimeSelect24 from './TimeSelect24';
 import { TIME_RULES } from './chatConstants';
-import { formatDate } from './chatFormat';
 import { getErrorMessage } from '../../api/client';
+import { formatDate } from '../../utils/format';
 
 // Kiểm tra giờ nằm trong khung cho phép (backend cũng kiểm tra lại)
 const validateTime = (rule, time) =>

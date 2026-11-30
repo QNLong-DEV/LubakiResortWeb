@@ -8,6 +8,11 @@ import LandingFooter from '../components/LandingFooter';
 import { useRoom } from '../hooks/useRooms';
 import '../styles/RoomDetailPage.css';
 
+/*
+ * CHI TIẾT PHÒNG (/rooms/:id) - UC05
+ * Luồng: tải phòng theo id từ API -> hiện thông tin (giá, sức chứa, nút đặt/thêm giỏ),
+ * bộ ảnh, và đánh giá của phòng. Phòng không tồn tại hoặc ngưng nhận khách thì báo và gợi ý quay lại danh sách.
+ */
 const RoomDetailPage = () => {
     const { id } = useParams();
     const { room, loading, error } = useRoom(id);
@@ -18,7 +23,7 @@ const RoomDetailPage = () => {
                 <>
                     <RoomDetailInfo room={room} />
                     <RoomDetailGallery room={room} />
-                    <RoomDetailReviews roomCode={room.code} />
+                    <RoomDetailReviews roomId={room.id} />
                 </>
             );
         }

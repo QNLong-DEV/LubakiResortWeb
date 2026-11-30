@@ -194,11 +194,27 @@ CREATE TABLE IF NOT EXISTS `Reviews` (
         rating INT NOT NULL,
         comment LONGTEXT NULL,
         createAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updatedAt DATETIME NULL,
         accountID INT NOT NULL,
         bookingDetailID INT NOT NULL,
         CONSTRAINT FK_Reviews_Accounts FOREIGN KEY (accountID) REFERENCES Accounts(accountID),
         CONSTRAINT FK_Reviews_BookingDetails FOREIGN KEY (bookingDetailID) REFERENCES BookingDetails(detailID),
+        CONSTRAINT UQ_Reviews_bookingDetail UNIQUE (bookingDetailID),
         CONSTRAINT CK_Reviews_rating CHECK (rating BETWEEN 1 AND 5)
+    );
+
+-- Lịch sử sửa đánh giá (UC26): mỗi lần sửa một dòng, lưu nội dung trước và sau khi sửa
+CREATE TABLE IF NOT EXISTS `ReviewEditLogs` (
+        logID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        reviewID INT NOT NULL,
+        accountID INT NOT NULL,
+        oldRating INT NOT NULL,
+        oldComment LONGTEXT NULL,
+        newRating INT NOT NULL,
+        newComment LONGTEXT NULL,
+        editedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT FK_ReviewEditLogs_Reviews FOREIGN KEY (reviewID) REFERENCES Reviews(reviewID),
+        CONSTRAINT FK_ReviewEditLogs_Accounts FOREIGN KEY (accountID) REFERENCES Accounts(accountID)
     );
 
 

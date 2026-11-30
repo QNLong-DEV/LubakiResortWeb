@@ -1,25 +1,45 @@
 import React from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import { formatPrice } from '../data/services';
+import { useMyBooking } from '../hooks/useMyBookings';
 import { useCurrentUser } from '../utils/authStore';
-import { bookingStatusLabels, formatBookingCode, getOrder } from '../utils/orderStore';
-import { formatDate } from '../utils/roomAvailability';
+import { bookingStatusLabels, formatBookingCode } from '../utils/bookingFormat';
+import { isPaymentReported } from '../utils/paymentReportStore';
+import { formatDate, formatPrice } from '../utils/format';
 import '../styles/PaymentPage.css';
 
+/*
+ * TRANG XÁC NHẬN ĐẶT PHÒNG (/bookings/:id/confirmation) - sau khi khách bấm "Tôi đã chuyển khoản"
+ * Luồng:
+ *   1. Tải đơn từ API; đơn của người khác -> 404 -> về lịch sử.
+ *   2. Đơn còn PENDING mà chưa báo chuyển khoản -> quay lại trang thanh toán.
+ *   3. Hiện tóm tắt: mã đơn, trạng thái, khách, các phòng, tổng tiền.
+ */
 const BookingConfirmationPage = () => {
     const { id } = useParams();
     const user = useCurrentUser();
-    const order = getOrder(id);
 
-    if (!order || order.accountId !== user.accountID) {
-        return <Navigate to="/bookinghistory" replace />;
+    // (1) Đơn lấy từ database
+    const { order, loading, error, notFound } = useMyBooking(id, user.accountID);
+
+    if (notFound) return <Navigate to="/bookinghistory" replace />;
+    if (loading || error) {
+        return (
+            <div className="payment-page">
+                <Navbar />
+                <main className="payment-main-container">
+                    <p className="payment-subtitle">{loading ? 'Đang tải đơn đặt phòng...' : error}</p>
+                </main>
+            </div>
+        );
     }
-    // Chưa báo chuyển khoản thì quay lại bước thanh toán
-    if (order.status === 'PENDING' && !order.paymentReported) {
+
+    // (2) Chưa báo chuyển khoản thì quay lại bước thanh toán
+    if (order.status === 'PENDING' && !isPaymentReported(order)) {
         return <Navigate to={`/payment/${order.id}`} replace />;
     }
 
+    // (3) Tóm tắt đơn
     return (
         <div className="payment-page">
             <Navbar />
@@ -40,7 +60,7 @@ const BookingConfirmationPage = () => {
                     </div>
                     <div className="confirmation-row">
                         <span>Trạng thái đơn</span>
-                        <strong className="confirmation-status">{bookingStatusLabels[order.status]}</strong>
+                        <strong className="confirmation-status">{bookingStatusLabels[order.status] ?? order.status}</strong>
                     </div>
                     <div className="confirmation-row">
                         <span>Khách hàng</span>
@@ -50,8 +70,9 @@ const BookingConfirmationPage = () => {
                         <span>Số khách</span>
                         <strong>{order.amountOfPeople} khách</strong>
                     </div>
+                    {/* Mỗi phòng một dòng: mã phòng + ngày lưu trú */}
                     {order.rooms.map((room) => (
-                        <div className="confirmation-row" key={room.id}>
+                        <div className="confirmation-row" key={room.detailId ?? room.id}>
                             <span>{room.id}</span>
                             <strong>{formatDate(room.checkIn)} — {formatDate(room.checkOut)}</strong>
                         </div>

@@ -1,5 +1,7 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import '../styles/LandingIntro.css';
+import '../styles/AboutPage.css';
 
 const LandingIntro = () => {
     return (
@@ -16,6 +18,8 @@ const LandingIntro = () => {
                         tinh tế. Từng góc nhỏ tại đây đều được chăm chút tỉ mỉ nhằm đánh thức mọi
                         giác quan và mang lại sự cân bằng trọn vẹn cho kỳ nghỉ của bạn.
                     </p>
+                    {/* Mở trang "Về chúng tôi": câu chuyện, lịch sử, hội đồng quản trị */}
+                    <Link to="/about" className="intro-more-btn">TÌM HIỂU THÊM</Link>
                     <img
                         src="https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
                         alt="Hồ bơi Lubaki"

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { formatPrice } from '../data/services';
+import { formatPrice } from '../utils/format';
 import '../styles/PaymentBankInfo.css';
 
 const PaymentBankInfo = ({ amount, transferContent, onReportPayment }) => {

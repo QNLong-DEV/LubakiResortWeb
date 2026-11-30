@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import OrderActionModal from './OrderActionModal';
-import { formatPrice } from '../data/services';
 import {
     TAX_PERCENT,
     calculateTotals,
@@ -14,11 +13,11 @@ import {
 } from '../utils/bookingPayment';
 import { useCurrentUser } from '../utils/authStore';
 import { removeFromCart } from '../utils/cartStore';
-import { saveCreatedOrder } from '../utils/orderStore';
 import { countNights, loadRoomSchedule } from '../utils/roomAvailability';
 import { createBooking, quoteBooking, toCreateBookingPayload, toQuotePayload } from '../api/bookingApi';
 import { fetchAvailableVouchers } from '../api/voucherApi';
 import { getErrorMessage } from '../api/client';
+import { formatPrice } from '../utils/format';
 import '../styles/BookingPaymentSummary.css';
 
 const CostLine = ({ label, detail, amount, hasProblem = false }) => (
@@ -146,16 +145,10 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                     voucherCode: appliedVoucher?.voucherCode,
                 })
             );
-            const order = saveCreatedOrder({
-                server,
-                accountId: user.accountID,
-                contact,
-                amountOfPeople,
-                rooms,
-                services,
-            });
+            // Đơn đã nằm trong database: bỏ các phòng vừa đặt khỏi giỏ rồi sang trang thanh toán.
+            // Trang thanh toán tự tải lại đơn qua API nên không cần lưu bản sao ở trình duyệt.
             removeFromCart(rooms.map((room) => room.id));
-            navigate(`/payment/${order.id}`, { replace: true });
+            navigate(`/payment/${server.bookingId}`, { replace: true });
         } catch (error) {
             const message = getErrorMessage(error, 'Không tạo được đơn đặt phòng. Vui lòng thử lại.');
             setSubmitError(message);

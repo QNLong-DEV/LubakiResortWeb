@@ -1,6 +1,9 @@
 import React, { useRef, useState } from 'react';
-import { changePassword, getAvatarUrl, PASSWORD_PATTERN, updateProfile, uploadAvatar } from '../utils/authStore';
+import { getAvatarUrl, updateProfile, uploadAvatar } from '../utils/authStore';
 import { getErrorMessage } from '../api/client';
+import RecaptchaBox from './RecaptchaBox';
+import { EMAIL_MESSAGE, EMAIL_PATTERN, PHONE_MESSAGE, PHONE_PATTERN } from '../utils/validators';
+import ChangePasswordModal from './ChangePasswordModal';
 import '../styles/ProfileForm.css';
 
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -18,6 +21,7 @@ const toDateBorn = (year, month, day) => {
 
 // firstName = Họ, lastName = Tên (giống SignupForm). gender gửi thẳng giá trị enum, "" (Khác) thành null
 const toProfilePayload = (form) => ({
+    userName: form.username.trim(),
     firstName: form.firstName.trim(),
     lastName: form.lastName.trim(),
     phone: form.phone.trim() || null,
@@ -29,59 +33,15 @@ const toProfilePayload = (form) => ({
 // Kiểm tra giống ràng buộc trong UploadProfileRequest để báo lỗi ngay, khỏi phải gọi API
 const validateProfile = (form) => {
     if (!form.firstName.trim() || !form.lastName.trim()) return 'Vui lòng nhập đủ họ và tên.';
+    if (!form.username.trim()) return 'Vui lòng nhập tên tài khoản.';
+    if (form.username.trim().length > 100) return 'Tên tài khoản tối đa 100 ký tự.';
     if (!form.email.trim()) return 'Vui lòng nhập email.';
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return 'Email không đúng định dạng.';
-    if (form.phone.trim() && !/^0\d{9}$/.test(form.phone.trim())) {
-        return 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.';
-    }
+    if (!EMAIL_PATTERN.test(form.email.trim())) return EMAIL_MESSAGE;
+    // Số điện thoại không bắt buộc, có nhập thì phải đúng định dạng
+    if (form.phone.trim() && !PHONE_PATTERN.test(form.phone.trim())) return PHONE_MESSAGE;
     if (!toDateBorn(form.birthYear, form.birthMonth, form.birthDay)) return 'Ngày sinh không hợp lệ.';
     return '';
 };
-
-// Để trống cả 3 ô mật khẩu nghĩa là không đổi mật khẩu
-const wantsPasswordChange = (form) => Boolean(form.currentPassword || form.password || form.confirmPassword);
-
-const validatePassword = (form) => {
-    if (!form.currentPassword) return 'Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu.';
-    if (!PASSWORD_PATTERN.test(form.password)) {
-        return 'Mật khẩu mới phải có từ 9 đến 100 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.';
-    }
-    if (form.password !== form.confirmPassword) return 'Mật khẩu nhập lại không khớp.';
-    if (form.password === form.currentPassword) return 'Mật khẩu mới phải khác mật khẩu hiện tại.';
-    return '';
-};
-
-const EyeIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d4c485" strokeWidth="2">
-        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-        <circle cx="12" cy="12" r="3" />
-    </svg>
-);
-
-const PasswordField = ({ id, label, value, onChange, visible, onToggle, autoComplete }) => (
-    <div className="profile-input-group">
-        <label htmlFor={id}>{label}</label>
-        <div className="profile-pwd-wrapper">
-            <input
-                type={visible ? 'text' : 'password'}
-                id={id}
-                name={id}
-                value={value}
-                onChange={onChange}
-                placeholder="Để trống nếu không đổi"
-                autoComplete={autoComplete}
-            />
-            <button
-                type="button"
-                className="profile-pwd-toggle"
-                onClick={onToggle}
-                aria-label={visible ? `Ẩn ${label.toLowerCase()}` : `Hiện ${label.toLowerCase()}`}
-            >
-                <EyeIcon />
-            </button>
-        </div>
-    </div>
-);
 
 const ProfileForm = ({ user }) => {
     const [birthYear = '2000', birthMonth = '01', birthDay = '01'] = user.dateBorn?.split('-') ?? [];
@@ -90,9 +50,6 @@ const ProfileForm = ({ user }) => {
         firstName: user.firstName ?? '',
         lastName: user.lastName ?? '',
         username: user.userName,
-        currentPassword: '',
-        password: '',
-        confirmPassword: '',
         gender: user.gender ?? '',
         birthDay,
         birthMonth,
@@ -102,8 +59,9 @@ const ProfileForm = ({ user }) => {
     });
     const [saveNote, setSaveNote] = useState('');
     const [saving, setSaving] = useState(false);
-    const [visiblePasswords, setVisiblePasswords] = useState({});
-    const [isRobotChecked, setIsRobotChecked] = useState(false);
+    const [showPasswordModal, setShowPasswordModal] = useState(false);
+    const [captchaToken, setCaptchaToken] = useState(null);
+    const captchaRef = useRef(null);
 
     const avatarInputRef = useRef(null);
     const [avatarNote, setAvatarNote] = useState('');
@@ -119,8 +77,6 @@ const ProfileForm = ({ user }) => {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
     };
-
-    const togglePassword = (name) => setVisiblePasswords((prev) => ({ ...prev, [name]: !prev[name] }));
 
     const handleAvatarChange = async (e) => {
         const file = e.target.files?.[0];
@@ -151,37 +107,29 @@ const ProfileForm = ({ user }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        const changingPassword = wantsPasswordChange(formData);
-        const error = validateProfile(formData) || (changingPassword ? validatePassword(formData) : '');
+        const error = validateProfile(formData);
         if (error) {
             setSaveNote(error);
             return;
         }
+        if (!captchaToken) {
+            setSaveNote('Vui lòng tick ô "Tôi không phải người máy".');
+            return;
+        }
+
+        // Token reCAPTCHA chỉ dùng được 1 lần: lấy ra rồi reset ô tick, lần lưu sau phải tick lại
+        const token = captchaToken;
+        captchaRef.current?.reset();
 
         setSaving(true);
         setSaveNote('');
         try {
             // Lưu xong, authStore cập nhật lại session nên Navbar và ProfileHeader hiện tên mới ngay
-            await updateProfile(user.accountID, toProfilePayload(formData));
-        } catch (err) {
-            // Backend trả 409 khi email trùng, 400 khi dữ liệu sai: hiện đúng câu backend gửi về
-            setSaveNote(getErrorMessage(err, 'Không thể lưu thông tin, vui lòng thử lại.'));
-            setSaving(false);
-            return;
-        }
-
-        if (!changingPassword) {
+            await updateProfile(user.accountID, toProfilePayload(formData), token);
             setSaveNote('Đã lưu thông tin cá nhân.');
-            setSaving(false);
-            return;
-        }
-
-        try {
-            await changePassword(user.accountID, formData.currentPassword, formData.password);
-            setFormData((prev) => ({ ...prev, currentPassword: '', password: '', confirmPassword: '' }));
-            setSaveNote('Đã lưu thông tin cá nhân và đổi mật khẩu.');
         } catch (err) {
-            setSaveNote(`Đã lưu thông tin cá nhân nhưng chưa đổi được mật khẩu: ${getErrorMessage(err, 'vui lòng thử lại.')}`);
+            // Backend trả 409 khi tên tài khoản hoặc email trùng, 400 khi dữ liệu sai hoặc reCAPTCHA sai: hiện đúng câu backend gửi về
+            setSaveNote(getErrorMessage(err, 'Không thể lưu thông tin, vui lòng thử lại.'));
         } finally {
             setSaving(false);
         }
@@ -241,7 +189,7 @@ const ProfileForm = ({ user }) => {
                         />
                     </div>
 
-                    {/* Tên tài khoản: không cho sửa */}
+                    {/* Tên tài khoản: được đổi, backend báo 409 nếu tên đã có người dùng */}
                     <div className="profile-input-group">
                         <label htmlFor="username">Tên tài khoản</label>
                         <input
@@ -249,7 +197,9 @@ const ProfileForm = ({ user }) => {
                             id="username"
                             name="username"
                             value={formData.username}
-                            readOnly
+                            onChange={handleChange}
+                            maxLength={100}
+                            autoComplete="username"
                         />
                     </div>
 
@@ -338,26 +288,8 @@ const ProfileForm = ({ user }) => {
                         />
                     </div>
 
-                    {/* Khung reCAPTCHA */}
-                    <div className="profile-recaptcha-box">
-                        <div className="recaptcha-left">
-                            <input
-                                type="checkbox"
-                                id="profile-robot-check"
-                                checked={isRobotChecked}
-                                onChange={(e) => setIsRobotChecked(e.target.checked)}
-                            />
-                            <label htmlFor="profile-robot-check">I'm not a robot</label>
-                        </div>
-                        <div className="recaptcha-right">
-                            <img
-                                src="https://www.gstatic.com/recaptcha/api2/logo_48.png"
-                                alt="reCAPTCHA"
-                            />
-                            <span>reCAPTCHA</span>
-                            <small>Privacy - Terms</small>
-                        </div>
-                    </div>
+                    {/* reCAPTCHA thật của Google: tick xong mới lưu thông tin được */}
+                    <RecaptchaBox ref={captchaRef} onChange={setCaptchaToken} />
                 </div>
 
                 {/* Cột Phải */}
@@ -388,34 +320,17 @@ const ProfileForm = ({ user }) => {
                         />
                     </div>
 
-                    {/* Đổi mật khẩu: để trống cả 3 ô nếu không đổi */}
-                    <PasswordField
-                        id="currentPassword"
-                        label="Mật khẩu hiện tại"
-                        value={formData.currentPassword}
-                        onChange={handleChange}
-                        visible={visiblePasswords.currentPassword}
-                        onToggle={() => togglePassword('currentPassword')}
-                        autoComplete="current-password"
-                    />
-                    <PasswordField
-                        id="password"
-                        label="Mật khẩu mới"
-                        value={formData.password}
-                        onChange={handleChange}
-                        visible={visiblePasswords.password}
-                        onToggle={() => togglePassword('password')}
-                        autoComplete="new-password"
-                    />
-                    <PasswordField
-                        id="confirmPassword"
-                        label="Nhập lại mật khẩu mới"
-                        value={formData.confirmPassword}
-                        onChange={handleChange}
-                        visible={visiblePasswords.confirmPassword}
-                        onToggle={() => togglePassword('confirmPassword')}
-                        autoComplete="new-password"
-                    />
+                    {/* Mật khẩu: đổi trong modal riêng (có reCAPTCHA riêng) */}
+                    <div className="profile-input-group">
+                        <label>Mật khẩu</label>
+                        <button
+                            type="button"
+                            className="profile-pwd-open"
+                            onClick={() => setShowPasswordModal(true)}
+                        >
+                            Đổi mật khẩu
+                        </button>
+                    </div>
 
                     {/* Nút Cập Nhật Thông Tin */}
                     {saveNote && <p className="profile-save-note" role="status">{saveNote}</p>}
@@ -426,6 +341,10 @@ const ProfileForm = ({ user }) => {
                     </div>
                 </div>
             </form>
+
+            {showPasswordModal && (
+                <ChangePasswordModal accountId={user.accountID} onClose={() => setShowPasswordModal(false)} />
+            )}
         </section>
     );
 };

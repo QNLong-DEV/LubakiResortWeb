@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatPrice } from '../data/services';
-import { formatDate } from '../utils/roomAvailability';
+import { formatDate, formatPrice } from '../utils/format';
 import '../styles/OrderRoomSection.css';
 
 const OrderRoomSection = ({ rooms, canReview, onOpenReview }) => {
@@ -79,7 +78,7 @@ const OrderRoomSection = ({ rooms, canReview, onOpenReview }) => {
                                                     className="btn-gold-sm"
                                                     onClick={() => onOpenReview(room)}
                                                 >
-                                                    Đánh giá
+                                                    {room.reviewId ? `Sửa đánh giá ★${room.rating}` : 'Đánh giá'}
                                                 </button>
                                             )}
                                         </div>

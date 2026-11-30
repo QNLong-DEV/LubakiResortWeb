@@ -1,0 +1,20 @@
+/* Ô reCAPTCHA của Google (giao diện tối, rộng cố định 304px) */
+.recaptcha-widget {
+    min-height: 78px;
+    margin: 14px 0 18px;
+}
+
+.recaptcha-load-error {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: #e57373;
+}
+
+/* Màn hình hẹp hơn 340px: thu nhỏ ô cho khỏi tràn */
+@media (max-width: 360px) {
+    .recaptcha-widget > div {
+        transform: scale(0.88);
+        transform-origin: 0 0;
+    }
+}

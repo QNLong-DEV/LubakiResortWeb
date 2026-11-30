@@ -1,6 +1,6 @@
 import React from 'react';
 import TimeChangeCard from './TimeChangeCard';
-import { formatTime } from './chatFormat';
+import { formatTime } from '../../utils/format';
 
 // Một tin nhắn: bong bóng chữ hoặc thẻ yêu cầu đổi giờ, kèm trạng thái "đang gửi / gửi lỗi"
 const MessageBubble = ({ msg, onRetry }) => (

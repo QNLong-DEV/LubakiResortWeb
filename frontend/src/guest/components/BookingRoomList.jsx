@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import RoomPickerModal from './RoomPickerModal';
-import { formatPrice } from '../data/services';
 import { toBookingRoom } from '../utils/bookingPayment';
 import { addDays, countNights, getStayStatus, getToday } from '../utils/roomAvailability';
+import { formatPrice } from '../utils/format';
 import '../styles/BookingRoomList.css';
 
 const today = getToday();

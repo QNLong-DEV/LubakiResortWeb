@@ -131,13 +131,9 @@ public class BookingModificationServiceImpl implements BookingModificationServic
 
     @Override
     public BookingModificationResponse buildModification(Booking booking, UpdateBookingRequest request) {
-        // 4.1 Ngày nhận phòng mới cũng phải cách hiện tại ít nhất 72 giờ
-        for (BookingQuoteRequest.RoomItem room : request.rooms()) {
-            if (isWithinLockTime(room.checkInDate().atTime(CHECK_IN_TIME))) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Ngày nhận phòng mới phải cách hiện tại ít nhất " + EDIT_LOCK_HOURS + " giờ.");
-            }
-        }
+        // 4.1 Ngày nhận phòng mới KHÔNG cần cách hiện tại 72 giờ: quy tắc 72 giờ (QTE-01) chỉ áp cho đơn CŨ
+        //     (bước kiểm tra điều kiện sửa đơn). Đơn đã đạt điều kiện thì được dời sang ngày gần hơn, kể cả hôm nay,
+        //     miễn phòng còn trống. Ngày trong quá khứ và lịch trùng do quoteForModification kiểm tra ở bước 4.3–4.4.
 
         // 4.2 Số khách không vượt tổng sức chứa các phòng (UC13 luồng 12.1)
         int capacity = totalCapacity(request.rooms());

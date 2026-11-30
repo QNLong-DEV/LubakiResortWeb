@@ -1,7 +1,38 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import '../styles/CartHeaderFilter.css';
 
-const CartHeaderFilter = ({ searchTerm, setSearchTerm }) => {
+/*
+ * Thanh tiêu đề giỏ hàng: ô tìm theo tên / mã phòng và nút "Lọc phòng" mở menu chọn loại phòng.
+ * typeOptions: [{ name, count }] các loại phòng đang có trong giỏ; selectedType '' = tất cả.
+ */
+const CartHeaderFilter = ({ searchTerm, setSearchTerm, typeOptions = [], selectedType = '', onSelectType }) => {
+    const [open, setOpen] = useState(false);
+    const filterRef = useRef(null);
+
+    // Bấm ra ngoài hoặc nhấn Esc thì đóng menu
+    useEffect(() => {
+        if (!open) return undefined;
+        const onClickOutside = (e) => {
+            if (!filterRef.current?.contains(e.target)) setOpen(false);
+        };
+        const onKey = (e) => {
+            if (e.key === 'Escape') setOpen(false);
+        };
+        document.addEventListener('mousedown', onClickOutside);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('mousedown', onClickOutside);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [open]);
+
+    const choose = (type) => {
+        onSelectType?.(type);
+        setOpen(false);
+    };
+
+    const totalRooms = typeOptions.reduce((sum, option) => sum + option.count, 0);
+
     return (
         <section className="cart-header-bar">
             <div className="cart-title-group">
@@ -32,7 +63,14 @@ const CartHeaderFilter = ({ searchTerm, setSearchTerm }) => {
                     />
                 </div>
 
-                <button type="button" className="cart-filter-btn">
+                <div className="cart-filter" ref={filterRef}>
+                <button
+                    type="button"
+                    className={`cart-filter-btn ${selectedType ? 'is-active' : ''}`}
+                    onClick={() => setOpen((prev) => !prev)}
+                    aria-haspopup="listbox"
+                    aria-expanded={open}
+                >
                     <svg
                         width="15"
                         height="15"
@@ -46,8 +84,43 @@ const CartHeaderFilter = ({ searchTerm, setSearchTerm }) => {
                         <circle cx="9" cy="8" r="2" fill="#161616" />
                         <circle cx="15" cy="16" r="2" fill="#161616" />
                     </svg>
-                    <span>Lọc phòng</span>
+                    <span>{selectedType || 'Lọc phòng'}</span>
+                    <span className="cart-filter-caret" aria-hidden="true">▾</span>
                 </button>
+
+                {open && (
+                    <ul className="cart-filter-menu" role="listbox" aria-label="Lọc theo loại phòng">
+                        <li className="cart-filter-menu-title">Loại phòng</li>
+                        <li>
+                            <button
+                                type="button"
+                                role="option"
+                                aria-selected={!selectedType}
+                                className={`cart-filter-option ${!selectedType ? 'is-selected' : ''}`}
+                                onClick={() => choose('')}
+                            >
+                                <span>Tất cả loại phòng</span>
+                                <span className="cart-filter-count">{totalRooms}</span>
+                            </button>
+                        </li>
+                        {typeOptions.map((option) => (
+                            <li key={option.name}>
+                                <button
+                                    type="button"
+                                    role="option"
+                                    aria-selected={selectedType === option.name}
+                                    className={`cart-filter-option ${selectedType === option.name ? 'is-selected' : ''}`}
+                                    onClick={() => choose(option.name)}
+                                >
+                                    <span>{option.name}</span>
+                                    <span className="cart-filter-count">{option.count}</span>
+                                </button>
+                            </li>
+                        ))}
+                        {typeOptions.length === 0 && <li className="cart-filter-empty">Giỏ hàng chưa có phòng.</li>}
+                    </ul>
+                )}
+                </div>
             </div>
         </section>
     );

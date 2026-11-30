@@ -72,6 +72,96 @@
     border-color: #d4af37;
 }
 
+/* ---------- Menu lọc theo loại phòng ---------- */
+.cart-filter {
+    position: relative;
+}
+
+.cart-filter-btn.is-active {
+    border-color: #d4af37;
+    color: #e6c665;
+}
+
+.cart-filter-btn > span:not(.cart-filter-caret) {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cart-filter-caret {
+    font-size: 11px;
+    color: #d4af37;
+}
+
+.cart-filter-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 50;
+    min-width: 230px;
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+    background: #161616;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.cart-filter-menu-title {
+    padding: 6px 10px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8c8c8c;
+}
+
+.cart-filter-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #e0e0e0;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cart-filter-option:hover {
+    background: rgba(212, 175, 55, 0.1);
+}
+
+.cart-filter-option.is-selected {
+    background: rgba(212, 175, 55, 0.18);
+    color: #e6c665;
+    font-weight: 600;
+}
+
+.cart-filter-count {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #262626;
+    color: #c4b68c;
+    font-size: 11.5px;
+    text-align: center;
+}
+
+.cart-filter-empty {
+    padding: 8px 10px;
+    font-size: 13px;
+    color: #8c8c8c;
+}
+
 @media (max-width: 768px) {
     .cart-header-bar {
         flex-direction: column;
@@ -84,5 +174,11 @@
 
     .cart-search-box {
         flex: 1;
+    }
+
+    /* Màn hình hẹp: menu mở về phía trái nút nên không bị tràn ra ngoài */
+    .cart-filter-menu {
+        right: 0;
+        max-width: calc(100vw - 32px);
     }
 }

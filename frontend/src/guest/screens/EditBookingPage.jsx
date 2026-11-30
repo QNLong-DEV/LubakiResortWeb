@@ -4,7 +4,6 @@ import Navbar from '../components/Navbar';
 import BookingContactInfo from '../components/BookingContactInfo';
 import BookingExtraServices from '../components/BookingExtraServices';
 import RoomPickerModal from '../components/RoomPickerModal';
-import { formatPrice } from '../data/services';
 import { fetchRoomAvailability } from '../api/roomApi';
 import { previewBookingModification, toUpdateBookingPayload, updateBooking } from '../api/bookingApi';
 import { getErrorMessage } from '../api/client';
@@ -19,8 +18,11 @@ import {
     checkEditEligibility,
     findConflict,
 } from '../utils/editBookingPolicy';
-import { bookingStatusLabels, formatBookingCode, getOrderCosts } from '../utils/orderStore';
-import { addDays, countNights, formatDate, getToday } from '../utils/roomAvailability';
+import { addDays, countNights, getToday } from '../utils/roomAvailability';
+import { formatDate, formatPrice } from '../utils/format';
+import { bookingStatusLabels, formatBookingCode, getOrderCosts } from '../utils/bookingFormat';
+import { EMAIL_PATTERN, PHONE_PATTERN } from '../utils/validators';
+import { LockIcon } from '../components/common/Icons';
 import '../styles/BookingPage.css';
 import '../styles/EditBookingPage.css';
 
@@ -32,18 +34,9 @@ import '../styles/EditBookingPage.css';
  * Kiểm tra ở trình duyệt (ngày, số khách, phòng trống) chỉ để báo lỗi sớm; backend vẫn là nơi quyết định.
  */
 
-const PHONE_PATTERN = /^0\d{9}$/;
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 const PREVIEW_DELAY_MS = 500;
 
 const STEPS = ['Chỉnh sửa thông tin', 'Xem chênh lệch', 'Xác nhận cập nhật'];
-
-const LockIcon = () => (
-    <svg className="edit-lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <rect x="4" y="11" width="16" height="10" rx="2" />
-        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </svg>
-);
 
 const StatusNote = ({ status }) =>
     status ? <p className={`edit-status edit-status-${status.type}`} role={status.type === 'error' ? 'alert' : 'status'}>{status.message}</p> : null;
@@ -157,7 +150,9 @@ const EditBookingForm = ({ order, accountId }) => {
 
     // ----- Kiểm tra dữ liệu ở trình duyệt (bước 7–18 của UC13) -----
     const nights = countNights(stay.checkIn, stay.checkOut);
-    const minCheckIn = addDays(getToday(), Math.ceil(EDIT_LOCK_HOURS / 24));
+    // Quy tắc 72 giờ chỉ áp cho đơn cũ (điều kiện được sửa). Ngày nhận phòng mới chỉ cần từ hôm nay trở đi,
+    // phòng còn trống hay không do bước kiểm tra lịch bên dưới và backend quyết định.
+    const minCheckIn = getToday();
 
     let stayStatus;
     if (!stay.checkIn || !stay.checkOut) {
@@ -165,7 +160,7 @@ const EditBookingForm = ({ order, accountId }) => {
     } else if (stay.checkOut <= stay.checkIn) {
         stayStatus = { type: 'error', message: 'Ngày trả phòng phải sau ngày nhận phòng.' };
     } else if (stay.checkIn < minCheckIn) {
-        stayStatus = { type: 'error', message: `Ngày nhận phòng mới phải cách hiện tại ít nhất ${EDIT_LOCK_HOURS} giờ (QTE-01).` };
+        stayStatus = { type: 'error', message: 'Ngày nhận phòng mới không được ở trong quá khứ.' };
     } else {
         stayStatus = { type: 'success', message: `Thời gian lưu trú hợp lệ · ${nights} đêm.` };
     }
@@ -424,7 +419,7 @@ const EditBookingForm = ({ order, accountId }) => {
                             />
                         </label>
                         <label className="edit-field">
-                            <span>Giờ nhận phòng <LockIcon /></span>
+                            <span>Giờ nhận phòng <LockIcon className="edit-lock" size={15} /></span>
                             <input type="text" className="edit-input" value={CHECK_IN_TIME} disabled />
                         </label>
                         <label className="edit-field">
@@ -438,7 +433,7 @@ const EditBookingForm = ({ order, accountId }) => {
                             />
                         </label>
                         <label className="edit-field">
-                            <span>Giờ trả phòng <LockIcon /></span>
+                            <span>Giờ trả phòng <LockIcon className="edit-lock" size={15} /></span>
                             <input type="text" className="edit-input" value={CHECK_OUT_TIME} disabled />
                         </label>
                     </div>

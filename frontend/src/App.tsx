@@ -15,8 +15,11 @@ import BookingDetailPage from './guest/screens/BookingDetailPage';
 import BookingConfirmationPage from './guest/screens/BookingConfirmationPage';
 import CancelBookingPage from './guest/screens/CancelBookingPage';
 import EditBookingPage from './guest/screens/EditBookingPage';
+import ReviewHistoryPage from './guest/screens/ReviewHistoryPage';
+import AboutPage from './guest/screens/AboutPage';
 import ZoneDetailPage from './guest/screens/ZoneDetailPage';
 import ChatMockupPage from './mockup/ChatMockupPage';
+import NotificationMockupPage from './mockup/NotificationMockupPage';
 import ChatWidget from './guest/components/chat/ChatWidget';
 import RequireLogin from './guest/components/RequireLogin';
 import ScrollToTop from './ScrollToTop';
@@ -90,6 +93,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/home" element={<LandingPage />} />
+        <Route path="/about" element={<AboutPage />} />
         <Route path="/rooms" element={<RoomListPage />} />
         <Route path="/rooms/:id" element={<RoomDetailPage />} />
         <Route path="/area/:id" element={<ZoneDetailPage />} />
@@ -98,11 +102,13 @@ export default function App() {
         <Route path="/bookingform" element={<RequireLogin><BookingPage /></RequireLogin>} />
         <Route path="/payment/:id" element={<RequireLogin><PaymentPage /></RequireLogin>} />
         <Route path="/bookinghistory" element={<RequireLogin><BookingHistoryPage /></RequireLogin>} />
+        <Route path="/reviews" element={<RequireLogin><ReviewHistoryPage /></RequireLogin>} />
         <Route path="/bookings/:id" element={<RequireLogin><BookingDetailPage /></RequireLogin>} />
         <Route path="/bookings/:id/confirmation" element={<RequireLogin><BookingConfirmationPage /></RequireLogin>} />
         <Route path="/bookings/:id/cancel" element={<RequireLogin><CancelBookingPage /></RequireLogin>} />
         <Route path="/bookings/:id/edit" element={<RequireLogin><EditBookingPage /></RequireLogin>} />
         <Route path="/mockup/chat" element={<ChatMockupPage />} />
+        <Route path="/mockup/notifications" element={<NotificationMockupPage />} />
         <Route path="/roomdetail" element={<Navigate to="/rooms" replace />} />
         <Route path="/payment" element={<Navigate to="/bookinghistory" replace />} />
         <Route path="/bookingdetail" element={<Navigate to="/bookinghistory" replace />} />

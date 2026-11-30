@@ -106,6 +106,7 @@ const Navbar = () => {
                             <Link to="/profile" onClick={() => setIsMenuOpen(false)}>Thông tin cá nhân</Link>
                             <Link to="/bookingcart" onClick={() => setIsMenuOpen(false)}>Giỏ hàng</Link>
                             <Link to="/bookinghistory" onClick={() => setIsMenuOpen(false)}>Lịch sử đặt phòng</Link>
+                            <Link to="/reviews" onClick={() => setIsMenuOpen(false)}>Lịch sử đánh giá</Link>
                             <button type="button" onClick={handleLogout}>Đăng xuất</button>
                         </div>
                     )}

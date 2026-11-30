@@ -4,36 +4,23 @@ import Navbar from '../components/Navbar';
 import OrderRoomSection from '../components/OrderRoomSection';
 import OrderCostSection from '../components/OrderCostSection';
 import OrderActionFooter from '../components/OrderActionFooter';
-import OrderActionModal from '../components/OrderActionModal';
-import { formatPrice } from '../data/services';
+import ReviewFormModal from '../components/review/ReviewFormModal';
 import { useCurrentUser } from '../utils/authStore';
 import { canCancelOrder } from '../utils/cancellationPolicy';
 import { checkEditEligibility } from '../utils/editBookingPolicy';
-import { bookingStatusLabels, formatBookingCode, getOrderCosts } from '../utils/orderStore';
 import { useMyBooking } from '../hooks/useMyBookings';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
+import { formatPrice } from '../utils/format';
+import {
+    bookingStatusLabels,
+    formatBookingCode,
+    getOrderCosts,
+    invoiceStatusLabels,
+    invoiceTypeLabels,
+    paymentMethodLabels,
+    refundStatusLabels,
+} from '../utils/bookingFormat';
 import '../styles/BookingDetailPage.css';
-
-
-const paymentMethodLabels = {
-    CASH: 'Tiền mặt',
-    BANK_TRANSFER: 'Chuyển khoản ngân hàng',
-    MOCK_CARD: 'Thẻ (mô phỏng)',
-    MOCK_MOMO: 'MoMo (mô phỏng)',
-};
-
-const invoiceStatusLabels = {
-    UNPAID: 'Chờ thanh toán',
-    PAID: 'Đã thanh toán',
-    EXPIRED: 'Quá hạn thanh toán',
-    REFUNDED: 'Đã hoàn tiền',
-};
-
-const invoiceTypeLabels = {
-    BOOKING: 'Đặt phòng',
-    EXTRA_FEE: 'Phụ thu',
-    ADJUSTMENT: 'Chênh lệch cập nhật đơn',
-};
 
 const serviceColumns = ['Dịch vụ', 'Số lượng', 'Đơn giá', 'Thành tiền'];
 const feeColumns = ['Loại phí', 'Ghi chú', 'Số tiền'];
@@ -41,22 +28,24 @@ const summaryColumns = ['Khoản mục', 'Số tiền'];
 const invoiceColumns = ['Hóa đơn', 'Phương thức', 'Thuế', 'Số tiền', 'Trạng thái', 'Ngày tạo'];
 const cancellationColumns = ['Nội dung', 'Thông tin'];
 
-const refundStatusLabels = {
-    PENDING: 'Chờ kế toán hoàn tiền',
-    AWAITING_VERIFICATION: 'Chờ đối soát giao dịch',
-    NOT_REQUIRED: 'Không có khoản hoàn',
-    REFUNDED: 'Đã hoàn tiền',
-};
-
+/*
+ * CHI TIẾT ĐƠN ĐẶT PHÒNG (/bookings/:id) - UC19, UC20
+ * Luồng:
+ *   1. Tải đơn từ API; đơn không thuộc tài khoản -> backend trả 404 -> về lịch sử (BM-06).
+ *   2. Tính tiền phòng / dịch vụ / thuế từ dữ liệu backend (getOrderCosts).
+ *   3. Hiện: phòng (kèm nút đánh giá khi đã trả phòng), dịch vụ, phụ thu, tổng tiền, các hóa đơn, thông tin hủy.
+ *   4. Nút cuối trang: "Cập nhật đơn" (nếu đạt QTE-01, QTE-02) và "Hủy đơn" (nếu canCancelOrder).
+ *   5. Đánh giá phòng: mở ReviewFormModal; lưu xong thì reload() để hiện số sao mới.
+ */
 const BookingDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const user = useCurrentUser();
-    const [activeModal, setActiveModal] = useState(null); // 'review' | null
-    const [selectedRoom, setSelectedRoom] = useState(null);
+    // Phòng đang mở hộp thoại đánh giá (null = đóng)
+    const [reviewRoom, setReviewRoom] = useState(null);
 
     // Đơn lấy từ database (API #9); đơn không thuộc tài khoản thì backend trả 404
-    const { order, loading, error, notFound } = useMyBooking(id, user.accountID);
+    const { order, loading, error, notFound, reload } = useMyBooking(id, user.accountID);
 
     if (notFound) {
         return <Navigate to="/bookinghistory" replace />;
@@ -77,15 +66,8 @@ const BookingDetailPage = () => {
     const { cancellation } = order;
     const feeTotal = order.fees.reduce((sum, fee) => sum + fee.amountOfFee, 0);
 
-    const handleOpenReview = (room) => {
-        setSelectedRoom(room);
-        setActiveModal('review');
-    };
-
-    const handleCloseModal = () => {
-        setActiveModal(null);
-        setSelectedRoom(null);
-    };
+    // Phòng chưa đánh giá thì viết mới (UC24); đã đánh giá thì sửa (UC26)
+    const handleOpenReview = (room) => setReviewRoom(room);
 
     return (
         <div className="booking-detail-page">
@@ -236,13 +218,16 @@ const BookingDetailPage = () => {
                 />
             </main>
 
-            {/* Popup tương tác khi bấm nút */}
-            <OrderActionModal
-                modalType={activeModal}
-                room={selectedRoom}
-                orderCode={orderCode}
-                onClose={handleCloseModal}
-            />
+            {/* Hộp thoại viết / sửa đánh giá của một phòng */}
+            {reviewRoom && (
+                <ReviewFormModal
+                    accountId={user.accountID}
+                    target={{ bookingDetailId: reviewRoom.detailId, roomLabel: `${reviewRoom.id} · ${reviewRoom.name}`, bookingCode: orderCode }}
+                    review={reviewRoom.reviewId ? { id: reviewRoom.reviewId, rating: reviewRoom.rating, comment: reviewRoom.reviewComment ?? '' } : null}
+                    onClose={() => setReviewRoom(null)}
+                    onSaved={reload}
+                />
+            )}
         </div>
     );
 };

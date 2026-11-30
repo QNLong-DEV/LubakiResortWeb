@@ -20,6 +20,12 @@ const PaymentTopSection = ({ orderCode, expiresAt, onExpire }) => {
         return () => clearInterval(timer);
     }, [expiresAt, onExpire]);
 
+    // Mã đơn có dạng "#16": phải mã hóa, nếu không dấu # bị trình duyệt hiểu là phần neo (#...) của URL,
+    // dữ liệu gửi đi bị rỗng và dịch vụ QR trả lỗi 400 (ảnh vỡ)
+    const qrData = `LUBAKI ${orderCode}`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=0&data=${encodeURIComponent(qrData)}`;
+    const [qrFailed, setQrFailed] = useState(false);
+
     const formatTime = (totalSeconds) => {
         const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
         const secs = String(totalSeconds % 60).padStart(2, '0');
@@ -75,11 +81,16 @@ const PaymentTopSection = ({ orderCode, expiresAt, onExpire }) => {
 
                 <div className="qr-display-area">
                     <div className="qr-frame">
-                        <img
-                            src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${orderCode}`}
-                            alt="QR Chuyển khoản minh họa"
-                            className="qr-image"
-                        />
+                        {qrFailed ? (
+                            <span className="qr-fallback">Không tải được mã QR.<br />Vui lòng chuyển khoản theo thông tin bên dưới.</span>
+                        ) : (
+                            <img
+                                src={qrUrl}
+                                alt={`QR chuyển khoản minh họa cho đơn ${orderCode}`}
+                                className="qr-image"
+                                onError={() => setQrFailed(true)}
+                            />
+                        )}
                     </div>
                     <h4 className="qr-caption-title">QR minh họa</h4>
                     <p className="qr-caption-sub">

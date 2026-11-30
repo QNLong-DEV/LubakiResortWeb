@@ -9,6 +9,16 @@ import { getDisplayName, useCurrentUser } from '../utils/authStore';
 import { useRoomSchedules } from '../utils/roomAvailability';
 import '../styles/BookingPage.css';
 
+/*
+ * FORM ĐẶT PHÒNG (/bookingform) - UC11, UC12, UC14
+ * Luồng:
+ *   1. Nhận danh sách phòng từ giỏ hàng hoặc nút "Đặt ngay" (qua location.state).
+ *   2. Trang cha giữ toàn bộ dữ liệu (phòng, dịch vụ, số khách, người liên hệ) và truyền xuống các khối con,
+ *      để khối thanh toán luôn tính tiền đúng với những gì khách đang chọn.
+ *   3. BookingRoomList: đổi ngày từng phòng, thêm/bớt phòng (kiểm tra trùng lịch qua useRoomSchedules).
+ *   4. BookingExtraServices: chọn dịch vụ bổ sung.
+ *   5. BookingPaymentSummary: báo giá từ backend, áp voucher, bấm thanh toán -> tạo đơn PENDING -> /payment/:id.
+ */
 const BookingPage = () => {
     const user = useCurrentUser();
     // Phòng đến từ nút Đặt ngay hoặc từ giỏ hàng

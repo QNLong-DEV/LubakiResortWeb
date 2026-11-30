@@ -99,3 +99,83 @@ a.hero-btn {
     display: inline-block;
     text-decoration: none;
 }
+
+/* ---------- Video intro chạy nền ---------- */
+.hero-card.has-video {
+    background-color: #0c0c0e;
+}
+
+.hero-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+/* Lớp chữ nằm trên video */
+.hero-card .hero-overlay {
+    position: relative;
+    z-index: 1;
+}
+
+/* Video đã được chỉnh tối và có viền tối sẵn, nên lớp phủ nhạt hơn khi dùng ảnh */
+.hero-card.has-video .hero-overlay {
+    background: radial-gradient(circle, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+/* Chữ hiện dần mỗi lần đổi câu giới thiệu */
+.hero-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: heroTextIn 0.9s ease-out both;
+}
+
+@keyframes heroTextIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Nút tạm dừng / phát video ở góc dưới phải */
+.hero-video-toggle {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(17, 17, 17, 0.55);
+    border: 1px solid rgba(212, 175, 55, 0.6);
+    color: #e6c665;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.hero-video-toggle:hover {
+    background: rgba(212, 175, 55, 0.25);
+    transform: scale(1.06);
+}
+
+.hero-video-toggle:focus-visible {
+    outline: 2px solid #f2d675;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-text {
+        animation: none;
+    }
+}

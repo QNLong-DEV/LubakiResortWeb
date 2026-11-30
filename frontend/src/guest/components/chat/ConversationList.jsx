@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import ThreadCard from './ThreadCard';
-import { formatDate, roomsText } from './chatFormat';
+import { roomsText } from './chatFormat';
+import { formatDate } from '../../utils/format';
 
 // Chia hộp thoại thành 3 nhóm: Trao đổi chung, đơn còn hiệu lực (ngày nhận gần nhất trước), đơn đã kết thúc
 const groupConversations = (conversations, keyword) => {

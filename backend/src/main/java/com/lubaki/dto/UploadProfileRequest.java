@@ -14,6 +14,10 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @NoArgsConstructor
 public class UploadProfileRequest {
+    /** Tên đăng nhập mới; để trống (null) thì giữ nguyên tên cũ */
+    @Size(max = 100, message = "Tên đăng nhập tối đa 100 ký tự")
+    private String userName;
+
     @NotBlank(message = "Họ không được trống")
     @Size(max = 100, message = "Họ tối đa 100 ký tự")
     private String firstName;

@@ -1,0 +1,365 @@
+/* Đánh giá phòng: sao, hộp thoại viết / sửa, trang Lịch sử đánh giá. Tone đen – vàng, tiền tố rv- */
+
+.rv-stars {
+    display: inline-flex;
+    gap: 3px;
+    color: #d4af37;
+}
+
+.rv-star-btn {
+    background: none;
+    border: none;
+    padding: 2px;
+    color: #d4af37;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: transform 0.15s ease;
+}
+
+.rv-star-btn:hover {
+    transform: scale(1.12);
+}
+
+.rv-star-btn:focus-visible {
+    outline: 2px solid #f2d675;
+    outline-offset: 2px;
+}
+
+/* ---------- Hộp thoại viết / sửa ---------- */
+.rv-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.72);
+}
+
+.rv-modal {
+    width: 100%;
+    max-width: 480px;
+    background: #181818;
+    border: 1px solid #2e2e2e;
+    border-radius: 14px;
+    padding: 24px 26px;
+    color: #f2f2f2;
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.rv-modal-title {
+    margin: 0 0 4px;
+    font-size: 19px;
+    font-weight: 700;
+    color: #d4af37;
+}
+
+.rv-modal-sub {
+    margin: 0 0 18px;
+    font-size: 12.5px;
+    color: #a0a0a0;
+}
+
+.rv-rating-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.rv-rating-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e6c665;
+}
+
+.rv-field {
+    display: grid;
+    gap: 6px;
+    font-size: 12.5px;
+    color: #a8a8a8;
+}
+
+.rv-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 110px;
+    background: #121212;
+    border: 1px solid #333333;
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    outline: none;
+}
+
+.rv-field textarea:focus {
+    border-color: #d4af37;
+}
+
+.rv-counter {
+    justify-self: end;
+    font-size: 11px;
+    color: #7f7f7f;
+}
+
+.rv-note {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: #8c8c8c;
+}
+
+.rv-error {
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    color: #ef7d7d;
+}
+
+.rv-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.rv-btn-gold,
+.rv-btn-dark {
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.rv-btn-gold {
+    background: #d4af37;
+    color: #141414;
+    border: 1px solid #d4af37;
+}
+
+.rv-btn-gold:hover:not(:disabled) {
+    background: #e0bc48;
+}
+
+.rv-btn-dark {
+    background: #1b1b1d;
+    color: #ffffff;
+    border: 1px solid #333333;
+}
+
+.rv-btn-dark:hover:not(:disabled) {
+    border-color: #d4af37;
+}
+
+.rv-btn-gold:disabled,
+.rv-btn-dark:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.rv-edited {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    color: #e0bc48;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* ---------- Trang Lịch sử đánh giá ---------- */
+.rv-page {
+    min-height: 100vh;
+    padding-bottom: 90px;
+    background-color: #121212;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+}
+
+.rv-container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 130px 24px 0;
+}
+
+.rv-page-title {
+    margin: 0 0 6px;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 40px;
+    font-weight: 600;
+}
+
+.rv-page-sub {
+    margin: 0 0 24px;
+    font-size: 13.5px;
+    color: #8c8c8c;
+}
+
+.rv-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #2e2e2e;
+}
+
+.rv-tab {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 14px;
+    color: #a0a0a0;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rv-tab.active {
+    color: #d4af37;
+    border-bottom-color: #d4af37;
+}
+
+.rv-tab-count {
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #2a2616;
+    color: #e0bc48;
+    font-size: 11.5px;
+}
+
+.rv-list {
+    display: grid;
+    gap: 14px;
+}
+
+.rv-card {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    background: #1b1b1d;
+    border: 1px solid #2e2e2e;
+    border-radius: 14px;
+    padding: 18px 20px;
+}
+
+.rv-card-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.rv-card-room {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #f2f2f2;
+}
+
+.rv-card-meta {
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    color: #8c8c8c;
+}
+
+.rv-card-comment {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #d6d6d6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.rv-card-comment.empty {
+    color: #7f7f7f;
+    font-style: italic;
+}
+
+.rv-card-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.rv-card-date {
+    font-size: 12px;
+    color: #8c8c8c;
+    text-align: right;
+}
+
+.rv-empty,
+.rv-state {
+    padding: 28px;
+    border: 1px dashed #333333;
+    border-radius: 14px;
+    text-align: center;
+    font-size: 14px;
+    color: #9a9a9a;
+}
+
+.rv-state.error {
+    color: #ef7d7d;
+}
+
+.rv-link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #e0bc48;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+@media (max-width: 640px) {
+    .rv-container {
+        padding: 110px 16px 0;
+    }
+
+    .rv-page-title {
+        font-size: 32px;
+    }
+
+    .rv-card {
+        flex-direction: column;
+    }
+
+    .rv-card-side {
+        align-items: flex-start;
+    }
+
+    .rv-card-date {
+        text-align: left;
+    }
+}
+
+/* ---------- Trang chi tiết phòng ---------- */
+.rv-more-row {
+    display: flex;
+    justify-content: center;
+    margin: 18px 0 8px;
+}
+
+.rv-inline-link {
+    color: #e0bc48;
+    text-decoration: underline;
+}
+
+.rv-inline-link:hover {
+    color: #f2d675;
+}
+
+.review-item-stars {
+    display: flex;
+    align-items: center;
+}

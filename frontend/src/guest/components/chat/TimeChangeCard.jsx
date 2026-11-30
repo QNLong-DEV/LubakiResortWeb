@@ -1,6 +1,6 @@
 import React from 'react';
 import { TIME_CHANGE_STATUS, TIME_RULES } from './chatConstants';
-import { formatDate } from './chatFormat';
+import { formatDate } from '../../utils/format';
 
 // Thẻ hiển thị một yêu cầu đổi giờ trong luồng tin nhắn
 const TimeChangeCard = ({ request }) => (
