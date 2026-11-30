@@ -1,8 +1,10 @@
 package com.lubaki.service.impl.manager;
 
+import com.lubaki.dto.RoomRatingStatDTO;
 import com.lubaki.dto.RoomTypeDTO;
 import com.lubaki.dto.StaticsDTO;
 import com.lubaki.dto.StaticsDTO2;
+import com.lubaki.dto.VoucherStatDTO;
 import com.lubaki.repository.StaticsRepository;
 import com.lubaki.service.manager.StaticsManagerService;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +55,26 @@ public class StaticsManagerServiceImpl implements StaticsManagerService {
     @Override
     public StaticsDTO2 getRoomTypeStatis() {
         return null;
+    }
+
+    @Override
+    public StaticsDTO getThongKeByQuarterAndYear(Integer quarter, Integer year) {
+        return staticsRepository.getThongKeByQuarterAndYear(quarter, year);
+    }
+
+    @Override
+    public List<RoomTypeDTO> getRoomTypeStatisByQuarter(Integer quarter, Integer year) {
+        return staticsRepository.getRoomTypeStaticsByQuarter(quarter, year);
+    }
+
+    @Override
+    public List<RoomRatingStatDTO> getRoomTypeRatings(LocalDate startDate, LocalDate endDate) {
+        return staticsRepository.getRoomTypeRatings(startDate, endDate);
+    }
+
+    @Override
+    public List<VoucherStatDTO> getVoucherStats(LocalDate startDate, LocalDate endDate) {
+        return staticsRepository.getVoucherStats(startDate, endDate);
     }
 
 }

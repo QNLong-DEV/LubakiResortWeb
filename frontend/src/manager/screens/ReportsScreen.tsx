@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Button, ListPage } from '../components/UI';
-import { StaticsDTO, RoomTypeStatDTO } from './../types';
+import { StaticsDTO, RoomTypeStatDTO, RoomRatingStatDTO, VoucherStatDTO } from './../types';
+import { ReportExportModal } from '../components/ReportExportModal';
 import axios from 'axios';
 
 export function ReportsScreen() {
   const [data, setData] = useState<StaticsDTO | null>(null);
   const [roomTypeStats, setRoomTypeStats] = useState<RoomTypeStatDTO[]>([]);
+  const [ratingStats, setRatingStats] = useState<RoomRatingStatDTO[]>([]);
+  const [voucherStats, setVoucherStats] = useState<VoucherStatDTO[]>([]);
+  const [exportMode, setExportMode] = useState<'excel' | 'pdf' | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [period, setPeriod] = useState('Tháng');
@@ -14,30 +18,38 @@ export function ReportsScreen() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      let url = "http://localhost:8080/api/manager/statics";
+      let url = `http://localhost:8080/api/manager/statics/staticsByMonthAndYear?day=${selectedDate}`;
       let roomTypeUrl = `http://localhost:8080/api/manager/statics/roomTypeByMonth?date=${selectedDate}`;
+      let code = 'MONTH';
 
       if (period === 'Ngày') {
         url = `http://localhost:8080/api/manager/statics/staticsByDayAndMonthAndYear?day=${selectedDate}`;
         roomTypeUrl = `http://localhost:8080/api/manager/statics/roomType?date=${selectedDate}`;
-      } else if (period === 'Tháng') {
-        url = `http://localhost:8080/api/manager/statics/staticsByMonthAndYear?day=${selectedDate}`;
-        roomTypeUrl = `http://localhost:8080/api/manager/statics/roomTypeByMonth?date=${selectedDate}`;
+        code = 'DAY';
+      } else if (period === 'Quý') {
+        url = `http://localhost:8080/api/manager/statics/staticsByQuarterAndYear?day=${selectedDate}`;
+        roomTypeUrl = `http://localhost:8080/api/manager/statics/roomTypeByQuarter?date=${selectedDate}`;
+        code = 'QUARTER';
       } else if (period === 'Năm') {
         url = `http://localhost:8080/api/manager/statics/staticsByYear?day=${selectedDate}`;
         roomTypeUrl = `http://localhost:8080/api/manager/statics/roomTypeByYear?date=${selectedDate}`;
+        code = 'YEAR';
       }
 
-      const [resRev, resRoom] = await Promise.all([
+      const [resRev, resRoom, resRating, resVoucher] = await Promise.all([
         axios.get(url),
         axios.get(roomTypeUrl).catch(err => {
           console.warn("Lỗi tải thống kê loại phòng:", err);
           return { data: [] };
-        })
+        }),
+        axios.get(`http://localhost:8080/api/manager/statics/ratings?period=${code}&date=${selectedDate}`).catch(() => ({ data: [] })),
+        axios.get(`http://localhost:8080/api/manager/statics/vouchers?period=${code}&date=${selectedDate}`).catch(() => ({ data: [] }))
       ]);
 
       setData(resRev.data);
       setRoomTypeStats(Array.isArray(resRoom.data) ? resRoom.data : []);
+      setRatingStats(Array.isArray(resRating.data) ? resRating.data : []);
+      setVoucherStats(Array.isArray(resVoucher.data) ? resVoucher.data : []);
     } catch (err) {
       console.error(err);
       setError(true);
@@ -67,7 +79,7 @@ export function ReportsScreen() {
     >
       <div className="report-actions">
         <div className="segmented">
-          {['Ngày', 'Tháng', 'Năm'].map(x => (
+          {['Ngày', 'Tháng', 'Quý', 'Năm'].map(x => (
             <button key={x} className={period === x ? 'on' : ''} onClick={() => setPeriod(x)}>
               {x}
             </button>
@@ -93,8 +105,8 @@ export function ReportsScreen() {
         />
 
         <div className="spacer"/>
-        <Button tone="secondary" icon="download">Xuất Excel</Button>
-        <Button tone="secondary" icon="print">Xuất PDF</Button>
+        <Button tone="secondary" icon="download" onClick={() => setExportMode('excel')}>Xuất Excel</Button>
+        <Button tone="secondary" icon="print" onClick={() => setExportMode('pdf')}>Xuất PDF</Button>
       </div>
 
       <div className="report-kpis">
@@ -172,6 +184,66 @@ export function ReportsScreen() {
           )}
         </section>
       </div>
+
+      <div className="report-grid" style={{ marginTop: 18 }}>
+        <section className="card breakdown">
+          <h3>Mức độ hài lòng theo loại phòng</h3>
+          {ratingStats.length === 0 ? (
+            <p style={{ color: '#888', fontSize: 13 }}>Chưa có đánh giá trong kỳ này.</p>
+          ) : ratingStats.map((x, i) => (
+            <div key={x.typeName}>
+              <p>
+                <span><b>#{i + 1} {x.typeName}</b> <small style={{ color: '#64748b' }}>({x.reviewCount} lượt)</small></span>
+                <b>★ {Number(x.avgRating).toFixed(1)} / 5</b>
+              </p>
+              <div><span style={{ width: `${(Number(x.avgRating) / 5) * 100}%` }} /></div>
+            </div>
+          ))}
+        </section>
+
+        <section className="card table-card" style={{ padding: 20 }}>
+          <h3 style={{ marginTop: 0 }}>Hiệu quả khuyến mãi (Voucher)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>Lượt dùng</th>
+                <th>Doanh thu</th>
+                <th>Đã giảm</th>
+              </tr>
+            </thead>
+            <tbody>
+              {voucherStats.length === 0 ? (
+                <tr>
+                  <td colSpan={4} style={{ textAlign: 'center', color: '#888', padding: 18 }}>
+                    Chưa có voucher nào.
+                  </td>
+                </tr>
+              ) : voucherStats.map((v) => (
+                <tr key={v.voucherCode}>
+                  <td><b>{v.voucherCode}</b> ({v.discountPercent}%)</td>
+                  <td>{v.usedCount}</td>
+                  <td><b>{Number(v.totalRevenue || 0).toLocaleString('vi-VN')} ₫</b></td>
+                  <td style={{ color: '#dc2626' }}>{Number(v.totalDiscount || 0).toLocaleString('vi-VN')} ₫</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      {exportMode && (
+        <ReportExportModal
+          mode={exportMode}
+          period={period}
+          selectedDate={selectedDate}
+          data={data}
+          roomTypeStats={roomTypeStats}
+          ratingStats={ratingStats}
+          voucherStats={voucherStats}
+          close={() => setExportMode(null)}
+        />
+      )}
     </ListPage>
   );
 }
