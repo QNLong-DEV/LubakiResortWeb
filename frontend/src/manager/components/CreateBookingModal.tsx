@@ -48,6 +48,7 @@ export function CreateBookingModal({
   const [checkOutDate, setCheckOutDate] = useState(tomorrow);
   const [amountOfPeople, setAmountOfPeople] = useState(2);
   const [submitting, setSubmitting] = useState(false);
+  const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
 
   useEffect(() => {
     const fetchRooms = async () => {
@@ -106,6 +107,11 @@ export function CreateBookingModal({
       return;
     }
 
+    // Hiện hộp thoại xác nhận thanh toán trước khi gửi tạo đơn
+    setShowPaymentConfirm(true);
+  };
+
+  const handleConfirmPayment = () => {
     setSubmitting(true);
     axios.post('http://localhost:8080/api/manager/bookings', {
       nameOfCustomer: customerName.trim(),
@@ -119,11 +125,13 @@ export function CreateBookingModal({
     })
       .then(() => {
         toast('Tạo đặt phòng mới thành công!');
+        setShowPaymentConfirm(false);
         onSuccess();
         close();
       })
       .catch(err => {
         console.error('Lỗi khi tạo đặt phòng:', err);
+        setShowPaymentConfirm(false);
         toast(err?.response?.data?.message || 'Không thể tạo đặt phòng, vui lòng thử lại.');
       })
       .finally(() => {
@@ -272,6 +280,69 @@ export function CreateBookingModal({
           </footer>
         </form>
       </div>
+
+      {/* Hộp thoại thông báo Xác nhận thanh toán */}
+      {showPaymentConfirm && (
+        <div
+          className="overlay"
+          style={{ zIndex: 30 }}
+          onMouseDown={e => !submitting && e.target === e.currentTarget && setShowPaymentConfirm(false)}
+        >
+          <div className="modal" style={{ maxWidth: 420 }}>
+            <header>
+              <div>
+                <p>XÁC NHẬN ĐƠN ĐẶT PHÒNG</p>
+                <h2>Xác nhận thanh toán</h2>
+              </div>
+              <button
+                className="close"
+                type="button"
+                disabled={submitting}
+                onClick={() => setShowPaymentConfirm(false)}
+              >
+                ×
+              </button>
+            </header>
+
+            <div style={{ padding: '20px 24px', fontSize: 13, color: '#334155', lineHeight: 1.6 }}>
+              <p style={{ margin: '0 0 10px' }}>
+                Bạn có chắc chắn muốn <b>xác nhận thanh toán</b> và tạo đơn đặt phòng này không?
+              </p>
+              <div style={{
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: 8,
+                padding: '10px 14px',
+                fontSize: 13
+              }}>
+                <div>Khách hàng: <b>{customerName.trim()}</b></div>
+                <div>Email: <b>{email.trim() || '—'}</b></div>
+                <div>Phòng: <b>Phòng {selectedRoom?.roomNumber} - {selectedRoom?.roomName}</b></div>
+                <div>Tổng tiền dự kiến: <b style={{ color: '#0d9488' }}>{estimatedGrandTotal.toLocaleString('vi-VN')} đ</b></div>
+              </div>
+            </div>
+
+            <footer>
+              <Button
+                tone="secondary"
+                type="button"
+                disabled={submitting}
+                onClick={() => setShowPaymentConfirm(false)}
+              >
+                Hủy
+              </Button>
+              <Button
+                tone="primary"
+                type="button"
+                disabled={submitting}
+                onClick={handleConfirmPayment}
+              >
+                {submitting ? 'Đang xử lý...' : 'Xác nhận'}
+              </Button>
+            </footer>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

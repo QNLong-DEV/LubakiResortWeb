@@ -1,7 +1,15 @@
 import React from 'react';
 import '../styles/OrderActionFooter.css';
 
-const OrderActionFooter = ({ canPay, canEdit, canCancel, onPay, onEditOrder, onCancelOrder }) => {
+const OrderActionFooter = ({
+    canPay,
+    canEdit,
+    canCancel,
+    cancelDisabledReason = '',
+    onPay,
+    onEditOrder,
+    onCancelOrder,
+}) => {
     return (
         <div className="order-action-footer">
             {canPay && (
@@ -20,26 +28,26 @@ const OrderActionFooter = ({ canPay, canEdit, canCancel, onPay, onEditOrder, onC
                 </button>
             )}
 
-            {canCancel && (
-                <button
-                    type="button"
-                    className="btn-order-cancel"
-                    onClick={onCancelOrder}
+            <button
+                type="button"
+                className="btn-order-cancel"
+                onClick={onCancelOrder}
+                disabled={!canCancel}
+                title={!canCancel ? cancelDisabledReason : 'Hủy đơn đặt phòng'}
+            >
+                <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#d4af37"
+                    strokeWidth="2"
                 >
-                    <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#d4af37"
-                        strokeWidth="2"
-                    >
-                        <circle cx="12" cy="12" r="9" />
-                        <line x1="5.7" y1="5.7" x2="18.3" y2="18.3" />
-                    </svg>
-                    <span>Hủy phòng</span>
-                </button>
-            )}
+                    <circle cx="12" cy="12" r="9" />
+                    <line x1="5.7" y1="5.7" x2="18.3" y2="18.3" />
+                </svg>
+                <span>Hủy phòng</span>
+            </button>
         </div>
     );
 };

@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { formatPrice } from '../data/services';
+import { cancelBooking, fetchCancellationQuote } from '../api/bookingApi';
+import { getErrorMessage } from '../api/client';
+import { useMyBooking } from '../hooks/useMyBookings';
 import { useCurrentUser } from '../utils/authStore';
 import {
     REFUND_PROCESSING_TIME,
@@ -11,7 +14,7 @@ import {
     getCheckInDate,
     getCheckOutDate,
 } from '../utils/cancellationPolicy';
-import { cancelOrder, formatBookingCode, getOrder, getOrderCosts } from '../utils/orderStore';
+import { formatBookingCode, getOrderCosts } from '../utils/orderStore';
 import { countNights, formatDate } from '../utils/roomAvailability';
 import '../styles/CancelBookingPage.css';
 
@@ -30,11 +33,6 @@ const noAccountMessages = {
     REPORTED: 'Bạn đã báo chuyển khoản nhưng nhân viên chưa đối soát. Tiền sẽ được hoàn về đúng tài khoản đã chuyển sau khi giao dịch được xác nhận.',
     UNPAID: 'Đơn chưa có giao dịch thanh toán nên không có khoản cần hoàn về tài khoản.',
     PAID: 'Chưa ghi nhận tài khoản thanh toán của đơn này. Bộ phận kế toán sẽ liên hệ với bạn để hoàn tiền.',
-};
-
-const refundStatuses = {
-    PAID: 'PENDING',
-    REPORTED: 'AWAITING_VERIFICATION',
 };
 
 const LockIcon = () => (
@@ -58,30 +56,76 @@ const getSummaryNote = ({ paymentState, daysBeforeCheckIn }) => {
 
 const CancelBookingPage = () => {
     const { id } = useParams();
-    const navigate = useNavigate();
     const user = useCurrentUser();
+    const booking = useMyBooking(id, user.accountID);
+
+    if (booking.notFound) {
+        return <Navigate to="/bookinghistory" replace />;
+    }
+    if (booking.loading || booking.error) {
+        return (
+            <div className="cancel-page">
+                <Navbar />
+                <main className="cancel-container">
+                    <p className="cancel-muted-note">
+                        {booking.loading ? 'Đang tải thông tin đơn đặt phòng...' : booking.error}
+                    </p>
+                </main>
+            </div>
+        );
+    }
+
+    return <CancelBookingForm order={booking.order} accountId={user.accountID} />;
+};
+
+const CancelBookingForm = ({ order, accountId }) => {
+    const navigate = useNavigate();
     const [reason, setReason] = useState('');
     const [note, setNote] = useState('');
     const [agreed, setAgreed] = useState(false);
+    const [quote, setQuote] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState('');
 
-    const order = getOrder(id);
+    useEffect(() => {
+        let active = true;
+        fetchCancellationQuote(order.id, accountId)
+            .then((data) => {
+                if (active) setQuote(data);
+            })
+            .catch(() => {
+                // Giữ tính toán cục bộ từ dữ liệu đơn nếu không lấy được báo giá xem trước
+            });
+        return () => { active = false; };
+    }, [order.id, accountId]);
 
-    if (!order || order.accountId !== user.accountID) {
-        return <Navigate to="/bookinghistory" replace />;
-    }
     if (!canCancelOrder(order)) {
         return <Navigate to={`/bookings/${order.id}`} replace />;
     }
 
     const orderCode = formatBookingCode(order);
     const { roomTotal, serviceTotal, tax } = getOrderCosts(order);
-    const result = calculateCancellation(order);
-    const { tier, paymentState, paidAmount, penaltyAmount, refundAmount } = result;
+    const fallbackResult = calculateCancellation(order);
+    const daysBeforeCheckIn = quote ? quote.daysBeforeCheckIn : fallbackResult.daysBeforeCheckIn;
+    const tier = (quote && cancellationTiers.find((item) => item.id === quote.tierId)) || fallbackResult.tier;
+    const paymentState = quote ? quote.paymentState : fallbackResult.paymentState;
+    const paidAmount = quote ? quote.paidAmount : fallbackResult.paidAmount;
+    const penaltyAmount = quote ? quote.penaltyAmount : fallbackResult.penaltyAmount;
+    const refundAmount = quote ? quote.refundAmount : fallbackResult.refundAmount;
+    const penaltyPercent = quote ? quote.penaltyPercent : (paymentState !== 'UNPAID' ? tier.penaltyPercent : 0);
     const hasPayment = paymentState !== 'UNPAID';
+    const result = { paymentState, daysBeforeCheckIn };
+
     const checkIn = getCheckInDate(order);
     const checkOut = getCheckOutDate(order);
     const now = new Date();
-    const account = paymentState === 'PAID' ? order.paymentAccount : null;
+    const account = paymentState === 'PAID' && (quote?.payerBankName || order.invoice?.payerBankName)
+        ? {
+            bankName: quote?.payerBankName ?? order.invoice.payerBankName,
+            accountLast4: quote?.payerAccountLast4 ?? order.invoice.payerAccountLast4,
+            accountHolder: quote?.payerAccountHolder ?? order.invoice.payerAccountHolder,
+        }
+        : null;
 
     let problem = '';
     if (!reason) {
@@ -92,28 +136,29 @@ const CancelBookingPage = () => {
         problem = 'Vui lòng đồng ý với chính sách hủy phòng để tiếp tục.';
     }
 
-    const handleSubmit = (event) => {
+    const handleSubmit = async (event) => {
         event.preventDefault();
-        if (problem) return;
+        if (problem || submitting) return;
 
-        cancelOrder(order.id, {
-            cancelledAt: new Date().toISOString(),
-            reason,
-            note: note.trim(),
-            penaltyPercent: hasPayment ? tier.penaltyPercent : 0,
-            penaltyAmount,
-            paidAmount,
-            refundAmount,
-            refundStatus: refundAmount > 0 ? refundStatuses[paymentState] : 'NOT_REQUIRED',
-        });
-
-        const refundNotice = refundAmount > 0
-            ? ` Số tiền ${formatPrice(refundAmount)} sẽ được hoàn trong ${REFUND_PROCESSING_TIME}.`
-            : '';
-        navigate('/bookinghistory', {
-            replace: true,
-            state: { notice: `Hủy phòng thành công đơn ${orderCode}.${refundNotice}` },
-        });
+        setSubmitting(true);
+        setSubmitError('');
+        try {
+            const response = await cancelBooking(order.id, {
+                accountId,
+                reason,
+                note: note.trim() || null,
+            });
+            const refundNotice = response.refundAmount > 0
+                ? ` Tiền hoàn trả (${formatPrice(response.refundAmount)}) sẽ được gửi lại khách hàng thông qua tài khoản ngân hàng đã thanh toán hóa đơn đặt phòng từ ${REFUND_PROCESSING_TIME}.`
+                : '';
+            navigate('/bookinghistory', {
+                replace: true,
+                state: { notice: `Hủy phòng thành công đơn ${orderCode}.${refundNotice}` },
+            });
+        } catch (err) {
+            setSubmitError(getErrorMessage(err, 'Không thể hủy đơn đặt phòng, vui lòng thử lại.'));
+            setSubmitting(false);
+        }
     };
 
     return (
@@ -272,7 +317,7 @@ const CancelBookingPage = () => {
                                     <dd>{formatPrice(paidAmount)}</dd>
                                 </div>
                                 <div>
-                                    <dt>Phí hủy phòng ({hasPayment ? tier.penaltyPercent : 0}%)</dt>
+                                    <dt>Phí hủy phòng ({penaltyPercent}%)</dt>
                                     <dd>{formatPrice(penaltyAmount)}</dd>
                                 </div>
                             </dl>
@@ -342,21 +387,22 @@ const CancelBookingPage = () => {
                     </label>
 
                     <div className="cancel-footer">
-                        <p role="status">{problem || 'Vui lòng kiểm tra kỹ trước khi hủy toàn bộ đơn đặt phòng.'}</p>
+                        <p role="status">{submitError || problem || 'Vui lòng kiểm tra kỹ trước khi hủy toàn bộ đơn đặt phòng.'}</p>
                         <div className="cancel-footer-actions">
                             <button
                                 type="button"
                                 className="cancel-btn-back"
                                 onClick={() => navigate(`/bookings/${order.id}`)}
+                                disabled={submitting}
                             >
                                 Không hủy, quay lại
                             </button>
-                            <button type="submit" className="cancel-btn-confirm" disabled={Boolean(problem)}>
+                            <button type="submit" className="cancel-btn-confirm" disabled={Boolean(problem) || submitting}>
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                                     <circle cx="12" cy="12" r="9" />
                                     <line x1="5.7" y1="5.7" x2="18.3" y2="18.3" />
                                 </svg>
-                                Xác nhận hủy phòng
+                                {submitting ? 'Đang xử lý...' : 'Xác nhận hủy phòng'}
                             </button>
                         </div>
                     </div>

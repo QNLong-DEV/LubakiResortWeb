@@ -1,5 +1,7 @@
 package com.lubaki.service.impl;
 
+import com.lubaki.chat.ChatPayloadBuilder;
+import com.lubaki.chat.ChatPushEvent;
 import com.lubaki.enums.ConversationStatus;
 import com.lubaki.dto.ChatMessageDTO;
 import com.lubaki.dto.ConversationDTO;
@@ -13,6 +15,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,6 +29,8 @@ public class ChatMessageServiceImpl implements ChatMessageService {
 
     private final ConversationRepository conversationRepository;
     private final ChatMessageRepository chatMessageRepository;
+    private final ChatPayloadBuilder payloadBuilder;
+    private final ApplicationEventPublisher eventPublisher;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -81,7 +86,12 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         message.setConversation(conversation);
         message.setAccount(sender);
 
-        return chatMessageRepository.save(message);
+        ChatMessage saved = chatMessageRepository.save(message);
+
+        // Đẩy tin tới khách qua WebSocket (gửi thật sự sau khi transaction commit - ChatEventPublisher)
+        eventPublisher.publishEvent(new ChatPushEvent(ChatPushEvent.MESSAGE, conversationId,
+                conversation.getCustomer().getId(), payloadBuilder.toMessage(saved), payloadBuilder.toConversation(conversation)));
+        return saved;
     }
 
     @Override

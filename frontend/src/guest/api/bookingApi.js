@@ -140,3 +140,28 @@ export const updateBooking = async (bookingId, payload) => {
     const { data } = await api.put(`/bookings/${bookingId}`, payload);
     return toModificationView(data);
 };
+
+// ---------- UC16: hủy đơn đặt phòng ----------
+
+export const fetchCancellationQuote = async (bookingId, accountId) => {
+    const { data } = await api.get(`/bookings/${bookingId}/cancellation-quote`, { params: { accountId } });
+    return {
+        ...data,
+        orderTotal: Number(data.orderTotal),
+        paidAmount: Number(data.paidAmount),
+        penaltyPercent: Number(data.penaltyPercent),
+        penaltyAmount: Number(data.penaltyAmount),
+        refundAmount: Number(data.refundAmount),
+    };
+};
+
+export const cancelBooking = async (bookingId, payload) => {
+    const { data } = await api.post(`/bookings/${bookingId}/cancel`, payload);
+    return {
+        ...data,
+        penaltyPercent: Number(data.penaltyPercent),
+        penaltyAmount: Number(data.penaltyAmount),
+        paidAmount: Number(data.paidAmount),
+        refundAmount: Number(data.refundAmount),
+    };
+};

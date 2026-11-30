@@ -1,0 +1,761 @@
+/* Hộp thoại hỗ trợ khách hàng (UC23) - tone đen / vàng của phía khách. Tiền tố cw- để không đụng style khác */
+
+.cw-fab,
+.cw-widget {
+    font-family: 'Inter', sans-serif;
+}
+
+/* Nút nổi */
+.cw-fab {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1200;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #e0be53 0%, #b89124 100%);
+    color: #111111;
+    border: none;
+    border-radius: 999px;
+    padding: 13px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(212, 175, 55, 0.18);
+    transition: transform 0.2s ease;
+}
+
+.cw-fab:hover {
+    transform: translateY(-2px);
+}
+
+.cw-fab-badge,
+.cw-unread {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Cửa sổ chat */
+.cw-widget {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1210;
+    width: 400px;
+    max-width: calc(100vw - 24px);
+    height: 600px;
+    max-height: calc(100vh - 96px);
+    background: #111113;
+    color: #f4efe4;
+    border: 1px solid rgba(212, 175, 55, 0.42);
+    border-radius: 20px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: cwPop 0.2s ease-out;
+}
+
+@keyframes cwPop {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.cw-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px 12px;
+    background: linear-gradient(180deg, #1b1914 0%, #131315 100%);
+    border-bottom: 1px solid rgba(212, 175, 55, 0.24);
+}
+
+.cw-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cw-avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #e6c665;
+}
+
+.cw-identity h3 {
+    margin: 0;
+    font-size: 14px;
+    color: #f8f4ea;
+}
+
+.cw-identity span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: #b7b1a3;
+}
+
+.cw-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+}
+
+.cw-dot.offline {
+    background: #f87171;
+}
+
+.cw-close {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #dcd7cb;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.cw-close:hover {
+    border-color: rgba(212, 175, 55, 0.4);
+}
+
+.cw-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px;
+    background: #0c0c0e;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cw-center {
+    justify-content: center;
+}
+
+.cw-muted {
+    margin: 0;
+    font-size: 12px;
+    color: #9e988c;
+}
+
+.cw-center-text {
+    text-align: center;
+    padding: 10px 0;
+}
+
+.cw-error {
+    margin: 0;
+    font-size: 12px;
+    color: #f87171;
+}
+
+.cw-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #e6c665;
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: inherit;
+}
+
+/* Danh sách hộp thoại */
+.cw-section-title {
+    margin: 4px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #d4af37;
+}
+
+.cw-search {
+    width: 100%;
+    box-sizing: border-box;
+    background: #141417;
+    color: #f4efe4;
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 12px;
+    outline: none;
+}
+
+.cw-search:focus {
+    border-color: #d4af37;
+}
+
+.cw-thread {
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* không cho chữ dài kéo rộng thẻ */
+    gap: 5px;
+    text-align: left;
+    background: #161619;
+    border: 1px solid rgba(212, 175, 55, 0.22);
+    border-radius: 12px;
+    padding: 11px 13px;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cw-thread:hover {
+    background: #1d1c17;
+    border-color: #d4af37;
+}
+
+.cw-thread-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.cw-thread-top strong {
+    flex: 1;
+    min-width: 0; /* bắt buộc để ellipsis hoạt động trong flex, nhãn "Đơn #…" không bị đẩy ra ngoài */
+    font-size: 13px;
+    color: #f7f3e8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cw-thread-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.cw-code {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(212, 175, 55, 0.16);
+    color: #e6c665;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+.cw-sub {
+    font-size: 11px;
+    color: #a8a296;
+}
+
+.cw-state {
+    width: fit-content;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 999px;
+}
+
+.cw-state.waiting {
+    background: rgba(234, 179, 8, 0.16);
+    color: #facc15;
+}
+
+.cw-preview {
+    font-size: 12px;
+    color: #d7d2c6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cw-ended-toggle {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    text-align: left;
+    color: #a8a296;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cw-ended-toggle:hover {
+    color: #e6c665;
+}
+
+/* Thanh tiêu đề hộp thoại */
+.cw-thread-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    background: #161618;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.cw-back {
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: #e6e0d2;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cw-back:hover {
+    border-color: #d4af37;
+    color: #e6c665;
+}
+
+.cw-thread-title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.cw-thread-title strong,
+.cw-thread-title span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cw-thread-title strong {
+    font-size: 12px;
+    color: #f6f2e8;
+}
+
+.cw-thread-title span {
+    font-size: 11px;
+    color: #a9a295;
+}
+
+.cw-time-btn {
+    flex-shrink: 0;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    background: rgba(212, 175, 55, 0.16);
+    color: #ebd07c;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cw-time-btn:hover {
+    background: rgba(212, 175, 55, 0.28);
+}
+
+/* Tin nhắn */
+.cw-load-older {
+    align-self: center;
+    background: none;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #b4afa3;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.cw-bubble-wrap {
+    display: flex;
+    flex-direction: column;
+    max-width: 85%;
+}
+
+.cw-bubble-wrap.customer {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.cw-bubble-wrap.staff {
+    align-self: flex-start;
+    align-items: flex-start;
+}
+
+.cw-sender {
+    margin-bottom: 3px;
+    padding: 0 4px;
+    font-size: 10px;
+    color: #938e83;
+}
+
+.cw-bubble {
+    padding: 9px 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.cw-bubble-wrap.customer .cw-bubble {
+    background: #d4af37;
+    color: #111111;
+    font-weight: 500;
+    border-bottom-right-radius: 4px;
+}
+
+.cw-bubble-wrap.staff .cw-bubble {
+    background: #1b1b1e;
+    color: #f0ece1;
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    border-bottom-left-radius: 4px;
+}
+
+.cw-delivery {
+    margin-top: 3px;
+    font-size: 10.5px;
+    color: #938e83;
+}
+
+.cw-delivery.failed {
+    color: #f87171;
+}
+
+.cw-delivery button {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #f8a3a3;
+    font-weight: 700;
+    font-size: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.cw-system-line {
+    align-self: center;
+    max-width: 92%;
+    text-align: center;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #c9c3b5;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px dashed rgba(212, 175, 55, 0.35);
+    border-radius: 10px;
+    padding: 8px 12px;
+}
+
+.cw-system-card {
+    display: grid;
+    gap: 8px;
+    text-align: center;
+    background: #181611;
+    border: 1px solid rgba(212, 175, 55, 0.48);
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #c9c3b5;
+}
+
+.cw-system-card strong {
+    font-size: 14px;
+    color: #f6f2e9;
+}
+
+.cw-system-card button {
+    justify-self: center;
+}
+
+/* Thẻ yêu cầu đổi giờ */
+.cw-request {
+    display: grid;
+    gap: 5px;
+    background: #181611;
+    border: 1px solid rgba(212, 175, 55, 0.48);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #f0ebe0;
+}
+
+.cw-request-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #e6c665;
+}
+
+.cw-request-status {
+    width: fit-content;
+    margin-top: 2px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.cw-request-status.PENDING { background: rgba(234, 179, 8, 0.16); color: #facc15; }
+.cw-request-status.APPROVED { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+.cw-request-status.DECLINED { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+
+/* Ô nhập */
+.cw-composer-wrap {
+    background: #141417;
+    border-top: 1px solid rgba(212, 175, 55, 0.18);
+}
+
+.cw-quick {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 12px 0;
+}
+
+.cw-chip {
+    flex-shrink: 0;
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    background: rgba(255, 255, 255, 0.04);
+    color: #e2dcd0;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.cw-chip.active {
+    border-color: #d4af37;
+    background: rgba(212, 175, 55, 0.18);
+    color: #ebd07c;
+    font-weight: 600;
+}
+
+.cw-composer {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 12px 6px;
+}
+
+.cw-composer input {
+    flex: 1;
+    min-width: 0;
+    background: #0a0a0c;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 9px 14px;
+    color: #f4f0e8;
+    font-size: 13px;
+    outline: none;
+}
+
+.cw-composer input:focus {
+    border-color: #d4af37;
+}
+
+.cw-send,
+.cw-btn-gold {
+    flex-shrink: 0;
+    background: #d4af37;
+    color: #111111;
+    border: none;
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cw-btn-dark {
+    background: rgba(255, 255, 255, 0.06);
+    color: #e6e0d2;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cw-send:disabled,
+.cw-btn-gold:disabled,
+.cw-btn-dark:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.cw-hint {
+    margin: 0;
+    padding: 0 14px 9px;
+    font-size: 10.5px;
+    color: #7f7a70;
+}
+
+.cw-ended-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: #141417;
+    border-top: 1px solid rgba(212, 175, 55, 0.18);
+    font-size: 12px;
+    color: #a8a296;
+}
+
+/* Form đổi giờ */
+.cw-time-form {
+    display: grid;
+    gap: 9px;
+    max-height: 62%;
+    overflow-y: auto;
+    padding: 12px 14px;
+    background: #131316;
+    border-top: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+.cw-time-head {
+    display: grid;
+    gap: 2px;
+}
+
+.cw-time-head strong {
+    font-size: 13px;
+    color: #f6f2e9;
+}
+
+.cw-time-head span,
+.cw-time-form .cw-hint {
+    padding: 0;
+    font-size: 11px;
+    color: #938e83;
+}
+
+.cw-time-form label {
+    display: grid;
+    gap: 4px;
+    font-size: 11px;
+    color: #b4afa3;
+}
+
+.cw-time-form select,
+.cw-time-form input {
+    width: 100%;
+    box-sizing: border-box;
+    background: #0a0a0c;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 7px 9px;
+    color: #f4f0e8;
+    font-size: 12.5px;
+    color-scheme: dark;
+}
+
+.cw-time-form input:disabled {
+    color: #8c877c;
+}
+
+.cw-kind-row {
+    display: flex;
+    gap: 6px;
+}
+
+.cw-time-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.cw-time-24 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cw-time-24 select {
+    flex: 1;
+    min-width: 0;
+}
+
+.cw-time-24 b {
+    color: #d4af37;
+}
+
+.cw-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Điện thoại: cửa sổ chat mở toàn màn hình */
+@media (max-width: 600px) {
+    .cw-widget {
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        border: none;
+    }
+
+    .cw-fab {
+        right: 16px;
+        bottom: 16px;
+    }
+}
+
+/* Thanh cuộn đen – vàng cho mọi vùng cuộn trong hộp thoại */
+.cw-widget * {
+    scrollbar-width: thin;                                    /* Firefox */
+    scrollbar-color: rgba(212, 175, 55, 0.55) transparent;
+}
+
+.cw-widget *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.cw-widget *::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.cw-widget *::-webkit-scrollbar-thumb {
+    background: rgba(212, 175, 55, 0.45);
+    border-radius: 999px;
+    border: 2px solid #0c0c0e; /* tạo khoảng hở với nền, thanh trông mảnh hơn */
+}
+
+.cw-widget *::-webkit-scrollbar-thumb:hover {
+    background: #d4af37;
+}
+
+.cw-widget *::-webkit-scrollbar-button,
+.cw-widget *::-webkit-scrollbar-corner {
+    display: none;
+    background: transparent;
+}

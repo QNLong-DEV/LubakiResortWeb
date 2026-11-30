@@ -2,7 +2,10 @@ package com.lubaki.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.lubaki.enums.ChatMessageType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -23,6 +26,18 @@ public class ChatMessage {
 
     @Column(name = "content", nullable = false, columnDefinition = "LONGTEXT")
     private String content;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "messageType", nullable = false, length = 20, columnDefinition = "VARCHAR(20) DEFAULT 'TEXT'")
+    private ChatMessageType messageType = ChatMessageType.TEXT;
+
+    /**
+     * Mã do trình duyệt tạo cho mỗi tin (crypto.randomUUID). Khách bấm "Gửi lại" thì gửi lại đúng mã này,
+     * backend thấy mã đã có thì trả lại tin cũ, không lưu trùng. Tin của nhân viên để null.
+     */
+    @Column(name = "clientMessageId", length = 64, unique = true)
+    private String clientMessageId;
 
     @Column(name = "isRead", nullable = false)
     private Boolean isRead = false;
@@ -48,6 +63,9 @@ public class ChatMessage {
         }
         if (isRead == null) {
             isRead = false;
+        }
+        if (messageType == null) {
+            messageType = ChatMessageType.TEXT;
         }
     }
 
