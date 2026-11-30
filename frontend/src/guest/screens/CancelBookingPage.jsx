@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import { formatPrice } from '../data/services';
 import { cancelBooking, fetchCancellationQuote } from '../api/bookingApi';
 import { getErrorMessage } from '../api/client';
 import { useMyBooking } from '../hooks/useMyBookings';
@@ -14,8 +13,10 @@ import {
     getCheckInDate,
     getCheckOutDate,
 } from '../utils/cancellationPolicy';
-import { formatBookingCode, getOrderCosts } from '../utils/orderStore';
-import { countNights, formatDate } from '../utils/roomAvailability';
+import { countNights } from '../utils/roomAvailability';
+import { formatDate, formatPrice } from '../utils/format';
+import { formatBookingCode, getOrderCosts } from '../utils/bookingFormat';
+import { LockIcon } from '../components/common/Icons';
 import '../styles/CancelBookingPage.css';
 
 const OTHER_REASON = 'Lý do khác';
@@ -35,13 +36,6 @@ const noAccountMessages = {
     PAID: 'Chưa ghi nhận tài khoản thanh toán của đơn này. Bộ phận kế toán sẽ liên hệ với bạn để hoàn tiền.',
 };
 
-const LockIcon = () => (
-    <svg className="cancel-lock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <rect x="4" y="11" width="16" height="10" rx="2" />
-        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </svg>
-);
-
 const getSummaryNote = ({ paymentState, daysBeforeCheckIn }) => {
     if (paymentState === 'UNPAID') {
         return 'Đơn chưa thanh toán nên không phát sinh phí hủy và không có khoản hoàn lại.';
@@ -54,6 +48,15 @@ const getSummaryNote = ({ paymentState, daysBeforeCheckIn }) => {
         : timing;
 };
 
+/*
+ * HỦY ĐƠN ĐẶT PHÒNG (/bookings/:id/cancel) - UC16
+ * Luồng:
+ *   1. CancelBookingPage tải đơn từ API (404 -> về lịch sử), xong thì hiện CancelBookingForm.
+ *   2. Form hỏi backend số tiền phạt/hoàn (cancellation-quote). Chưa lấy được thì tạm tính ở trình duyệt
+ *      theo cùng bảng mức phạt (utils/cancellationPolicy.js) để khách vẫn xem được.
+ *   3. Khách chọn lý do (+ ghi chú nếu "Lý do khác") và tick đồng ý chính sách.
+ *   4. Gửi yêu cầu hủy -> backend chuyển đơn CANCELLED, tính lại phạt/hoàn -> về lịch sử kèm thông báo.
+ */
 const CancelBookingPage = () => {
     const { id } = useParams();
     const user = useCurrentUser();
@@ -87,6 +90,7 @@ const CancelBookingForm = ({ order, accountId }) => {
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
 
+    // (2) Hỏi backend số tiền phạt/hoàn chính xác; lỗi thì dùng số tạm tính (fallbackResult) bên dưới
     useEffect(() => {
         let active = true;
         fetchCancellationQuote(order.id, accountId)
@@ -105,6 +109,7 @@ const CancelBookingForm = ({ order, accountId }) => {
 
     const orderCode = formatBookingCode(order);
     const { roomTotal, serviceTotal, tax } = getOrderCosts(order);
+    // Có báo giá từ backend thì dùng, không có thì dùng kết quả tạm tính ở trình duyệt
     const fallbackResult = calculateCancellation(order);
     const daysBeforeCheckIn = quote ? quote.daysBeforeCheckIn : fallbackResult.daysBeforeCheckIn;
     const tier = (quote && cancellationTiers.find((item) => item.id === quote.tierId)) || fallbackResult.tier;
@@ -127,6 +132,7 @@ const CancelBookingForm = ({ order, accountId }) => {
         }
         : null;
 
+    // (3) Lý do chưa hợp lệ thì khóa nút gửi và hiện câu nhắc
     let problem = '';
     if (!reason) {
         problem = 'Vui lòng chọn lý do hủy phòng.';
@@ -136,6 +142,7 @@ const CancelBookingForm = ({ order, accountId }) => {
         problem = 'Vui lòng đồng ý với chính sách hủy phòng để tiếp tục.';
     }
 
+    // (4) Gửi yêu cầu hủy lên backend
     const handleSubmit = async (event) => {
         event.preventDefault();
         if (problem || submitting) return;
@@ -258,7 +265,7 @@ const CancelBookingForm = ({ order, accountId }) => {
                                         </svg>
                                         Tài khoản đã thanh toán
                                     </h2>
-                                    <LockIcon />
+                                    <LockIcon className="cancel-lock" />
                                 </div>
 
                                 {account ? (
@@ -290,7 +297,7 @@ const CancelBookingForm = ({ order, accountId }) => {
                         <section className="cancel-card cancel-refund-card">
                             <div className="cancel-card-title-row">
                                 <h2 className="cancel-card-title">Thông tin hoàn tiền</h2>
-                                <LockIcon />
+                                <LockIcon className="cancel-lock" />
                             </div>
 
                             <div className="cancel-tier-summary">

@@ -1,5 +1,5 @@
-import { formatPrice } from '../data/services';
 import { countNights, defaultStay, getStayStatus } from './roomAvailability';
+import { formatPrice } from './format';
 
 export const TAX_PERCENT = 8;
 
@@ -9,6 +9,9 @@ export const toBookingRoom = (room, stay) => ({
     id: room.code,
     roomId: room.id,
     name: room.name,
+    // Loại phòng: dùng cho bộ lọc ở giỏ hàng
+    roomTypeId: room.roomTypeId,
+    typeName: room.typeName,
     ...(stay?.checkIn && stay?.checkOut ? { checkIn: stay.checkIn, checkOut: stay.checkOut } : defaultStay),
     pricePerNight: room.basePrice,
     maxCapacity: room.maxCapacity,

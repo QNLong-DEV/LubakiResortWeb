@@ -1,20 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatPrice } from '../data/services';
-import { bookingStatusLabels, formatBookingCode } from '../utils/orderStore';
-import { formatDate } from '../utils/roomAvailability';
+import { formatDate, formatPrice } from '../utils/format';
+import { bookingStatusBadgeClasses, bookingStatusLabels, formatBookingCode } from '../utils/bookingFormat';
 import '../styles/HistoryTable.css';
-
-// Màu badge cho đủ 7 trạng thái của đơn
-const statusBadgeClasses = {
-    PENDING: 'pending',
-    CONFIRMED: 'confirmed',
-    CHECKED_IN: 'staying',
-    CHECKED_OUT: 'completed',
-    CANCELLED: 'cancelled',
-    REJECTED: 'cancelled',
-    EXPIRED: 'expired',
-};
 
 // Một đơn có nhiều phòng nên lấy từ ngày nhận sớm nhất đến ngày trả muộn nhất
 const getStayPeriod = (rooms) => {
@@ -69,7 +57,7 @@ const HistoryTable = ({ bookings }) => {
                                     <td className="total-cost-cell">{formatPrice(order.total)}</td>
                                     <td>
                                         <span
-                                            className={`history-status-badge ${statusBadgeClasses[order.status]}`}
+                                            className={`history-status-badge ${bookingStatusBadgeClasses[order.status]}`}
                                         >
                                             {bookingStatusLabels[order.status]}
                                         </span>

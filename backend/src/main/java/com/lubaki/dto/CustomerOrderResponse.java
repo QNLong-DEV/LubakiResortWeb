@@ -40,9 +40,14 @@ public record CustomerOrderResponse(
 ) {
     public record Contact(String fullName, String phone, String email) {}
 
-    /** id = mã phòng ("Phòng 101"), roomId = id phòng trong database. */
+    /**
+     * id = mã phòng ("Phòng 101"), roomId = id phòng trong database.
+     * reviewId / rating / reviewComment: đánh giá của phòng này trong đơn (null = chưa đánh giá),
+     * dùng để mở sẵn nội dung cũ khi khách sửa đánh giá.
+     */
     public record RoomLine(Integer detailId, String id, Integer roomId, String name, LocalDate checkIn,
-                           LocalDate checkOut, Integer numberOfNight, BigDecimal pricePerNight, BigDecimal cost) {}
+                           LocalDate checkOut, Integer numberOfNight, BigDecimal pricePerNight, BigDecimal cost,
+                           Integer reviewId, Integer rating, String reviewComment) {}
 
     public record ServiceLine(Integer serviceId, String serviceName, Integer quantity, BigDecimal unitPrice,
                               BigDecimal cost) {}

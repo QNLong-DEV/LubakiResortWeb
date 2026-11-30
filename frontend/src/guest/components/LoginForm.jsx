@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { login } from '../utils/authStore';
+import { getErrorMessage } from '../api/client';
+import RecaptchaBox from './RecaptchaBox';
+import { EyeIcon } from './common/Icons';
 import '../styles/LoginForm.css';
 
 const LoginForm = () => {
@@ -9,7 +12,8 @@ const LoginForm = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [isRobotChecked, setIsRobotChecked] = useState(false);
+    const [captchaToken, setCaptchaToken] = useState(null);
+    const captchaRef = useRef(null);
     const navigate = useNavigate();
     const from = useLocation().state?.from;
 
@@ -20,19 +24,28 @@ const LoginForm = () => {
             setError('Vui lòng nhập tên tài khoản và mật khẩu.');
             return;
         }
+        if (!captchaToken) {
+            setError('Vui lòng tick ô "Tôi không phải người máy".');
+            return;
+        }
 
         setError('');
         setIsSubmitting(true);
         try {
-            await login(username.trim(), password);
+            await login(username.trim(), password, captchaToken);
             // Quay lại trang đang vào dở, giữ cả phòng khách đã chọn
             navigate(from?.pathname ?? '/home', { replace: true, state: from?.state });
         } catch (err) {
+            // 400 là lỗi reCAPTCHA (hiện câu backend gửi), lỗi khác coi như sai tài khoản / mật khẩu
             setError(
-                err.response
-                    ? 'Tên tài khoản hoặc mật khẩu không chính xác.'
-                    : 'Không kết nối được máy chủ. Vui lòng thử lại sau.'
+                !err.response
+                    ? 'Không kết nối được máy chủ. Vui lòng thử lại sau.'
+                    : err.response.status === 400
+                        ? getErrorMessage(err, 'Xác nhận reCAPTCHA không hợp lệ, vui lòng tick lại.')
+                        : 'Tên tài khoản hoặc mật khẩu không chính xác.'
             );
+            // Token reCAPTCHA chỉ dùng được 1 lần: bắt tick lại trước lần thử tiếp theo
+            captchaRef.current?.reset();
         } finally {
             setIsSubmitting(false);
         }
@@ -77,35 +90,14 @@ const LoginForm = () => {
                             onClick={() => setShowPassword(!showPassword)}
                             aria-label="Ẩn hoặc hiện mật khẩu"
                         >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d4c485" strokeWidth="2">
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                <circle cx="12" cy="12" r="3" />
-                            </svg>
+                            <EyeIcon size={20} />
                         </button>
                     </div>
                     {error && <span className="error-message" role="alert">{error}</span>}
                 </div>
 
-                {/* Khung reCAPTCHA giả, giữ làm mẫu giao diện */}
-                <div className="recaptcha-box">
-                    <div className="recaptcha-left">
-                        <input
-                            type="checkbox"
-                            id="robot-check"
-                            checked={isRobotChecked}
-                            onChange={(e) => setIsRobotChecked(e.target.checked)}
-                        />
-                        <label htmlFor="robot-check">I'm not a robot</label>
-                    </div>
-                    <div className="recaptcha-right">
-                        <img
-                            src="https://www.gstatic.com/recaptcha/api2/logo_48.png"
-                            alt="reCAPTCHA"
-                            className="recaptcha-logo"
-                        />
-                        <span className="recaptcha-text">reCAPTCHA</span>
-                    </div>
-                </div>
+                {/* reCAPTCHA thật của Google: tick xong mới đăng nhập được */}
+                <RecaptchaBox ref={captchaRef} onChange={setCaptchaToken} />
 
                 {/* Nút Submit */}
                 <button type="submit" className="btn-submit" disabled={isSubmitting}>

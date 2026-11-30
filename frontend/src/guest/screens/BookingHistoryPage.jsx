@@ -5,10 +5,18 @@ import HistoryHeaderFilter from '../components/HistoryHeaderFilter';
 import HistoryStats from '../components/HistoryStats';
 import HistoryTable from '../components/HistoryTable';
 import { useCurrentUser } from '../utils/authStore';
-import { parseBookingCode } from '../utils/orderStore';
 import { useMyBookings } from '../hooks/useMyBookings';
+import { parseBookingCode } from '../utils/bookingFormat';
 import '../styles/BookingHistoryPage.css';
 
+/*
+ * LỊCH SỬ ĐẶT PHÒNG (/bookinghistory) - UC19
+ * Luồng:
+ *   1. Tải mọi đơn của tài khoản từ API (mới nhất trước).
+ *   2. Nếu trang trước gửi kèm thông báo (vd "Đã hủy đơn #16") thì hiện một lần rồi xóa khỏi history.
+ *   3. Lọc theo mã đơn (ô tìm kiếm) và trạng thái (menu) ngay trên trình duyệt.
+ *   4. Bảng đơn: bấm một đơn -> sang trang chi tiết /bookings/:id.
+ */
 const BookingHistoryPage = () => {
     const user = useCurrentUser();
     // Lịch sử lấy từ database (API #8), gồm cả thông tin hủy đơn

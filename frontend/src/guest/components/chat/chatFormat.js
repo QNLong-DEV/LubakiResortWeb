@@ -1,11 +1,7 @@
-import { bookingStatusLabels } from '../../utils/orderStore';
+import { formatDate } from '../../utils/format';
+import { bookingStatusLabels } from '../../utils/bookingFormat';
 
-// Hàm định dạng hiển thị cho hộp thoại hỗ trợ khách hàng
-
-// "2026-12-05" hoặc "2026-12-05T10:00:00" -> "05/12/2026"
-export const formatDate = (value) => (value ? value.slice(0, 10).split('-').reverse().join('/') : '');
-
-export const formatTime = (value) => new Date(value).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+// Hàm định dạng riêng cho hộp thoại hỗ trợ khách hàng (định dạng ngày/giờ chung nằm ở utils/format.js)
 
 // Tên đầy đủ các phòng của đơn, dùng khi rê chuột và khi tìm kiếm
 export const roomsText = (conversation) => conversation.rooms.map((r) => r.label).join(', ');

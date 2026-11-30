@@ -13,6 +13,7 @@ import com.lubaki.entity.BookingDetail;
 import com.lubaki.entity.BookingServiceEntity;
 import com.lubaki.entity.ExtraFee;
 import com.lubaki.entity.Invoice;
+import com.lubaki.entity.Review;
 import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.InvoiceStatus;
 import com.lubaki.enums.InvoiceType;
@@ -22,6 +23,7 @@ import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.BookingServiceRepository;
 import com.lubaki.repository.ExtraFeeRepository;
 import com.lubaki.repository.InvoiceRepository;
+import com.lubaki.repository.ReviewRepository;
 import com.lubaki.service.CustomerBookingQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -50,6 +52,7 @@ public class CustomerBookingQueryServiceImpl implements CustomerBookingQueryServ
     private final ExtraFeeRepository extraFeeRepository;
     private final InvoiceRepository invoiceRepository;
     private final BookingCancellationRepository cancellationRepository;
+    private final ReviewRepository reviewRepository;
 
     @Override
     public List<CustomerOrderResponse> getMyBookings(Integer accountId) {
@@ -85,6 +88,11 @@ public class CustomerBookingQueryServiceImpl implements CustomerBookingQueryServ
                 invoiceRepository.findByBooking_IdInOrderByIdAsc(ids), i -> i.getBooking().getId());
         Map<Integer, BookingCancellation> cancellations = cancellationRepository.findByBooking_IdIn(ids).stream()
                 .collect(Collectors.toMap(c -> c.getBooking().getId(), Function.identity()));
+        // Đánh giá theo từng phòng trong đơn (bookingDetailId -> Review)
+        List<Integer> detailIds = details.values().stream().flatMap(List::stream).map(BookingDetail::getId).toList();
+        Map<Integer, Review> reviews = detailIds.isEmpty() ? Map.of()
+                : reviewRepository.findByBookingDetail_IdIn(detailIds).stream()
+                .collect(Collectors.toMap(r -> r.getBookingDetail().getId(), Function.identity()));
 
         return bookings.stream()
                 .map(b -> toResponse(b,
@@ -92,13 +100,15 @@ public class CustomerBookingQueryServiceImpl implements CustomerBookingQueryServ
                         services.getOrDefault(b.getId(), List.of()),
                         fees.getOrDefault(b.getId(), List.of()),
                         invoices.getOrDefault(b.getId(), List.of()),
-                        cancellations.get(b.getId())))
+                        cancellations.get(b.getId()),
+                        reviews))
                 .toList();
     }
 
     private CustomerOrderResponse toResponse(Booking booking, List<BookingDetail> details,
                                              List<BookingServiceEntity> services, List<ExtraFee> fees,
-                                             List<Invoice> invoices, BookingCancellation cancellation) {
+                                             List<Invoice> invoices, BookingCancellation cancellation,
+                                             Map<Integer, Review> reviews) {
         List<RoomLine> roomLines = details.stream().map(d -> new RoomLine(
                 d.getId(),
                 "Phòng " + d.getRoom().getRoomNumber(),
@@ -108,7 +118,10 @@ public class CustomerBookingQueryServiceImpl implements CustomerBookingQueryServ
                 d.getCheckOutDate(),
                 d.getNumberOfNight(),
                 d.getPricePerNight(),
-                d.getPricePerNight().multiply(BigDecimal.valueOf(d.getNumberOfNight()))
+                d.getPricePerNight().multiply(BigDecimal.valueOf(d.getNumberOfNight())),
+                reviews.containsKey(d.getId()) ? reviews.get(d.getId()).getId() : null,
+                reviews.containsKey(d.getId()) ? reviews.get(d.getId()).getRating() : null,
+                reviews.containsKey(d.getId()) ? reviews.get(d.getId()).getComment() : null
         )).toList();
 
         List<ServiceLine> serviceLines = services.stream().map(s -> new ServiceLine(

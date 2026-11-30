@@ -9,7 +9,11 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "Reviews")
+@Table(
+    name = "Reviews",
+    // Mỗi phòng trong một đơn (BookingDetails) chỉ được đánh giá một lần
+    uniqueConstraints = @UniqueConstraint(name = "UQ_Reviews_bookingDetail", columnNames = {"bookingDetailID"})
+)
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -28,6 +32,10 @@ public class Review {
 
     @Column(name = "createAt", nullable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createAt;
+
+    /** Lần sửa gần nhất; null = chưa từng sửa (giao diện hiện nhãn "Đã chỉnh sửa" khi có giá trị) */
+    @Column(name = "updatedAt")
+    private LocalDateTime updatedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "accountID", nullable = false, foreignKey = @ForeignKey(name = "FK_Reviews_Accounts"))

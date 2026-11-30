@@ -1,16 +1,16 @@
 import React from 'react';
-import { formatPrice } from '../data/services';
-import { TAX_PERCENT, describeVoucher } from '../utils/bookingPayment';
-import { formatBookingCode } from '../utils/orderStore';
-import { formatDate } from '../utils/roomAvailability';
+import { TAX_PERCENT } from '../utils/bookingPayment';
+import { formatDate, formatPrice } from '../utils/format';
+import { formatBookingCode, getOrderCosts } from '../utils/bookingFormat';
 import '../styles/PaymentOrderSummary.css';
 
+/*
+ * Tóm tắt đơn ở trang thanh toán: khách, mã đơn, từng phòng, dịch vụ, voucher, thuế, tổng tiền.
+ * order lấy từ API (toOrderView), mọi số tiền đều do backend tính.
+ */
 const PaymentOrderSummary = ({ order }) => {
-    const { contact, rooms, services, voucher, discountAmount, total } = order;
-
-    const roomTotal = rooms.reduce((sum, room) => sum + room.cost, 0);
-    const serviceTotal = services.reduce((sum, srv) => sum + srv.cost, 0);
-    const tax = total - (roomTotal + serviceTotal - discountAmount);
+    const { contact, rooms, services, voucherCode, discountAmount, total } = order;
+    const { roomTotal, serviceTotal, tax } = getOrderCosts(order);
 
     return (
         <aside className="payment-card order-summary-card">
@@ -39,7 +39,7 @@ const PaymentOrderSummary = ({ order }) => {
 
             {/* Nhóm 2: Từng phòng trong đơn */}
             {rooms.map((room, index) => (
-                <React.Fragment key={room.id}>
+                <React.Fragment key={room.detailId ?? room.id}>
                     <div className="summary-group">
                         <div className="summary-row">
                             <span>Phòng {index + 1}</span>
@@ -93,9 +93,9 @@ const PaymentOrderSummary = ({ order }) => {
                     <span>Dịch vụ</span>
                     <strong>{formatPrice(serviceTotal)}</strong>
                 </div>
-                {voucher && (
+                {voucherCode && (
                     <div className="summary-row">
-                        <span>Voucher {voucher.voucherCode}</span>
+                        <span>Voucher {voucherCode}</span>
                         <strong className="summary-gold">-{formatPrice(discountAmount)}</strong>
                     </div>
                 )}
@@ -114,7 +114,6 @@ const PaymentOrderSummary = ({ order }) => {
             </div>
 
             <p className="summary-footnote">
-                {voucher && `${voucher.voucherCode}: ${describeVoucher(voucher)}. `}
                 Tổng thanh toán đã bao gồm thuế.
             </p>
         </aside>

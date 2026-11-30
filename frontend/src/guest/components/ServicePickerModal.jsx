@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PickerModal from './PickerModal';
-import { formatPrice } from '../data/services';
 import { useServices } from '../hooks/useServices';
+import { formatPrice } from '../utils/format';
 
 const ALL_TYPES = 'ALL';
 

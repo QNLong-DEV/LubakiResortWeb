@@ -1,10 +1,11 @@
 import React from 'react';
 import { useServices } from '../hooks/useServices';
-import { formatPrice } from '../data/services';
 import '../styles/LandingServices.css';
 
-// Số dịch vụ tiêu biểu hiển thị trên mỗi thẻ
-const PREVIEW_COUNT = 3;
+// Số dịch vụ tiêu biểu hiển thị trên mỗi ô (chỉ tên, không hiện giá)
+const PREVIEW_COUNT = 4;
+
+const photo = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=80`;
 
 const iconProps = { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: '#d4af37', strokeWidth: 1.5 };
 
@@ -12,10 +13,12 @@ const iconProps = { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', s
 // Tên loại, số dịch vụ, giá và danh sách dịch vụ đều lấy từ API.
 const typeDecor = {
     1: {
+        image: photo('1544161515-4ab6ce6db874'),
         tagline: 'Tái tạo năng lượng cho cơ thể và tâm trí với các liệu trình chăm sóc từ chuyên gia.',
         icon: <svg {...iconProps}><path d="M12 2C9 7 4 9 4 14a8 8 0 0016 0c0-5-5-7-8-12z" /></svg>,
     },
     2: {
+        image: photo('1414235077428-338989a2e8c0'),
         tagline: 'Hành trình ẩm thực từ hải sản tươi sống trong ngày đến bữa tối lãng mạn bên bãi biển.',
         icon: (
             <svg {...iconProps}>
@@ -25,6 +28,7 @@ const typeDecor = {
         ),
     },
     3: {
+        image: photo('1545173168-9f1947eebb7f'),
         tagline: 'Giặt ủi và chăm sóc trang phục nhanh chóng để bạn luôn chỉn chu suốt kỳ nghỉ.',
         icon: (
             <svg {...iconProps}>
@@ -33,6 +37,7 @@ const typeDecor = {
         ),
     },
     4: {
+        image: photo('1506126613408-eca07ce68773'),
         tagline: 'Sân tennis chuẩn quốc tế, thể thao dưới nước và lớp yoga hướng biển mỗi sáng.',
         icon: (
             <svg {...iconProps}>
@@ -42,6 +47,7 @@ const typeDecor = {
         ),
     },
     5: {
+        image: photo('1449965408869-eaa3f722e40d'),
         tagline: 'Đưa đón sân bay, thuê xe và đỗ xe hộ để hành trình của bạn luôn thuận tiện.',
         icon: (
             <svg {...iconProps}>
@@ -51,6 +57,7 @@ const typeDecor = {
         ),
     },
     6: {
+        image: photo('1528127269322-539801943592'),
         tagline: 'Khám phá biển đảo Nha Trang qua các tour và trải nghiệm văn hóa địa phương.',
         icon: (
             <svg {...iconProps}>
@@ -62,6 +69,7 @@ const typeDecor = {
 };
 
 const defaultDecor = {
+    image: photo('1540541338287-41700207dee6'),
     tagline: 'Dịch vụ dành riêng cho khách lưu trú tại Lubaki Resort.',
     icon: <svg {...iconProps}><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.8 6.6 19.5l1.2-6-4.5-4.2 6.1-.7Z" /></svg>,
 };
@@ -69,16 +77,13 @@ const defaultDecor = {
 const LandingServices = () => {
     const { services, serviceTypes, loading, error, reload } = useServices();
 
-    // Gom dịch vụ theo loại: số dịch vụ, giá thấp nhất, vài dịch vụ rẻ nhất làm ví dụ
+    // Gom dịch vụ theo loại: số dịch vụ và vài dịch vụ tiêu biểu làm ví dụ
     const groups = serviceTypes.map((type) => {
-        const items = services
-            .filter((service) => service.serviceTypeId === type.id)
-            .sort((a, b) => a.servicePrice - b.servicePrice);
+        const items = services.filter((service) => service.serviceTypeId === type.id);
         return {
             ...type,
             ...(typeDecor[type.id] ?? defaultDecor),
             count: items.length,
-            minPrice: items[0]?.servicePrice ?? 0,
             preview: items.slice(0, PREVIEW_COUNT),
         };
     });
@@ -97,25 +102,33 @@ const LandingServices = () => {
                 </p>
             )}
 
+            {/* Lưới ô dọc tràn ngang màn hình: mỗi loại dịch vụ là một ô ảnh, rê chuột vào ô thì ô nở rộng và hiện chi tiết */}
             {!loading && !error && (
-                <div className="services-grid">
+                <div className="services-strip">
                     {groups.map((group) => (
-                        <div className="service-card" key={group.id}>
-                            <div className="service-icon">{group.icon}</div>
-                            <h3 className="service-title">{group.name}</h3>
-                            <p className="service-meta">
-                                {group.count} dịch vụ · từ {formatPrice(group.minPrice)}
-                            </p>
-                            <p className="service-desc">{group.tagline}</p>
-                            <ul className="service-preview">
-                                {group.preview.map((service) => (
-                                    <li key={service.id}>
-                                        <span>{service.serviceName}</span>
-                                        <strong>{formatPrice(service.servicePrice)}</strong>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
+                        <article
+                            className="service-panel"
+                            key={group.id}
+                            style={{ backgroundImage: `url('${group.image}')` }}
+                            tabIndex={0}
+                        >
+                            <div className="service-panel-shade" />
+                            <div className="service-panel-body">
+                                <div className="service-icon">{group.icon}</div>
+                                <h3 className="service-title">{group.name}</h3>
+                                <p className="service-meta">{group.count} dịch vụ</p>
+                                <div className="service-panel-more">
+                                    <p className="service-desc">{group.tagline}</p>
+                                    {group.preview.length > 0 && (
+                                        <ul className="service-preview">
+                                            {group.preview.map((service) => (
+                                                <li key={service.id}>{service.serviceName}</li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            </div>
+                        </article>
                     ))}
                 </div>
             )}

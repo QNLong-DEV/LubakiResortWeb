@@ -2,6 +2,7 @@ package com.lubaki.controller;
 
 import com.lubaki.dto.*;
 import com.lubaki.service.AccountService;
+import com.lubaki.service.RecaptchaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -16,19 +17,25 @@ import java.util.Map;
 public class AccountController {
 
     private final AccountService accountService;
+    private final RecaptchaService recaptchaService;
 
-    public AccountController(AccountService accountService) {
+    public AccountController(AccountService accountService, RecaptchaService recaptchaService) {
         this.accountService = accountService;
+        this.recaptchaService = recaptchaService;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<AccountResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<AccountResponse> register(@Valid @RequestBody RegisterRequest request,
+                                                    @RequestHeader(value = RecaptchaService.HEADER, required = false) String captchaToken) {
+        recaptchaService.verify(captchaToken);
         AccountResponse response = accountService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AccountResponse> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<AccountResponse> login(@Valid @RequestBody LoginRequest request,
+                                                 @RequestHeader(value = RecaptchaService.HEADER, required = false) String captchaToken) {
+        recaptchaService.verify(captchaToken);
         AccountResponse response = accountService.login(request);
         return ResponseEntity.ok(response);
     }
@@ -36,7 +43,9 @@ public class AccountController {
     @PostMapping("/change-password/{id}")
     public ResponseEntity<Map<String, String>> changePassword(
             @PathVariable("id") Integer id,
-            @Valid @RequestBody ChangePasswordRequest request) {
+            @Valid @RequestBody ChangePasswordRequest request,
+            @RequestHeader(value = RecaptchaService.HEADER, required = false) String captchaToken) {
+        recaptchaService.verify(captchaToken);
         accountService.changePassword(id, request);
         return ResponseEntity.ok(Map.of("message", "Đổi mật khẩu thành công"));
     }
@@ -48,7 +57,9 @@ public class AccountController {
 
     @PutMapping("/profile/{id}")
     public ResponseEntity<AccountResponse> updateProfile(@PathVariable("id") Integer id,
-                                                         @Valid @RequestBody UploadProfileRequest request) {
+                                                         @Valid @RequestBody UploadProfileRequest request,
+                                                         @RequestHeader(value = RecaptchaService.HEADER, required = false) String captchaToken) {
+        recaptchaService.verify(captchaToken);
         return ResponseEntity.ok(accountService.updateProfile(id, request));
     }
 

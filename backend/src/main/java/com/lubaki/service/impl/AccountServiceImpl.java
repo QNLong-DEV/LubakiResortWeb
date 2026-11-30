@@ -7,6 +7,7 @@ import com.lubaki.entity.Account;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.service.AccountService;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -128,6 +129,17 @@ public class AccountServiceImpl implements AccountService {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "Email đã được sử dụng: " + email);
                 });
 
+        // Đổi tên đăng nhập: chỉ báo trùng khi tên đó đang thuộc về tài khoản KHÁC
+        String userName = request.getUserName() == null ? null : request.getUserName().trim();
+        if (userName != null && !userName.isEmpty() && !userName.equals(account.getUserName())) {
+            accountRepository.findByUserName(userName)
+                    .filter(other -> !other.getId().equals(accountId))
+                    .ifPresent(other -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Tên đăng nhập đã được sử dụng: " + userName);
+                    });
+            account.setUserName(userName);
+        }
+
         account.setFirstName(request.getFirstName().trim());
         account.setLastName(request.getLastName().trim());
         account.setPhone(blankToNull(request.getPhone()));
@@ -135,8 +147,13 @@ public class AccountServiceImpl implements AccountService {
         account.setDateBorn(request.getDateBorn());
         account.setGender(request.getGender());
 
-        Account saved = accountRepository.save(account);
-        return AccountResponse.fromEntity(saved);
+        // Hai người đổi cùng lúc sang một tên / email: ràng buộc UNIQUE trong DB chặn lại, báo 409 thay vì lỗi 500
+        try {
+            Account saved = accountRepository.saveAndFlush(account);
+            return AccountResponse.fromEntity(saved);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tên đăng nhập hoặc email đã được sử dụng");
+        }
     }
 
     @Override

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { bookingStatusLabels } from '../utils/orderStore';
+import { bookingStatusLabels } from '../utils/bookingFormat';
 import '../styles/HistoryHeaderFilter.css';
 
 const statusOptions = [
