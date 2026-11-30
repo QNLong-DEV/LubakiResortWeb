@@ -1,10 +1,10 @@
-package com.lubaki.service.impl;
+package com.lubaki.service.impl.manager;
 
 import com.lubaki.dto.RoomTypeDTO;
 import com.lubaki.dto.StaticsDTO;
 import com.lubaki.dto.StaticsDTO2;
 import com.lubaki.repository.StaticsRepository;
-import com.lubaki.service.StaticsManagerService;
+import com.lubaki.service.manager.StaticsManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

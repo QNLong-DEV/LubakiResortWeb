@@ -1,4 +1,4 @@
-package com.lubaki.service;
+package com.lubaki.service.manager;
 
 import com.lubaki.dto.RoomTypeDTO;
 import com.lubaki.dto.StaticsDTO;

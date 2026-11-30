@@ -1,4 +1,4 @@
-package com.lubaki.service.impl;
+package com.lubaki.service.impl.manager;
 
 import com.lubaki.chat.ChatPayloadBuilder;
 import com.lubaki.chat.ChatPushEvent;
@@ -10,7 +10,7 @@ import com.lubaki.entity.ChatMessage;
 import com.lubaki.entity.Conversation;
 import com.lubaki.repository.ChatMessageRepository;
 import com.lubaki.repository.ConversationRepository;
-import com.lubaki.service.ChatMessageService;
+import com.lubaki.service.manager.ChatMessageService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;

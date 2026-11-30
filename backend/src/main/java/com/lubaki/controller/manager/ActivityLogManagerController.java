@@ -1,7 +1,7 @@
 package com.lubaki.controller.manager;
 
 import com.lubaki.dto.ActivityLogsDTO;
-import com.lubaki.service.ActivityLogManagerService;
+import com.lubaki.service.manager.ActivityLogManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 

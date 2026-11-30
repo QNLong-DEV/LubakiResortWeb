@@ -1,11 +1,11 @@
-package com.lubaki.service.impl;
+package com.lubaki.service.impl.manager;
 
 import com.lubaki.dto.*;
 import com.lubaki.repository.ActivityLogRepository;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.DashBoardRepository;
 import com.lubaki.repository.StaticsRepository;
-import com.lubaki.service.DashBoardManagerService;
+import com.lubaki.service.manager.DashBoardManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
