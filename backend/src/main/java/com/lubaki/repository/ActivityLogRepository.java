@@ -2,6 +2,8 @@ package com.lubaki.repository;
 
 import com.lubaki.dto.ActivityLogsDTO;
 import com.lubaki.entity.ActivityLog;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -9,14 +11,28 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface ActivityLogRepository extends JpaRepository<ActivityLog,Integer> {
-    @Query(value = "SELECT *\n" +
-            "FROM activitylogs a\n" +
-            "ORDER BY a.createdAt DESC\n" +
-            "LIMIT 5",nativeQuery = true)
-    List<ActivityLogsDTO> getByCreatedAtDesc();
+public interface ActivityLogRepository extends JpaRepository<ActivityLog, Integer> {
 
+    @Query("""
+        SELECT new com.lubaki.dto.ActivityLogsDTO(
+            a.id,
+            a.action,
+            a.createdAt,
+            a.description,
+            a.performedBy,
+            CAST(a.status AS string),
+            a.target
+        )
+        FROM ActivityLog a
+        ORDER BY a.createdAt DESC
+        """)
+    List<ActivityLogsDTO> findAllOrdered(Pageable pageable);
 
-    @Query(value="select * from activitylogs",nativeQuery = true)
-    List<ActivityLogsDTO> getAll();
+    default List<ActivityLogsDTO> getByCreatedAtDesc() {
+        return findAllOrdered(PageRequest.of(0, 5));
+    }
+
+    default List<ActivityLogsDTO> getAll() {
+        return findAllOrdered(Pageable.unpaged());
+    }
 }

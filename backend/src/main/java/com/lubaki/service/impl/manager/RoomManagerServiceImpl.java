@@ -1,4 +1,4 @@
-package com.lubaki.service.impl;
+package com.lubaki.service.impl.manager;
 
 import com.lubaki.enums.RoomStatus;
 import com.lubaki.dto.RoomDTO;
@@ -7,7 +7,7 @@ import com.lubaki.entity.Floor;
 import com.lubaki.entity.Room;
 import com.lubaki.entity.RoomType;
 import com.lubaki.repository.RoomRepository;
-import com.lubaki.service.ActivityLogManagerService;
+import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.RoomService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;

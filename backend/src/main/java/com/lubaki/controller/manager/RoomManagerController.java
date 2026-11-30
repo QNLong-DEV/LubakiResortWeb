@@ -3,7 +3,7 @@ package com.lubaki.controller.manager;
 import com.lubaki.dto.RoomDTO;
 import com.lubaki.dto.RoomDetailDTO;
 import com.lubaki.entity.Room;
-import com.lubaki.service.impl.RoomManagerServiceImpl;
+import com.lubaki.service.impl.manager.RoomManagerServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 

@@ -90,9 +90,9 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
             "        ELSE 'Khác'\n" +
             "    END AS nhomPhong,\n" +
             "    COUNT(bd.roomID) AS soLuongRoom\n" +
-            "FROM roomtypes rt \n" +
-            "LEFT JOIN rooms r ON r.roomTypeID = rt.roomTypeID\n" +
-            "LEFT JOIN bookingdetails bd ON r.roomID = bd.roomID\n" +
+            "FROM RoomTypes rt \n" +
+            "LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID\n" +
+            "LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID\n" +
             "AND bd.checkOutDate = :date\n" +
             "GROUP BY nhomPhong\n" +
             "ORDER BY MIN(rt.roomTypeID)\n", nativeQuery = true)
@@ -108,9 +108,9 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
             "        ELSE 'Khác'\n" +
             "    END AS nhomPhong,\n" +
             "    COUNT(bd.roomID) AS soLuongRoom\n" +
-            "FROM roomtypes rt \n" +
-            "LEFT JOIN rooms r ON r.roomTypeID = rt.roomTypeID\n" +
-            "LEFT JOIN bookingdetails bd ON r.roomID = bd.roomID\n" +
+            "FROM RoomTypes rt \n" +
+            "LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID\n" +
+            "LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID\n" +
             "AND MONTH(bd.checkOutDate) = :month\n" +
             "AND YEAR(bd.checkOutDate) = :year\n" +
             "GROUP BY nhomPhong\n" +
@@ -127,9 +127,9 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
             "\t        ELSE 'Khác'\n" +
             "\t    END AS nhomPhong,\n" +
             "\t    COUNT(bd.roomID) AS soLuongRoom\n" +
-            "\tFROM roomtypes rt \n" +
-            "\tLEFT JOIN rooms r ON r.roomTypeID = rt.roomTypeID\n" +
-            "\tLEFT JOIN bookingdetails bd ON r.roomID = bd.roomID\n" +
+            "\tFROM RoomTypes rt \n" +
+            "\tLEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID\n" +
+            "\tLEFT JOIN BookingDetails bd ON r.roomID = bd.roomID\n" +
             "\tAND YEAR(bd.checkOutDate) = :year\n" +
             "\tGROUP BY nhomPhong\n" +
             "\tORDER BY MIN(rt.roomTypeID)\n", nativeQuery = true)

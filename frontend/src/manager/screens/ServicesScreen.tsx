@@ -4,7 +4,109 @@ import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
 import { ServiceDTO } from '../types';
 import { SERVICE_STATUS, statusMeta, statusOptions } from '../statuses';
 
-export function ServicesScreen({ openForm }: { openForm?: (title: string) => void }) {
+const API_URL = 'http://localhost:8080/api/manager/services';
+
+// Danh sách nhóm dịch vụ khớp với bảng TypeOfService trong DB
+const SERVICE_TYPES = [
+  { id: 1, name: 'Spa & Massage' },
+  { id: 2, name: 'Ẩm thực & Đồ uống' },
+  { id: 3, name: 'Giặt ủi' },
+  { id: 4, name: 'Thể thao & Giải trí' },
+  { id: 5, name: 'Đưa đón & Di chuyển' },
+  { id: 6, name: 'Tour & Trải nghiệm' },
+];
+
+type ServiceStatusCode = 'ACTIVE' | 'OUT_OF_SERVICE' | 'INACTIVE';
+
+interface ServiceFormData {
+  serviceName: string;
+  serviceDescription: string;
+  servicePrice: number;
+  serviceTypeId: number;
+  status: ServiceStatusCode;
+}
+
+const EMPTY_FORM: ServiceFormData = {
+  serviceName: '',
+  serviceDescription: '',
+  servicePrice: 0,
+  serviceTypeId: 1,
+  status: 'ACTIVE',
+};
+
+// Đảm bảo status luôn là mã enum backend hiểu (ACTIVE / OUT_OF_SERVICE / INACTIVE), không bao giờ gửi nhãn tiếng Việt
+function normalizeServiceStatus(status?: string | null): ServiceStatusCode {
+  if (status === 'OUT_OF_SERVICE' || status === 'Ngừng phục vụ') return 'OUT_OF_SERVICE';
+  if (status === 'INACTIVE' || status === 'Tạm ngưng') return 'INACTIVE';
+  return 'ACTIVE';
+}
+
+function ServiceFormFields({
+  form,
+  onChange,
+}: {
+  form: ServiceFormData;
+  onChange: (next: ServiceFormData) => void;
+}) {
+  return (
+    <div className="form-grid">
+      <label className="wide">
+        Tên dịch vụ *
+        <input
+          value={form.serviceName}
+          onChange={e => onChange({ ...form, serviceName: e.target.value })}
+          placeholder="VD: Thuê cano lặn ngắm san hô"
+        />
+      </label>
+
+      <label>
+        Loại dịch vụ *
+        <select
+          value={form.serviceTypeId}
+          onChange={e => onChange({ ...form, serviceTypeId: Number(e.target.value) })}
+        >
+          {SERVICE_TYPES.map(t => (
+            <option key={t.id} value={t.id}>{t.name}</option>
+          ))}
+        </select>
+      </label>
+
+      <label>
+        Đơn giá (VNĐ) *
+        <input
+          type="number"
+          min={0}
+          value={form.servicePrice || ''}
+          onChange={e => onChange({ ...form, servicePrice: Number(e.target.value) })}
+          placeholder="VD: 350000"
+        />
+      </label>
+
+      <label>
+        Trạng thái
+        <select
+          value={form.status}
+          onChange={e => onChange({ ...form, status: normalizeServiceStatus(e.target.value) })}
+        >
+          <option value="ACTIVE">Đang hoạt động</option>
+          <option value="OUT_OF_SERVICE">Ngừng phục vụ</option>
+          <option value="INACTIVE">Tạm Ngưng</option>
+        </select>
+      </label>
+
+      <label className="wide">
+        Mô tả dịch vụ
+        <textarea
+          value={form.serviceDescription}
+          onChange={e => onChange({ ...form, serviceDescription: e.target.value })}
+          placeholder="Mô tả chi tiết về dịch vụ..."
+        />
+      </label>
+    </div>
+  );
+}
+
+export function ServicesScreen({ openForm: _openForm }: { openForm?: (title: string) => void }) {
   const [services, setServices] = useState<ServiceDTO[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
@@ -14,28 +116,17 @@ export function ServicesScreen({ openForm }: { openForm?: (title: string) => voi
 
   // 1. Quản lý trạng thái SỬA dịch vụ
   const [editingService, setEditingService] = useState<ServiceDTO | null>(null);
-  const [editForm, setEditForm] = useState({
-    serviceName: '',
-    serviceDescription: '',
-    servicePrice: 0,
-    serviceTypeId: 1,
-    status: 'ACTIVE'
-  });
+  const [saving, setSaving] = useState<boolean>(false);
+  const [editForm, setEditForm] = useState<ServiceFormData>(EMPTY_FORM);
 
   // 2. Quản lý trạng thái THÊM dịch vụ mới
   const [isCreating, setIsCreating] = useState<boolean>(false);
-  const [createForm, setCreateForm] = useState({
-    serviceName: '',
-    serviceDescription: '',
-    servicePrice: 0,
-    serviceTypeId: 1,
-    status: 'ACTIVE'
-  });
+  const [createForm, setCreateForm] = useState<ServiceFormData>(EMPTY_FORM);
 
   // 3. Tải danh sách dịch vụ từ Backend
   const loadServices = () => {
     setLoading(true);
-    axios.get('http://localhost:8080/api/manager/services')
+    axios.get(API_URL)
       .then(res => {
         setServices(Array.isArray(res.data) ? res.data : []);
       })
@@ -49,26 +140,40 @@ export function ServicesScreen({ openForm }: { openForm?: (title: string) => voi
     loadServices();
   }, []);
 
+  // Kiểm tra dữ liệu hợp lệ và tạo payload gửi xuống Backend
+  const buildPayload = (form: ServiceFormData) => {
+    if (!form.serviceName.trim()) {
+      alert('Vui lòng nhập tên dịch vụ!');
+      return null;
+    }
+    if (form.servicePrice <= 0 || Number.isNaN(form.servicePrice)) {
+      alert('Vui lòng nhập đơn giá lớn hơn 0!');
+      return null;
+    }
+    return {
+      serviceName: form.serviceName.trim(),
+      serviceDescription: form.serviceDescription.trim(),
+      servicePrice: Number(form.servicePrice),
+      status: normalizeServiceStatus(form.status),
+      serviceType: {
+        id: Number(form.serviceTypeId),
+      },
+    };
+  };
+
   // 4. Xử lý LƯU CẬP NHẬT dịch vụ
   const handleSave = () => {
     if (!editingService) return;
-    if (!editForm.serviceName.trim()) {
-      alert('Vui lòng nhập tên dịch vụ!');
-      return;
-    }
+    const payload = buildPayload(editForm);
+    if (!payload) return;
 
-    const payload = {
-      serviceName: editForm.serviceName.trim(),
-      serviceDescription: editForm.serviceDescription.trim(),
-      servicePrice: Number(editForm.servicePrice),
-      status: editForm.status,
-      serviceType: {
-        id: Number(editForm.serviceTypeId)
-      }
-    };
-
-    axios.put(`http://localhost:8080/api/manager/services/${editingService.serviceId}`, payload)
-      .then(() => {
+    setSaving(true);
+    axios.put(`${API_URL}/${editingService.serviceId}`, payload)
+      .then(res => {
+        if (!res.data) {
+          alert('Không tìm thấy dịch vụ cần cập nhật!');
+          return;
+        }
         alert('Cập nhật dịch vụ thành công!');
         setEditingService(null);
         loadServices();
@@ -76,42 +181,44 @@ export function ServicesScreen({ openForm }: { openForm?: (title: string) => voi
       .catch(err => {
         console.error('Lỗi cập nhật dịch vụ:', err);
         alert('Cập nhật dịch vụ thất bại. Vui lòng thử lại.');
+      })
+      .finally(() => setSaving(false));
+  };
+
+  // 5. Xử lý XÓA dịch vụ (chuyển trạng thái sang INACTIVE)
+  const handleDelete = () => {
+    if (!editingService) return;
+    if (!window.confirm(`Bạn có chắc muốn xóa dịch vụ "${editingService.serviceName}" không?`)) {
+      return;
+    }
+
+    axios.put(`${API_URL}/${editingService.serviceId}/inactive`)
+      .then(res => {
+        if (res.data) {
+          alert('Xóa dịch vụ thành công!');
+          setEditingService(null);
+          loadServices();
+        } else {
+          alert('Không thể xóa dịch vụ (dịch vụ không tồn tại hoặc đã tạm ngưng).');
+        }
+      })
+      .catch(err => {
+        console.error('Lỗi xóa dịch vụ:', err);
+        const msg = err?.response?.data?.message || 'Xóa dịch vụ thất bại. Vui lòng thử lại.';
+        alert(msg);
       });
   };
 
-  // 5. Xử lý THÊM DỊCH VỤ MỚI
+  // 6. Xử lý THÊM DỊCH VỤ MỚI
   const handleCreate = () => {
-    if (!createForm.serviceName.trim()) {
-      alert('Vui lòng nhập tên dịch vụ!');
-      return;
-    }
-    if (createForm.servicePrice <= 0) {
-      alert('Vui lòng nhập đơn giá lớn hơn 0!');
-      return;
-    }
+    const payload = buildPayload(createForm);
+    if (!payload) return;
 
-    const payload = {
-      serviceName: createForm.serviceName.trim(),
-      serviceDescription: createForm.serviceDescription.trim(),
-      servicePrice: Number(createForm.servicePrice),
-      status: createForm.status,
-      serviceType: {
-        id: Number(createForm.serviceTypeId)
-      }
-    };
-
-    axios.post('http://localhost:8080/api/manager/services', payload)
+    axios.post(API_URL, payload)
       .then(() => {
         alert('Thêm dịch vụ mới thành công!');
         setIsCreating(false);
-        // Reset form
-        setCreateForm({
-          serviceName: '',
-          serviceDescription: '',
-          servicePrice: 0,
-          serviceTypeId: 1,
-          status: 'ACTIVE'
-        });
+        setCreateForm(EMPTY_FORM);
         loadServices();
       })
       .catch(err => {
@@ -213,11 +320,11 @@ export function ServicesScreen({ openForm }: { openForm?: (title: string) => voi
                       onClick={() => {
                         setEditingService(s);
                         setEditForm({
-                          serviceName: s.serviceName,
+                          serviceName: s.serviceName || '',
                           serviceDescription: s.serviceDescription || '',
-                          servicePrice: s.servicePrice,
+                          servicePrice: s.servicePrice ?? 0,
                           serviceTypeId: s.serviceTypeId ?? 1,
-                          status: s.status
+                          status: normalizeServiceStatus(s.status)
                         });
                       }}
                     >
@@ -250,60 +357,7 @@ export function ServicesScreen({ openForm }: { openForm?: (title: string) => voi
               <button className="close" onClick={() => setIsCreating(false)}>×</button>
             </header>
 
-            <div className="form-grid">
-              <label className="wide">
-                Tên dịch vụ *
-                <input
-                  value={createForm.serviceName}
-                  onChange={e => setCreateForm({ ...createForm, serviceName: e.target.value })}
-                  placeholder="VD: Thuê cano lặn ngắm san hô"
-                />
-              </label>
-                
-              <label>
-                Loại dịch vụ (ServiceTypeName) *
-                <select
-                  value={createForm.serviceTypeId}
-                  onChange={e => setCreateForm({ ...createForm, serviceTypeId: Number(e.target.value) })}
-                >
-                  <option value={1}>SPA</option>
-                  <option value={2}>FOOD (Ẩm thực)</option>
-                  <option value={3}>LAUNDRY (Giặt ủi)</option>
-                  <option value={4}>RECREATION (Giải trí)</option>
-                </select>
-              </label>
-
-              <label>
-                Đơn giá (VNĐ) *
-                <input
-                  type="number"
-                  value={createForm.servicePrice || ''}
-                  onChange={e => setCreateForm({ ...createForm, servicePrice: Number(e.target.value) })}
-                  placeholder="VD: 350000"
-                />
-              </label>
-                  
-              <label>
-                Trạng thái
-                <select
-                  value={createForm.status}
-                  onChange={e => setCreateForm({ ...createForm, status: e.target.value })}
-                >
-                  {statusOptions(SERVICE_STATUS).map(o => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="wide">
-                Mô tả dịch vụ
-                <textarea
-                  value={createForm.serviceDescription}
-                  onChange={e => setCreateForm({ ...createForm, serviceDescription: e.target.value })}
-                  placeholder="Mô tả chi tiết về dịch vụ..."
-                />
-              </label>
-            </div>
+            <ServiceFormFields form={createForm} onChange={setCreateForm} />
 
             <footer>
               <Button tone="secondary" onClick={() => setIsCreating(false)}>Hủy</Button>
@@ -325,61 +379,21 @@ export function ServicesScreen({ openForm }: { openForm?: (title: string) => voi
               <button className="close" onClick={() => setEditingService(null)}>×</button>
             </header>
 
-            <div className="form-grid">
-              <label className="wide">
-                Tên dịch vụ *
-                <input
-                  value={editForm.serviceName}
-                  onChange={e => setEditForm({ ...editForm, serviceName: e.target.value })}
-                />
-              </label>
-                
-              <label>
-                Loại dịch vụ (ServiceTypeName) *
-                <select
-                  value={editForm.serviceTypeId}
-                  onChange={e => setEditForm({ ...editForm, serviceTypeId: Number(e.target.value) })}
-                >
-                  <option value={1}>SPA</option>
-                  <option value={2}>FOOD (Ẩm thực)</option>
-                  <option value={3}>LAUNDRY (Giặt ủi)</option>
-                  <option value={4}>RECREATION (Giải trí)</option>
-                </select>
-              </label>
-
-              <label>
-                Đơn giá (VNĐ) *
-                <input
-                  type="number"
-                  value={editForm.servicePrice}
-                  onChange={e => setEditForm({ ...editForm, servicePrice: Number(e.target.value) })}
-                />
-              </label>
-                  
-              <label>
-                Trạng thái
-                <select
-                  value={editForm.status}
-                  onChange={e => setEditForm({ ...editForm, status: e.target.value })}
-                >
-                  {statusOptions(SERVICE_STATUS).map(o => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="wide">
-                Mô tả dịch vụ
-                <textarea
-                  value={editForm.serviceDescription}
-                  onChange={e => setEditForm({ ...editForm, serviceDescription: e.target.value })}
-                />
-              </label>
-            </div>
+            <ServiceFormFields form={editForm} onChange={setEditForm} />
 
             <footer>
-              <Button tone="secondary" onClick={() => setEditingService(null)}>Hủy</Button>
-              <Button onClick={handleSave}>Lưu thay đổi</Button>
+              <Button
+                tone="danger"
+                onClick={handleDelete}
+                disabled={saving}
+              >
+                Xóa Dịch vụ
+              </Button>
+              <div className="spacer" />
+              <Button tone="secondary" onClick={() => setEditingService(null)} disabled={saving}>Hủy</Button>
+              <Button onClick={handleSave} disabled={saving}>
+                {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </Button>
             </footer>
           </div>
         </div>

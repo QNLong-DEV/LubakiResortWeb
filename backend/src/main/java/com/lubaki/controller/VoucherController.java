@@ -1,7 +1,7 @@
 package com.lubaki.controller;
 
 import com.lubaki.entity.Voucher;
-import com.lubaki.service.VoucherService;
+import com.lubaki.service.manager.VoucherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;

@@ -2,7 +2,7 @@ package com.lubaki.controller.manager;
 
 import com.lubaki.dto.ServiceDTO;
 import com.lubaki.entity.ServiceEntity;
-import com.lubaki.service.ServiceManagerService;
+import com.lubaki.service.manager.ServiceManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,5 +36,10 @@ public class ServiceManagerController {
     @PostMapping
     public ServiceEntity save(@RequestBody ServiceEntity s ){
         return serviceManagerService.save(s);
+    }
+
+    @PutMapping("/{id}/inactive")
+    public boolean updateInActiveStatus(@PathVariable("id")Integer id){
+        return serviceManagerService.updateInActiveStatus(id);
     }
 }

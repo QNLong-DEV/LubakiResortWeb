@@ -4,7 +4,7 @@ import com.lubaki.enums.ConversationStatus;
 import com.lubaki.dto.ChatMessageDTO;
 import com.lubaki.dto.ConversationDTO;
 import com.lubaki.entity.ChatMessage;
-import com.lubaki.service.ChatMessageService;
+import com.lubaki.service.manager.ChatMessageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

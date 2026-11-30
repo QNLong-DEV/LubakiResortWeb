@@ -1,9 +1,9 @@
-package com.lubaki.service.impl;
+package com.lubaki.service.impl.manager;
 
 import com.lubaki.enums.VoucherStatus;
 import com.lubaki.entity.Voucher;
 import com.lubaki.repository.VoucherRepository;
-import com.lubaki.service.VoucherManagerService;
+import com.lubaki.service.manager.VoucherManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

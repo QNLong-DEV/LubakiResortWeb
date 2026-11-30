@@ -1,4 +1,4 @@
-package com.lubaki.service;
+package com.lubaki.service.manager;
 
 import com.lubaki.dto.ServiceDTO;
 import com.lubaki.entity.ServiceEntity;
@@ -11,4 +11,5 @@ public interface ServiceManagerService {
     List<ServiceDTO> getAllServiceManager();
     ServiceEntity update(Integer id,ServiceEntity s);
     ServiceDTO getByIdManager(Integer id);
+    boolean updateInActiveStatus(Integer id);
 }

@@ -1,17 +1,15 @@
-package com.lubaki.service.impl;
+package com.lubaki.service.impl.manager;
 
-import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.BookingDetailDTO;
 import com.lubaki.repository.BookingDetailRepository;
 import com.lubaki.service.BookingDetailService;
-import com.lubaki.service.BookingService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class BookingDetailServiceImpl implements BookingDetailService {
