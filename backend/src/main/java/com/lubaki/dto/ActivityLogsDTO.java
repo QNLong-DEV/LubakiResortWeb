@@ -2,12 +2,14 @@ package com.lubaki.dto;
 
 import java.time.LocalDateTime;
 
-public interface ActivityLogsDTO {
-    Integer getId();
-    String getAction();
-    LocalDateTime getCreatedAt();
-    String getDescription();
-    String getPerformedBy();
-    String getStatus();
-    String getTarget();
+// Dùng record thay cho interface projection để tránh đụng TargetAware.getTarget() của Spring Data khi serialize JSON
+public record ActivityLogsDTO(
+        Integer id,
+        String action,
+        LocalDateTime createdAt,
+        String description,
+        String performedBy,
+        String status,
+        String target
+) {
 }

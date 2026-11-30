@@ -1,4 +1,4 @@
-package com.lubaki.service.impl;
+package com.lubaki.service.impl.manager;
 
 import com.lubaki.enums.AccountStatus;
 import com.lubaki.dto.BookingDTO;
@@ -6,16 +6,13 @@ import com.lubaki.dto.CustomerDTO;
 import com.lubaki.entity.Account;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.BookingRepository;
-import com.lubaki.service.ActivityLogManagerService;
-import com.lubaki.service.CustomerManagerService;
+import com.lubaki.service.manager.ActivityLogManagerService;
+import com.lubaki.service.manager.CustomerManagerService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor

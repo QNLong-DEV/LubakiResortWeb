@@ -1,10 +1,10 @@
-package com.lubaki.service.impl;
+package com.lubaki.service.impl.manager;
 
 import com.lubaki.dto.ActivityLogsDTO;
 import com.lubaki.entity.ActivityLog;
 import com.lubaki.enums.ActivityLogStatus;
 import com.lubaki.repository.ActivityLogRepository;
-import com.lubaki.service.ActivityLogManagerService;
+import com.lubaki.service.manager.ActivityLogManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

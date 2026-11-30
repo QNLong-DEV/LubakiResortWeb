@@ -4,7 +4,7 @@ import com.lubaki.enums.AccountStatus;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.CustomerDTO;
 import com.lubaki.entity.Account;
-import com.lubaki.service.CustomerManagerService;
+import com.lubaki.service.manager.CustomerManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

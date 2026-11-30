@@ -125,7 +125,7 @@ LIMIT 1;
     List<BookingDetail> findByBooking_IdInOrderByIdAsc(Collection<Integer> bookingIds);
 
     @Modifying
-    @Query(value = "UPDATE bookingdetails b\n" +
+    @Query(value = "UPDATE BookingDetails b\n" +
             "SET b.checkInDate =  :checkInDate,\n" +
             "    b.checkInTime = :checkInTime,\n" +
             "    b.checkOutDate = :checkOutDate,\n" +

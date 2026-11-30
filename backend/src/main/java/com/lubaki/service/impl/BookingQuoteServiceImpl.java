@@ -27,7 +27,7 @@ import java.util.List;
 public class BookingQuoteServiceImpl implements BookingQuoteService {
 
     // Khi tạo hóa đơn, lưu mức này vào Invoices.taxPercent để đơn cũ giữ đúng mức thuế đã tính
-    static final BigDecimal TAX_PERCENT = new BigDecimal("8");
+    public static final BigDecimal TAX_PERCENT = new BigDecimal("8");
 
     private static final BigDecimal HUNDRED = new BigDecimal("100");
 

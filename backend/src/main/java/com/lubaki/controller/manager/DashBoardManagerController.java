@@ -3,7 +3,7 @@ package com.lubaki.controller.manager;
 import com.lubaki.dto.DashBoardDTO2;
 import com.lubaki.dto.StaticsDTO;
 import com.lubaki.repository.StaticsRepository;
-import com.lubaki.service.DashBoardManagerService;
+import com.lubaki.service.manager.DashBoardManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 

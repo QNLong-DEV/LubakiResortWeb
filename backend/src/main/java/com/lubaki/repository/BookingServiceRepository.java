@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Collection;
 import org.springframework.data.jpa.repository.EntityGraph;
 import com.lubaki.entity.BookingServiceEntity;
+import com.lubaki.enums.BookingStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -38,4 +39,10 @@ public interface BookingServiceRepository extends JpaRepository<BookingServiceEn
 
     @EntityGraph(attributePaths = "service")
     List<BookingServiceEntity> findByBooking_IdInOrderByIdAsc(Collection<Integer> bookingIds);
+
+    // UC44: kiểm tra dịch vụ đã từng nằm trong đơn đặt phòng nào chưa (để quyết định xóa cứng hay xóa mềm)
+    boolean existsByService_Id(Integer serviceId);
+
+    // UC44: kiểm tra dịch vụ có đang nằm trong đơn chưa hoàn tất (PENDING / CONFIRMED / CHECKED_IN) không
+    boolean existsByService_IdAndBooking_StatusIn(Integer serviceId, Collection<BookingStatus> statuses);
 }

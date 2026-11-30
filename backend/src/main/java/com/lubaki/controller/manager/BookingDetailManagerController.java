@@ -1,7 +1,7 @@
 package com.lubaki.controller.manager;
 
 import com.lubaki.dto.BookingDetailDTO;
-import com.lubaki.service.impl.BookingDetailServiceImpl;
+import com.lubaki.service.impl.manager.BookingDetailServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
