@@ -52,7 +52,7 @@ public class CustomerManagerController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateCustomer(
             @PathVariable("id") Integer id,
-            Account c
+            @RequestBody Account c
     ) {
         CustomerDTO updated = customerManagerService.updateCustomer(id, c);
 

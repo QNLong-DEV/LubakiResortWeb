@@ -82,7 +82,7 @@ function ServiceFormFields({
         />
       </label>
 
-      <label>
+            <label>
         Trạng thái
         <select
           value={form.status}
@@ -90,7 +90,7 @@ function ServiceFormFields({
         >
           <option value="ACTIVE">Đang hoạt động</option>
           <option value="OUT_OF_SERVICE">Ngừng phục vụ</option>
-          <option value="INACTIVE">Tạm Ngưng</option>
+          <option value="INACTIVE">Tạm ngưng</option>
         </select>
       </label>
 

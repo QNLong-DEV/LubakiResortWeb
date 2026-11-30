@@ -28,10 +28,11 @@ export function CustomersScreen({ openForm }: { openForm?: (name: string) => voi
   // 2. Lọc khách hàng theo tìm kiếm và trạng thái
   const filteredList = customers.filter(c => {
     const q = search.toLowerCase().trim();
+    const codeMatch = `kh-${c.accountID}`.includes(q) || String(c.accountID).includes(q);
     const nameMatch = (c.customerName || '').toLowerCase().includes(q);
     const emailMatch = (c.email || '').toLowerCase().includes(q);
     const phoneMatch = (c.phone || '').includes(q);
-    if (q && !nameMatch && !emailMatch && !phoneMatch) return false;
+    if (q && !codeMatch && !nameMatch && !emailMatch && !phoneMatch) return false;
 
     if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
     return true;

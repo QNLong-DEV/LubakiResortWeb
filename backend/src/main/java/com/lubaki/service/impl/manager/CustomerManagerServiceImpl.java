@@ -66,11 +66,37 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy khách hàng với ID: " + id));
 
-        String beforeData = "status=" + account.getStatus();
+        String beforeData = describeCustomer(account);
+
+        if (c.getFirstName() != null) {
+            account.setFirstName(c.getFirstName().trim());
+        }
+        if (c.getLastName() != null) {
+            account.setLastName(c.getLastName().trim());
+        }
+        if (c.getPhone() != null) {
+            account.setPhone(c.getPhone().trim());
+        }
+        if (c.getEmail() != null && !c.getEmail().trim().isEmpty()) {
+            account.setEmail(c.getEmail().trim());
+        }
+        if (c.getGender() != null) {
+            account.setGender(c.getGender());
+        }
+        account.setDateBorn(c.getDateBorn());
+        if (c.getStatus() != null) {
+            account.setStatus(c.getStatus());
+        }
+
         accountRepository.save(account);
-        AccountStatus newStatus = c.getStatus() != null ? c.getStatus() : account.getStatus();
-        activityLogManagerService.record(actionNameOf(newStatus), "Khách hàng #" + id,
-                "Chuyển trạng thái sang " + newStatus, beforeData, "status=" + newStatus);
+        activityLogManagerService.record(actionNameOf(account.getStatus()), "Khách hàng #" + id,
+                "Cập nhật thông tin khách hàng", beforeData, describeCustomer(account));
         return accountRepository.findCustomerDetailById(id);
+    }
+
+    private static String describeCustomer(Account account) {
+        return String.format("name=%s %s, phone=%s, email=%s, gender=%s, dateBorn=%s, status=%s",
+                account.getLastName(), account.getFirstName(), account.getPhone(),
+                account.getEmail(), account.getGender(), account.getDateBorn(), account.getStatus());
     }
 }

@@ -118,6 +118,8 @@ export interface BookingDetailDTO {
   numberOfNight: number;
   checkInDate: string;
   checkOutDate: string;
+  checkInTime?: string;
+  checkOutTime?: string;
   pricePerNight: number;
 
   // Tiền tệ

@@ -96,6 +96,8 @@ public interface BookingDetailRepository extends JpaRepository<BookingDetail, In
     bd.numberOfNight AS numberOfNight,
     (SELECT MIN(d.checkInDate) FROM BookingDetails d WHERE d.bookingID = b.bookingID) AS checkInDate,
     (SELECT MAX(d.checkOutDate) FROM BookingDetails d WHERE d.bookingID = b.bookingID) AS checkOutDate,
+    bd.checkInTime AS checkInTime,
+    bd.checkOutTime AS checkOutTime,
     bd.pricePerNight AS pricePerNight,
     (bd.pricePerNight * bd.numberOfNight) AS roomTotalAmount,
     COALESCE((SELECT SUM(bs.quantity * bs.unitPrice) FROM BookingServices bs WHERE bs.bookingID = b.bookingID), 0) AS serviceTotalAmount,
@@ -126,11 +128,11 @@ LIMIT 1;
 
     @Modifying
     @Query(value = "UPDATE BookingDetails b\n" +
-            "SET b.checkInDate =  :checkInDate,\n" +
+            "SET b.checkInDate = :checkInDate,\n" +
             "    b.checkInTime = :checkInTime,\n" +
             "    b.checkOutDate = :checkOutDate,\n" +
             "    b.checkOutTime = :checkOutTime,\n" +
-            "    b.numberOfNight = DATEDIFF(:checkInDate, :checkOutDate)\n" +
+            "    b.numberOfNight = GREATEST(DATEDIFF(:checkOutDate, :checkInDate), 1)\n" +
             "WHERE b.bookingID = :bookingId",nativeQuery = true)
     int updateCheckInCheckOutTime(@Param("checkInDate")LocalDate checkInDate, @Param("checkInTime") LocalTime checkInTime, @Param("checkOutDate")LocalDate checkOutDate, @Param("checkOutTime")LocalTime checkOutTime, @Param("bookingId")Integer bookingId);
 
