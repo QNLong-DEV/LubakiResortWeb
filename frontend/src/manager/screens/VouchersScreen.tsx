@@ -9,6 +9,8 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
   const [page, setPage] = useState<number>(1);
   const pageSize = 5;
 
@@ -92,7 +94,31 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
       })
       .catch(err => {
         console.error('Lỗi cập nhật voucher:', err);
-        alert('Cập nhật voucher thất bại. Vui lòng thử lại!');
+        alert(err?.response?.data?.message || 'Cập nhật voucher thất bại. Vui lòng thử lại!');
+      });
+  };
+
+  // Xóa mềm voucher (chuyển trạng thái sang DISABLED)
+  const handleDeleteVoucher = () => {
+    if (!editingVoucher) return;
+    const voucherId = editingVoucher.id ?? editingVoucher.voucherId;
+    if (!window.confirm(`Bạn có chắc muốn vô hiệu hóa voucher "${editingVoucher.voucherCode}"?`)) {
+      return;
+    }
+
+    axios.delete(`http://localhost:8080/api/manager/vouchers/${voucherId}`)
+      .then(res => {
+        if (res.data) {
+          alert('Đã vô hiệu hóa voucher!');
+          setEditingVoucher(null);
+          loadVouchers();
+        } else {
+          alert('Không tìm thấy voucher cần vô hiệu hóa.');
+        }
+      })
+      .catch(err => {
+        console.error('Lỗi vô hiệu hóa voucher:', err);
+        alert(err?.response?.data?.message || 'Không thể vô hiệu hóa voucher!');
       });
   };
 
@@ -145,13 +171,18 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
       });
   };
 
-  // 6. Lọc voucher theo tìm kiếm và trạng thái
+  // 6. Lọc voucher theo tìm kiếm, trạng thái và thời gian hiệu lực
   const filteredList = vouchers.filter(v => {
     const q = search.toLowerCase().trim();
     const matchCode = (v.voucherCode || '').toLowerCase().includes(q);
     if (q && !matchCode) return false;
 
     if (statusFilter !== 'ALL' && v.status !== statusFilter) return false;
+
+    const start = (v.startAt || '').slice(0, 10);
+    const end = (v.endAt || '').slice(0, 10);
+    if (dateFrom && end && end < dateFrom) return false;
+    if (dateTo && start && start > dateTo) return false;
     return true;
   });
 
@@ -181,6 +212,33 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, padding: '5px 10px' }}>
+          <small style={{ color: '#64748b', fontSize: 12 }}>Hiệu lực từ:</small>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={e => { setDateFrom(e.target.value); setPage(1); }}
+            style={{ border: 'none', outline: 'none', fontSize: 13 }}
+          />
+          <small style={{ color: '#64748b', fontSize: 12 }}>đến:</small>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={e => { setDateTo(e.target.value); setPage(1); }}
+            style={{ border: 'none', outline: 'none', fontSize: 13 }}
+          />
+          {(dateFrom || dateTo) && (
+            <button
+              type="button"
+              onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }}
+              title="Xóa lọc ngày"
+              style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#ef4444', fontWeight: 700 }}
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="card table-card">
@@ -469,6 +527,14 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
             </div>
 
             <footer>
+              <Button
+                tone="danger"
+                onClick={handleDeleteVoucher}
+                disabled={editingVoucher.status === 'DISABLED'}
+              >
+                Vô hiệu hóa
+              </Button>
+              <div className="spacer" />
               <Button tone="secondary" onClick={() => setEditingVoucher(null)}>Hủy</Button>
               <Button onClick={handleSave}>Lưu thay đổi</Button>
             </footer>

@@ -10,4 +10,5 @@ public interface VoucherManagerService {
     Voucher update(Integer id,Voucher v);
     Voucher getById(Integer id);
     Voucher save(Voucher v);
+    boolean disable(Integer id);
 }

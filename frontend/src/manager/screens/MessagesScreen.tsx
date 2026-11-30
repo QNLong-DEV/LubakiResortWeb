@@ -3,6 +3,22 @@ import axios from 'axios';
 import { Button, Badge, Search, ListPage } from '../components/UI';
 import { ConversationDTO, ChatMessageDTO, BookingDTO } from '../types';
 import { BOOKING_STATUS, CONVERSATION_STATUS, statusMeta } from '../statuses';
+import { connectChat, subscribeTopic, chatTopics, onChatReconnect } from '../../shared/chatSocket';
+import { DEFAULT_MANAGER_ID, readManagerSession } from '../utils/managerAuth';
+
+// Đổi gói tin WebSocket từ backend sang đúng kiểu ChatMessageDTO của màn hình quản lý
+function mapSocketMessage(raw: any, conv: ConversationDTO): ChatMessageDTO {
+  return {
+    messageID: raw.id,
+    conversationID: raw.conversationId ?? conv.conversationID,
+    content: raw.content,
+    isRead: Boolean(raw.read ?? raw.isRead),
+    createdAt: raw.createdAt || new Date().toISOString(),
+    accountID: 0,
+    senderName: raw.senderName || (raw.fromCustomer ? conv.customerName : 'Quản lý'),
+    senderRole: raw.fromCustomer ? 'CUSTOMER' : 'MANAGER',
+  };
+}
 
 export function MessagesScreen() {
   const [conversations, setConversations] = useState<ConversationDTO[]>([]);
@@ -15,6 +31,10 @@ export function MessagesScreen() {
   const [bookings, setBookings] = useState<BookingDTO[]>([]);
 
   const chatBottomRef = useRef<HTMLDivElement>(null);
+  const selectedIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
 
   // 1. Tải danh sách hội thoại từ DB
   const loadConversations = () => {
@@ -55,6 +75,62 @@ export function MessagesScreen() {
       .catch(console.error);
   }, []);
 
+  // Kết nối WebSocket dùng tài khoản quản lý; tự tải lại nếu bị rớt mạng và nối lại
+  useEffect(() => {
+    const managerId = readManagerSession()?.accountID ?? DEFAULT_MANAGER_ID;
+    connectChat(managerId);
+    const unsubReconnect = onChatReconnect(() => {
+      loadConversations();
+      if (selectedIdRef.current) loadMessages(selectedIdRef.current);
+    });
+    return () => {
+      unsubReconnect();
+    };
+  }, []);
+
+  // Lắng nghe tin nhắn mới trên từng cuộc hội thoại qua WebSocket
+  const convIdsKey = conversations.map(c => c.conversationID).join(',');
+  useEffect(() => {
+    if (conversations.length === 0) return;
+
+    const unsubs = conversations.map(conv =>
+      subscribeTopic(chatTopics.conversation(conv.conversationID), (event: any) => {
+        if (event?.type !== 'MESSAGE' || !event?.message) return;
+
+        const incoming = mapSocketMessage(event.message, conv);
+        const isOpen = selectedIdRef.current === conv.conversationID;
+        const fromCustomer = Boolean(event.message.fromCustomer);
+
+        if (isOpen) {
+          setMessages(prev =>
+            prev.some(m => m.messageID === incoming.messageID) ? prev : [...prev, incoming]
+          );
+          if (fromCustomer) {
+            axios.put(`http://localhost:8080/api/manager/messages/conversations/${conv.conversationID}/read`).catch(() => {});
+          }
+        }
+
+        // Cập nhật tin cuối và đưa hội thoại lên đầu danh sách
+        setConversations(prev => {
+          const target = prev.find(c => c.conversationID === conv.conversationID);
+          if (!target) return prev;
+          const updated: ConversationDTO = {
+            ...target,
+            lastMessage: incoming.content,
+            lastMessageAt: incoming.createdAt,
+            status: fromCustomer ? 'WAITING_FOR_REPLY' : (target.status === 'WAITING_FOR_REPLY' ? 'PROCESSING' : target.status),
+            unreadCount: isOpen ? 0 : (fromCustomer ? (target.unreadCount || 0) + 1 : target.unreadCount),
+          };
+          return [updated, ...prev.filter(c => c.conversationID !== conv.conversationID)];
+        });
+      })
+    );
+
+    return () => {
+      unsubs.forEach(unsub => unsub());
+    };
+  }, [convIdsKey]);
+
   // Đổi cuộc hội thoại thì tải lại tin nhắn
   useEffect(() => {
     if (selectedId) loadMessages(selectedId);
@@ -69,41 +145,38 @@ export function MessagesScreen() {
   const handleSendMessage = () => {
     if (!input.trim() || !selectedId) return;
     const text = input.trim();
+    const targetConvId = selectedId;
     setInput('');
-    // Người gửi là quản lý phụ trách hội thoại, backend tự lấy từ Conversations.managerID
-    const managerId = conversations.find(c => c.conversationID === selectedId)?.managerID ?? 0;
+    const managerId = conversations.find(c => c.conversationID === targetConvId)?.managerID ?? 0;
 
-    // A. Thêm ngay tin nhắn mới vào màn hình (Optimistic UI)
-    const newMsg: ChatMessageDTO = {
-      messageID: Date.now(),
-      conversationID: selectedId,
-      content: text,
-      isRead: true,
-      createdAt: new Date().toISOString(),
-      accountID: managerId,
-      senderName: 'Quản lý',
-      senderRole: 'MANAGER'
-    };
-    setMessages(prev => [...prev, newMsg]);
-
-    // B. ĐẨY CUỘC TRÒ CHUYỆN NÀY LÊN ĐẦU DANH SÁCH (vị trí đầu tiên index 0)
-    setConversations(prev => {
-      const current = prev.find(c => c.conversationID === selectedId);
-      if (!current) return prev;
-      const updated = {
-        ...current,
-        lastMessage: text,
-        lastMessageAt: 'Vừa xong',
-        // Quản lý đã trả lời thì hội thoại chuyển sang đang xử lý (backend cũng cập nhật như vậy)
-        status: current.status === 'WAITING_FOR_REPLY' ? 'PROCESSING' : current.status
-      };
-      const others = prev.filter(c => c.conversationID !== selectedId);
-      return [updated, ...others]; // Hội thoại vừa nhắn sẽ luôn nằm trên cùng!
-    });
-
-    // C. Gửi xuống Backend lưu vào DB
-    axios.post(`http://localhost:8080/api/manager/messages/conversations/${selectedId}`, {
+    axios.post(`http://localhost:8080/api/manager/messages/conversations/${targetConvId}`, {
       content: text
+    }).then(res => {
+      const savedId = res.data?.messageID ?? Date.now();
+      const newMsg: ChatMessageDTO = {
+        messageID: savedId,
+        conversationID: targetConvId,
+        content: text,
+        isRead: true,
+        createdAt: res.data?.createdAt || new Date().toISOString(),
+        accountID: managerId,
+        senderName: 'Quản lý',
+        senderRole: 'MANAGER'
+      };
+      // Tránh trùng nếu WebSocket đã đẩy tin này về trước
+      setMessages(prev => prev.some(m => m.messageID === savedId) ? prev : [...prev, newMsg]);
+
+      setConversations(prev => {
+        const current = prev.find(c => c.conversationID === targetConvId);
+        if (!current) return prev;
+        const updated = {
+          ...current,
+          lastMessage: text,
+          lastMessageAt: newMsg.createdAt,
+          status: current.status === 'WAITING_FOR_REPLY' ? 'PROCESSING' : current.status
+        };
+        return [updated, ...prev.filter(c => c.conversationID !== targetConvId)];
+      });
     }).catch(err => {
       console.error('Lỗi khi gửi tin nhắn:', err);
       alert('Không thể lưu tin nhắn vào máy chủ!');

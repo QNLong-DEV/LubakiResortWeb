@@ -30,4 +30,9 @@ public class VoucherManagerController {
     public Voucher update(@PathVariable Integer id,@RequestBody Voucher v){
         return voucherManagerService.update(id,v);
     }
+
+    @DeleteMapping("/{id}")
+    public boolean disable(@PathVariable Integer id) {
+        return voucherManagerService.disable(id);
+    }
 }

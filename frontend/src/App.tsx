@@ -22,6 +22,7 @@ import ChatMockupPage from './mockup/ChatMockupPage';
 import NotificationMockupPage from './mockup/NotificationMockupPage';
 import ChatWidget from './guest/components/chat/ChatWidget';
 import RequireLogin from './guest/components/RequireLogin';
+import { RequireManager } from './manager/components/RequireManager';
 import ScrollToTop from './ScrollToTop';
 function ViewSwitcher() {
   const location = useLocation();
@@ -88,7 +89,7 @@ export default function App() {
       <ScrollToTop />
       {/* <ViewSwitcher /> */}
       <Routes>
-        <Route path="/manager" element={<ManagerApp />} />
+        <Route path="/manager" element={<RequireManager><ManagerApp /></RequireManager>} />
         <Route path="/guest" element={<GuestApp />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />

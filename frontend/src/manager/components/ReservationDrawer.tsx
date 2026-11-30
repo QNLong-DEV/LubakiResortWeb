@@ -4,6 +4,7 @@ import { Icon } from './Icon';
 import { Button, Badge } from './UI';
 import { AddExtraFeeModal } from './AddExtraFeeModal';
 import { NoShowModal } from './NoShowModal';
+import { InvoicePrintModal } from './InvoicePrintModal';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
 import { BOOKING_STATUS, INVOICE_STATUS, statusMeta } from '../statuses';
 
@@ -59,6 +60,7 @@ export function ReservationDrawer({
   const [error, setError] = useState<string>('');
   const [showExtraFeeModal, setShowExtraFeeModal] = useState<boolean>(false);
   const [showNoShowModal, setShowNoShowModal] = useState<boolean>(false);
+  const [showPrintPreview, setShowPrintPreview] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [cancellation, setCancellation] = useState<BookingCancellationInfo | null>(null);
   const [editingTime, setEditingTime] = useState<boolean>(false);
@@ -477,7 +479,7 @@ export function ReservationDrawer({
           )}
 
           <footer>
-            <Button tone="secondary" icon="print" onClick={() => toast('Đã mở bản xem trước hóa đơn')}>
+            <Button tone="secondary" icon="print" onClick={() => setShowPrintPreview(true)} disabled={!detail}>
               In hóa đơn
             </Button>
             <div className="spacer"/>
@@ -560,6 +562,14 @@ export function ReservationDrawer({
             onRefresh?.();
           }}
           toast={toast}
+        />
+      )}
+
+      {showPrintPreview && detail && (
+        <InvoicePrintModal
+          detail={detail}
+          extraFees={extraFees}
+          close={() => setShowPrintPreview(false)}
         />
       )}
     </>
