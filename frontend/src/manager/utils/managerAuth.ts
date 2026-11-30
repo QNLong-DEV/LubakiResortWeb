@@ -1,0 +1,69 @@
+import { ManagerAccount } from '../types';
+
+export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api';
+
+export const DEFAULT_MANAGER_ID = 18;
+
+export const SESSION_STORAGE_KEY = 'lubaki_session';
+
+export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{9,100}$/;
+
+export const DEFAULT_MANAGER_FALLBACK: ManagerAccount = {
+  accountID: DEFAULT_MANAGER_ID,
+  userName: 'manager1',
+  role: 'MANAGER',
+  status: 'ACTIVE',
+  firstName: 'Phạm',
+  lastName: 'Thu Hà',
+  phone: '0910000001',
+  email: 'manager1@lubaki.vn',
+  dateBorn: '1987-03-11',
+  gender: 'FEMALE',
+  avatarUrl: null,
+  createdAt: '2026-01-01T08:00:00',
+};
+
+export function getManagerDisplayName(account?: Partial<ManagerAccount> | null): string {
+  if (!account) return 'Quản lý';
+  return [account.firstName, account.lastName].filter(Boolean).join(' ') || account.userName || 'Quản lý';
+}
+
+export function getManagerShortName(account?: Partial<ManagerAccount> | null): string {
+  if (!account) return 'Quản lý';
+  return account.lastName?.trim() || account.firstName?.trim() || account.userName || 'Quản lý';
+}
+
+export function getManagerInitials(account?: Partial<ManagerAccount> | null): string {
+  const fullName = getManagerDisplayName(account).trim();
+  if (!fullName) return 'QL';
+  const parts = fullName.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[parts.length - 2][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
+}
+
+export function getManagerAvatarUrl(account?: Partial<ManagerAccount> | null): string | null {
+  if (!account?.avatarUrl) return null;
+  try {
+    return new URL(account.avatarUrl, API_URL).href;
+  } catch {
+    return null;
+  }
+}
+
+export function getErrorMessage(error: any, fallback: string): string {
+  return error?.response?.data?.message || fallback;
+}
+
+export function readManagerSession(): ManagerAccount | null {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ManagerAccount;
+    if (parsed && parsed.role === 'MANAGER' && parsed.accountID) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

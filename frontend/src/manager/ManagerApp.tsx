@@ -1,9 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import './manager.css';
-import { Page, Reservation, BookingDTO } from './types';
+import { ManagerAccount, Page, Reservation, BookingDTO } from './types';
 import { Icon } from './components/Icon';
 import { ReservationDrawer } from './components/ReservationDrawer';
 import { FormModal } from './components/FormModal';
+import { logout } from '../guest/utils/authStore';
+import {
+  API_URL,
+  DEFAULT_MANAGER_FALLBACK,
+  DEFAULT_MANAGER_ID,
+  getManagerAvatarUrl,
+  getManagerDisplayName,
+  getManagerInitials,
+  getManagerShortName,
+  readManagerSession,
+  SESSION_STORAGE_KEY,
+} from './utils/managerAuth';
 import {
   DashboardScreen,
   ReservationsScreen,
@@ -14,6 +28,7 @@ import {
   MessagesScreen,
   ReportsScreen,
   LogsScreen,
+  ProfileScreen,
 } from './screens';
 
 const navItems: { label: Page; icon: string }[] = [
@@ -29,21 +44,84 @@ const navItems: { label: Page; icon: string }[] = [
 ];
 
 export default function ManagerApp() {
+  const navigate = useNavigate();
   const [page, setPage] = useState<Page>('Tổng quan');
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState<Reservation | BookingDTO | any>(null);
   const [form, setForm] = useState<string>('');
   const [toast, setToast] = useState<string>('');
 
+  // Thông tin tài khoản quản lý hiện tại (ưu tiên phiên đăng nhập MANAGER, mặc định lấy manager1 id=18)
+  const [managerAccount, setManagerAccount] = useState<ManagerAccount>(
+    () => readManagerSession() ?? DEFAULT_MANAGER_FALLBACK
+  );
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2600);
   };
 
+  // Tải thông tin mới nhất của quản lý từ backend khi mở trang
+  useEffect(() => {
+    const session = readManagerSession();
+    const targetId = session?.accountID ?? DEFAULT_MANAGER_ID;
+
+    axios
+      .get<ManagerAccount>(`${API_URL}/auth/profile/${targetId}`)
+      .then((res) => {
+        setManagerAccount(res.data);
+        if (session?.accountID === res.data.accountID) {
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(res.data));
+        }
+      })
+      .catch(() => {
+        // Nếu chưa chạy backend thì vẫn giữ dữ liệu hiện có để không vỡ giao diện
+      });
+  }, []);
+
+  // Đóng menu dropdown ở góc trên phải khi bấm ra ngoài
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleAccountUpdated = (updated: ManagerAccount) => {
+    setManagerAccount(updated);
+    const session = readManagerSession();
+    if (session?.accountID === updated.accountID) {
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updated));
+    }
+  };
+
+  const handleLogout = () => {
+    setMenuOpen(false);
+    if (readManagerSession()) {
+      logout();
+    }
+    navigate('/login', { state: { from: { pathname: '/manager' } } });
+  };
+
+  const openProfilePage = () => {
+    setPage('Thông tin cá nhân');
+    setMenuOpen(false);
+  };
+
+  const avatarUrl = getManagerAvatarUrl(managerAccount);
+  const initials = getManagerInitials(managerAccount);
+  const fullName = getManagerDisplayName(managerAccount);
+  const shortName = getManagerShortName(managerAccount);
+
   const currentScreen = useMemo(() => {
     switch (page) {
       case 'Tổng quan':
-        return <DashboardScreen openReservation={setDrawer} />;
+        return <DashboardScreen openReservation={setDrawer} managerName={shortName} />;
       case 'Quản lý đặt phòng':
         return <ReservationsScreen open={setDrawer as any} />;
       case 'Quản lý phòng':
@@ -60,10 +138,18 @@ export default function ManagerApp() {
         return <ReportsScreen />;
       case 'Nhật ký hoạt động':
         return <LogsScreen />;
+      case 'Thông tin cá nhân':
+        return (
+          <ProfileScreen
+            account={managerAccount}
+            onAccountUpdated={handleAccountUpdated}
+            toast={showToast}
+          />
+        );
       default:
-        return <DashboardScreen openReservation={setDrawer} />;
+        return <DashboardScreen openReservation={setDrawer} managerName={shortName} />;
     }
-  }, [page]);
+  }, [page, managerAccount, shortName]);
 
   return (
     <div className={`app ${collapsed ? 'collapsed' : ''}`}>
@@ -92,15 +178,22 @@ export default function ManagerApp() {
         </nav>
 
         <div className="side-bottom">
-          <button>
-            <span className="avatar small">QA</span>
+          <button
+            type="button"
+            title="Thông tin cá nhân"
+            className={page === 'Thông tin cá nhân' ? 'active' : ''}
+            onClick={openProfilePage}
+          >
+            <span className="avatar small">
+              {avatarUrl ? <img src={avatarUrl} alt={fullName} /> : initials}
+            </span>
             <span>
-              <b>Quốc Anh</b>
+              <b>{shortName}</b>
               <small>Quản lý hệ thống</small>
             </span>
           </button>
-          <button className="logout">
-            <Icon name="chevron" />
+          <button type="button" className="logout" onClick={handleLogout}>
+            <Icon name="logout" />
             <span>Đăng xuất</span>
           </button>
         </div>
@@ -109,8 +202,8 @@ export default function ManagerApp() {
       {/* Main Workspace */}
       <div className="workspace">
         <header className="topbar">
-          <button 
-            className="collapse" 
+          <button
+            className="collapse"
             onClick={() => setCollapsed(!collapsed)}
             title="Thu gọn menu"
           >
@@ -128,13 +221,37 @@ export default function ManagerApp() {
               <Icon name="bell" />
               <i />
             </button>
-            <div className="manager">
-              <span className="avatar">QA</span>
-              <div>
-                <b>Nguyễn Quốc Anh</b>
-                <small>Quản lý</small>
-              </div>
-              <span>⌄</span>
+            <div className="manager-menu-wrap" ref={menuRef}>
+              <button
+                type="button"
+                className="manager"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((prev) => !prev)}
+              >
+                <span className="avatar">
+                  {avatarUrl ? <img src={avatarUrl} alt={fullName} /> : initials}
+                </span>
+                <div>
+                  <b>{fullName}</b>
+                  <small>Quản lý</small>
+                </div>
+                <span className={`manager-chevron ${menuOpen ? 'open' : ''}`}>
+                  <Icon name="chevronDown" size={16} />
+                </span>
+              </button>
+
+              {menuOpen && (
+                <div className="manager-dropdown">
+                  <button type="button" onClick={openProfilePage}>
+                    <Icon name="user" size={15} />
+                    <span>Thông tin cá nhân</span>
+                  </button>
+                  <button type="button" className="danger" onClick={handleLogout}>
+                    <Icon name="logout" size={15} />
+                    <span>Đăng xuất</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -146,18 +263,18 @@ export default function ManagerApp() {
 
       {/* Detail Drawer & Modals */}
       {drawer && (
-        <ReservationDrawer 
-          item={drawer} 
-          close={() => setDrawer(null)} 
-          toast={showToast} 
+        <ReservationDrawer
+          item={drawer}
+          close={() => setDrawer(null)}
+          toast={showToast}
         />
       )}
 
       {form && (
-        <FormModal 
-          title={form} 
-          close={() => setForm('')} 
-          toast={showToast} 
+        <FormModal
+          title={form}
+          close={() => setForm('')}
+          toast={showToast}
         />
       )}
 

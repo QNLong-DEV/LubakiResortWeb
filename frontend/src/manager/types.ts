@@ -7,7 +7,23 @@ export type Page =
   | 'Quản lý voucher'
   | 'Tin nhắn khách hàng'
   | 'Báo cáo thống kê'
-  | 'Nhật ký hoạt động';
+  | 'Nhật ký hoạt động'
+  | 'Thông tin cá nhân';
+
+export interface ManagerAccount {
+  accountID: number;
+  userName: string;
+  role: 'MANAGER' | 'CUSTOMER' | string;
+  status: 'ACTIVE' | 'INACTIVE' | 'BANNED' | string;
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  dateBorn?: string | null;
+  gender?: 'MALE' | 'FEMALE' | '' | null;
+  avatarUrl?: string | null;
+  createdAt?: string | null;
+}
 
 export interface Reservation {
   id: string;

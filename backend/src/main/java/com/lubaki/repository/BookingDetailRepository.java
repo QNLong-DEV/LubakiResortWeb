@@ -1,6 +1,8 @@
 package com.lubaki.repository;
 
 import org.springframework.data.jpa.repository.EntityGraph;
+
+import java.time.LocalTime;
 import java.util.List;
 import com.lubaki.dto.StayRange;
 import com.lubaki.enums.BookingStatus;
@@ -121,4 +123,15 @@ LIMIT 1;
 
     @EntityGraph(attributePaths = "room")
     List<BookingDetail> findByBooking_IdInOrderByIdAsc(Collection<Integer> bookingIds);
+
+    @Modifying
+    @Query(value = "UPDATE bookingdetails b\n" +
+            "SET b.checkInDate =  :checkInDate,\n" +
+            "    b.checkInTime = :checkInTime,\n" +
+            "    b.checkOutDate = :checkOutDate,\n" +
+            "    b.checkOutTime = :checkOutTime,\n" +
+            "    b.numberOfNight = DATEDIFF(:checkInDate, :checkOutDate)\n" +
+            "WHERE b.bookingID = :bookingId",nativeQuery = true)
+    int updateCheckInCheckOutTime(@Param("checkInDate")LocalDate checkInDate, @Param("checkInTime") LocalTime checkInTime, @Param("checkOutDate")LocalDate checkOutDate, @Param("checkOutTime")LocalTime checkOutTime, @Param("bookingId")Integer bookingId);
+
 }

@@ -8,6 +8,7 @@ import { BookingDTO, DashBoardDTO2 } from '../types';
 
 interface DashboardScreenProps {
   openReservation: (r: BookingDTO) => void;
+  managerName?: string;
 }
 
 function formatMoney(value?: number | null) {
@@ -32,7 +33,7 @@ function calcPercent(part = 0, total = 0) {
   return Math.round((part / total) * 100);
 }
 
-export function DashboardScreen({ openReservation }: DashboardScreenProps) {
+export function DashboardScreen({ openReservation, managerName }: DashboardScreenProps) {
   const [data, setData] = useState<DashBoardDTO2 | null>(null);
   const [month, setMonth] = useState<number>(new Date().getMonth() + 1);
   const [loading, setLoading] = useState(false);
@@ -115,7 +116,7 @@ export function DashboardScreen({ openReservation }: DashboardScreenProps) {
       <div className="welcome">
         <div>
           <p className="eyebrow">TỔNG QUAN VẬN HÀNH</p>
-          <h2>Chào buổi sáng, Quốc Anh</h2>
+          <h2>Chào buổi sáng, {managerName || 'Quốc Anh'}</h2>
           <p>
             {loading
               ? 'Đang tải dữ liệu dashboard...'
