@@ -7,6 +7,9 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import com.lubaki.entity.*;
 import com.lubaki.enums.BookingStatus;
+import com.lubaki.enums.InvoiceStatus;
+import com.lubaki.enums.InvoiceType;
+import com.lubaki.enums.PaymentMethod;
 import com.lubaki.enums.RoomStatus;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.repository.BookingDetailRepository;
@@ -104,12 +107,12 @@ public class BookingManagerServiceImpl implements BookingService {
                 desc, "status=" + oldStatus, "status=" + status);
     }
 
-    // QTF-02: quy tắc chuyển trạng thái hợp lệ
+    // QTF-02: quy tắc chuyển trạng thái hợp lệ (quản lý dùng REJECTED kèm lý do, không dùng CANCELLED)
     private static boolean isValidTransition(BookingStatus from, BookingStatus to) {
         if (from == to) return true;
         return switch (from) {
             case PENDING -> to == BookingStatus.CONFIRMED || to == BookingStatus.REJECTED;
-            case CONFIRMED -> to == BookingStatus.CHECKED_IN || to == BookingStatus.CANCELLED || to == BookingStatus.REJECTED;
+            case CONFIRMED -> to == BookingStatus.CHECKED_IN || to == BookingStatus.REJECTED;
             case CHECKED_IN -> to == BookingStatus.CHECKED_OUT;
             case CHECKED_OUT, CANCELLED, REJECTED, EXPIRED -> false;
         };
@@ -120,6 +123,36 @@ public class BookingManagerServiceImpl implements BookingService {
         return invoiceRepository.findByBooking_IdInOrderByIdAsc(List.of(bookingId)).stream()
                 .map(CustomerBookingQueryServiceImpl::toInvoiceLine)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public void settleAdjustmentInvoice(Integer bookingId, Integer invoiceId) {
+        Invoice invoice = invoiceRepository.findById(invoiceId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn #" + invoiceId));
+
+        if (invoice.getBooking() == null || !invoice.getBooking().getId().equals(bookingId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hóa đơn không thuộc đơn đặt phòng #" + bookingId);
+        }
+        if (invoice.getInvoiceType() != InvoiceType.ADJUSTMENT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ hỗ trợ xác nhận cho hóa đơn chênh lệch (ADJUSTMENT).");
+        }
+        if (invoice.getStatus() == InvoiceStatus.PAID) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Hóa đơn chênh lệch này đã được xử lý trước đó.");
+        }
+
+        invoice.setStatus(InvoiceStatus.PAID);
+        if (invoice.getPaymentMethod() == null) {
+            invoice.setPaymentMethod(PaymentMethod.CASH);
+        }
+        invoiceRepository.save(invoice);
+
+        boolean isRefund = invoice.getAmount() != null && invoice.getAmount().signum() < 0;
+        String action = isRefund ? "Xác nhận đã hoàn tiền chênh lệch" : "Xác nhận đã thu thêm chênh lệch";
+        activityLogManagerService.record(action, "Đơn #" + bookingId,
+                "Hóa đơn #" + invoiceId, "status=UNPAID",
+                "status=PAID, amount=" + invoice.getAmount());
     }
 
     @Override

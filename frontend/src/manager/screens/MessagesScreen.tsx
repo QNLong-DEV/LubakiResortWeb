@@ -17,6 +17,10 @@ function mapSocketMessage(raw: any, conv: ConversationDTO): ChatMessageDTO {
     accountID: 0,
     senderName: raw.senderName || (raw.fromCustomer ? conv.customerName : 'Quản lý'),
     senderRole: raw.fromCustomer ? 'CUSTOMER' : 'MANAGER',
+    timeChangeRequestId: raw.timeChange?.requestId ?? null,
+    timeChangeType: raw.timeChange?.type ?? null,
+    timeChangeTime: raw.timeChange?.requestedTime ?? null,
+    timeChangeStatus: raw.timeChange?.status ?? null,
   };
 }
 
@@ -30,7 +34,7 @@ export function MessagesScreen() {
   const [tab, setTab] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
   const [bookings, setBookings] = useState<BookingDTO[]>([]);
 
-  const chatBottomRef = useRef<HTMLDivElement>(null);
+  const messageListRef = useRef<HTMLDivElement>(null);
   const selectedIdRef = useRef<number | null>(null);
   useEffect(() => {
     selectedIdRef.current = selectedId;
@@ -136,9 +140,12 @@ export function MessagesScreen() {
     if (selectedId) loadMessages(selectedId);
   }, [selectedId]);
 
-  // Tự cuộn xuống tin nhắn mới nhất
+  // Tự cuộn bên trong khung tin nhắn xuống tin mới nhất (không cuộn cả trang)
   useEffect(() => {
-    chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = messageListRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages]);
 
   // 3. GỬI TIN NHẮN & ĐẨY CUỘC TRÒ CHUYỆN LÊN ĐẦU DANH SÁCH
@@ -195,6 +202,23 @@ export function MessagesScreen() {
       .catch(console.error);
   };
 
+  // Chấp nhận hoặc từ chối yêu cầu đổi giờ nhận/trả phòng ngay trong khung chat (UC35)
+  const handleTimeChangeDecision = (requestId: number, approved: boolean) => {
+    axios.put(`${API_URL}/manager/messages/time-change-requests/${requestId}`, { approved })
+      .then(() => {
+        setMessages(prev => prev.map(m =>
+          m.timeChangeRequestId === requestId
+            ? { ...m, timeChangeStatus: approved ? 'APPROVED' : 'DECLINED' }
+            : m
+        ));
+        if (selectedId) loadMessages(selectedId);
+      })
+      .catch(err => {
+        console.error('Lỗi xử lý yêu cầu đổi giờ:', err);
+        alert(err?.response?.data?.message || 'Không thể xử lý yêu cầu đổi giờ!');
+      });
+  };
+
   // Lọc danh sách trò chuyện
   const filteredList = conversations.filter(c => {
     const q = search.toLowerCase().trim();
@@ -233,7 +257,7 @@ export function MessagesScreen() {
             <button className={tab === 'CLOSED' ? 'on' : ''} onClick={() => setTab('CLOSED')}>Đã xong</button>
           </div>
 
-          <div style={{ overflowY: 'auto', maxHeight: 'calc(670px - 110px)' }}>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
             {filteredList.map(c => {
               const isSelected = c.conversationID === selectedId;
               const unread = (c.unreadCount || 0) > 0;
@@ -285,7 +309,7 @@ export function MessagesScreen() {
                 </div>
               </header>
 
-              <div className="message-list">
+              <div className="message-list" ref={messageListRef}>
                 <div className="day">LỊCH SỬ TIN NHẮN</div>
                 {messages.map(m => {
                   const isMine = m.senderRole === 'MANAGER';
@@ -293,11 +317,28 @@ export function MessagesScreen() {
                   return (
                     <div key={m.messageID} className={`bubble ${isMine ? 'mine' : ''}`}>
                       <p>{m.content}</p>
+                      {m.timeChangeRequestId && (
+                        <div style={{ marginTop: 8, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                          {m.timeChangeStatus === 'PENDING' ? (
+                            <>
+                              <Button onClick={() => handleTimeChangeDecision(m.timeChangeRequestId!, true)}>
+                                ✓ Chấp nhận
+                              </Button>
+                              <Button tone="danger" onClick={() => handleTimeChangeDecision(m.timeChangeRequestId!, false)}>
+                                ✕ Từ chối
+                              </Button>
+                            </>
+                          ) : (
+                            <Badge tone={m.timeChangeStatus === 'APPROVED' ? 'confirmed' : 'rejected'}>
+                              {m.timeChangeStatus === 'APPROVED' ? 'Đã chấp nhận đổi giờ' : 'Đã từ chối đổi giờ'}
+                            </Badge>
+                          )}
+                        </div>
+                      )}
                       <small>{time} {isMine ? '· Quản lý' : ''}</small>
                     </div>
                   );
                 })}
-                <div ref={chatBottomRef} />
               </div>
 
               <div className="composer">

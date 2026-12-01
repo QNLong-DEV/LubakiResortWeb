@@ -35,6 +35,16 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
     @Override
     @Transactional
     public Voucher save(Voucher v) {
+        if (v.getVoucherCode() == null || v.getVoucherCode().trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã voucher không được để trống.");
+        }
+        String code = v.getVoucherCode().trim().toUpperCase();
+        if (voucherRepository.existsByVoucherCodeIgnoreCase(code)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã voucher '" + code + "' đã tồn tại.");
+        }
+        v.setVoucherCode(code);
+        validateVoucherFields(v);
+
         if (v.getStatus() == null) {
             v.setStatus(VoucherStatus.ACTIVE);
         }
@@ -65,7 +75,12 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
 
         String beforeData = describe(existing);
         if (v.getVoucherCode() != null && !v.getVoucherCode().trim().isEmpty()) {
-            existing.setVoucherCode(v.getVoucherCode().trim().toUpperCase());
+            String nextCode = v.getVoucherCode().trim().toUpperCase();
+            if (!nextCode.equalsIgnoreCase(existing.getVoucherCode())
+                    && voucherRepository.existsByVoucherCodeIgnoreCaseAndIdNot(nextCode, id)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã voucher '" + nextCode + "' đã tồn tại.");
+            }
+            existing.setVoucherCode(nextCode);
         }
         if (v.getDiscountPercent() != null) existing.setDiscountPercent(v.getDiscountPercent());
         if (v.getMaxDiscountValue() != null) existing.setMaxDiscountValue(v.getMaxDiscountValue());
@@ -75,6 +90,7 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
         if (v.getUsageLimit() != null) existing.setUsageLimit(v.getUsageLimit());
         if (v.getStatus() != null) existing.setStatus(v.getStatus());
 
+        validateVoucherFields(existing);
         Voucher updated = voucherRepository.save(existing);
         activityLogManagerService.record("Cập nhật voucher", "Voucher #" + updated.getId(),
                 "Cập nhật mã " + updated.getVoucherCode(), beforeData, describe(updated));
@@ -89,11 +105,29 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
             return false;
         }
         String beforeData = describe(existing);
+        // UC49: Chưa từng được dùng -> xóa hẳn khỏi DB; đã từng dùng -> vô hiệu hóa (xóa mềm)
+        if (!isVoucherUsed(existing)) {
+            voucherRepository.delete(existing);
+            activityLogManagerService.record("Xóa vĩnh viễn voucher", "Voucher #" + id,
+                    "Xóa mã " + existing.getVoucherCode(), beforeData, null);
+            return true;
+        }
         existing.setStatus(VoucherStatus.DISABLED);
         voucherRepository.save(existing);
         activityLogManagerService.record("Vô hiệu hóa voucher", "Voucher #" + id,
                 "Vô hiệu hóa mã " + existing.getVoucherCode(), beforeData, describe(existing));
         return true;
+    }
+
+    private void validateVoucherFields(Voucher v) {
+        if (v.getDiscountPercent() == null
+                || v.getDiscountPercent().compareTo(BigDecimal.ZERO) <= 0
+                || v.getDiscountPercent().compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mức giảm giá phải lớn hơn 0% và tối đa 100%.");
+        }
+        if (v.getStartAt() == null || v.getEndAt() == null || v.getEndAt().isBefore(v.getStartAt())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thời gian kết thúc phải sau hoặc bằng thời gian bắt đầu.");
+        }
     }
 
     private boolean isVoucherUsed(Voucher existing) {
@@ -106,11 +140,20 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
                 && !incoming.getVoucherCode().trim().equalsIgnoreCase(existing.getVoucherCode())) {
             return true;
         }
-        if (incoming.getDiscountPercent() != null
-                && incoming.getDiscountPercent().compareTo(existing.getDiscountPercent()) != 0) {
-            return true;
-        }
+        if (isDecimalChanged(existing.getDiscountPercent(), incoming.getDiscountPercent())) return true;
+        if (isDecimalChanged(existing.getMaxDiscountValue(), incoming.getMaxDiscountValue())) return true;
+        if (isDecimalChanged(existing.getMinValueOfBooking(), incoming.getMinValueOfBooking())) return true;
+        if (incoming.getStartAt() != null && existing.getStartAt() != null
+                && !incoming.getStartAt().equals(existing.getStartAt())) return true;
+        if (incoming.getEndAt() != null && existing.getEndAt() != null
+                && !incoming.getEndAt().equals(existing.getEndAt())) return true;
         return incoming.getUsageLimit() != null && !incoming.getUsageLimit().equals(existing.getUsageLimit());
+    }
+
+    private boolean isDecimalChanged(BigDecimal current, BigDecimal incoming) {
+        if (incoming == null) return false;
+        if (current == null) return true;
+        return current.compareTo(incoming) != 0;
     }
 
     private static String describe(Voucher v) {

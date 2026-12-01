@@ -4,9 +4,12 @@ import com.lubaki.enums.ConversationStatus;
 import com.lubaki.dto.ChatMessageDTO;
 import com.lubaki.dto.ConversationDTO;
 import com.lubaki.entity.ChatMessage;
+import com.lubaki.entity.TimeChangeRequest;
+import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.manager.ChatMessageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -36,13 +39,14 @@ public class ChatMessageController {
     @PostMapping("/conversations/{id}")
     public ResponseEntity<?> sendMessage(
             @PathVariable("id") Integer conversationId,
-            @RequestBody Map<String, Object> body
+            @RequestBody Map<String, Object> body,
+            @AuthenticationPrincipal CustomUserDetails principal
     ) {
         String content = body.getOrDefault("content", "").toString();
-        // Không truyền senderId thì service dùng quản lý phụ trách cuộc hội thoại (Conversations.managerID)
+        // Ưu tiên lấy ID từ người dùng đang đăng nhập (JWT) nếu client không gửi senderId
         Integer senderId = body.get("senderId") != null
                 ? Integer.valueOf(body.get("senderId").toString())
-                : null;
+                : (principal != null ? principal.getAccountId() : null);
 
         ChatMessage saved = chatMessageService.sendMessage(conversationId, senderId, content);
         return ResponseEntity.ok(Map.of(
@@ -67,5 +71,22 @@ public class ChatMessageController {
     ) {
         chatMessageService.updateConversationStatus(conversationId, status);
         return ResponseEntity.ok(Map.of("status", "SUCCESS", "message", "Cập nhật trạng thái thành công"));
+    }
+
+    // 6. Chấp nhận hoặc từ chối yêu cầu đổi giờ nhận/trả phòng khách gửi qua chat (UC35)
+    @PutMapping("/time-change-requests/{requestId}")
+    public ResponseEntity<?> handleTimeChange(
+            @PathVariable("requestId") Integer requestId,
+            @RequestBody Map<String, Object> body,
+            @AuthenticationPrincipal CustomUserDetails principal
+    ) {
+        boolean approved = Boolean.TRUE.equals(body.get("approved"));
+        Integer managerId = principal != null ? principal.getAccountId() : null;
+        TimeChangeRequest updated = chatMessageService.handleTimeChangeRequest(requestId, approved, managerId);
+        return ResponseEntity.ok(Map.of(
+                "requestId", updated.getId(),
+                "status", updated.getStatus().name(),
+                "message", approved ? "Đã chấp nhận yêu cầu đổi giờ" : "Đã từ chối yêu cầu đổi giờ"
+        ));
     }
 }

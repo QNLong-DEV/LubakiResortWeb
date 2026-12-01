@@ -158,7 +158,8 @@ public class BookingDetailServiceImpl implements BookingDetailService {
                 adjustment.setTaxPercent(taxPercent);
                 adjustment.setAmount(diff);
                 adjustment.setPaymentMethod(PaymentMethod.CASH);
-                adjustment.setStatus(InvoiceStatus.PAID);
+                // Tạo trạng thái UNPAID để lễ tân xác nhận đã thu thêm / đã hoàn tiền tại quầy
+                adjustment.setStatus(InvoiceStatus.UNPAID);
                 adjustment.setNote(diff.signum() > 0
                         ? "Thu thêm chênh lệch khi đổi ngày lưu trú tại quầy"
                         : "Hoàn lại chênh lệch khi đổi ngày lưu trú tại quầy");

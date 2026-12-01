@@ -78,7 +78,13 @@ public class RoomManagerServiceImpl implements RoomService {
         }
 
         String beforeData = describe(r);   // dữ liệu trước khi thay đổi, cho nhật ký thao tác
-        r.setRoomNumber(room.getRoomNumber());
+        if (room.getRoomNumber() != null && !room.getRoomNumber().trim().isEmpty()) {
+            String nextNumber = room.getRoomNumber().trim();
+            if (roomRepository.existsByRoomNumberIgnoreCaseAndIdNot(nextNumber, roomId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Số phòng '" + nextNumber + "' đã tồn tại.");
+            }
+            r.setRoomNumber(nextNumber);
+        }
         r.setRoomName(room.getRoomName());
         r.setDescription(room.getDescription());
         r.setBasePrice(room.getBasePrice());
@@ -115,6 +121,15 @@ public class RoomManagerServiceImpl implements RoomService {
     @Override
     @Transactional
     public Room createRoom(Room r) {
+        if (r.getRoomNumber() == null || r.getRoomNumber().trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số phòng không được để trống!");
+        }
+        String roomNumber = r.getRoomNumber().trim();
+        if (roomRepository.existsByRoomNumberIgnoreCase(roomNumber)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Số phòng '" + roomNumber + "' đã tồn tại.");
+        }
+        r.setRoomNumber(roomNumber);
+
         if (r.getFloor() == null || r.getFloor().getId() == null) {
             throw new IllegalArgumentException("Thông tin tầng (floorId) không được để trống!");
         }

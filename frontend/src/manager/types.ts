@@ -211,6 +211,10 @@ export interface ChatMessageDTO {
   accountID: number;
   senderName: string;
   senderRole: 'CUSTOMER' | 'MANAGER' | string;
+  timeChangeRequestId?: number | null;
+  timeChangeType?: string | null;
+  timeChangeTime?: string | null;
+  timeChangeStatus?: 'PENDING' | 'APPROVED' | 'DECLINED' | string | null;
 }
 
 export interface CustomerDTO {

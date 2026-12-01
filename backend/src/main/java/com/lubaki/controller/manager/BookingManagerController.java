@@ -5,6 +5,7 @@ import com.lubaki.dto.BookingCancellationResponse;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.CustomerOrderResponse;
 import com.lubaki.dto.NoShowRequest;
+import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.BookingCancellationService;
 import com.lubaki.service.BookingService;
 import jakarta.validation.Valid;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -47,9 +49,13 @@ public class BookingManagerController {
     @PostMapping("/{id}/no-show")
     public BookingCancellationResponse recordNoShow(
             @PathVariable("id") Integer id,
-            @Valid @RequestBody NoShowRequest request
+            @Valid @RequestBody NoShowRequest request,
+            @AuthenticationPrincipal CustomUserDetails principal
     ) {
-        return cancellationService.recordNoShow(id, request);
+        Integer managerId = request.cancelledBy() != null
+                ? request.cancelledBy()
+                : (principal != null ? principal.getAccountId() : null);
+        return cancellationService.recordNoShow(id, new NoShowRequest(managerId, request.note()));
     }
 
     @GetMapping("/{id}/cancellation")
@@ -76,6 +82,16 @@ public class BookingManagerController {
     @GetMapping("/{id}/invoices")
     public List<CustomerOrderResponse.InvoiceLine> getInvoices(@PathVariable("id") Integer id) {
         return bookingService.getInvoices(id);
+    }
+
+    // Xác nhận đã thu thêm hoặc đã hoàn tiền cho hóa đơn chênh lệch (ADJUSTMENT) tại quầy
+    @PutMapping("/{id}/invoices/{invoiceId}/settle")
+    public ResponseEntity<Map<String, String>> settleAdjustmentInvoice(
+            @PathVariable("id") Integer id,
+            @PathVariable("invoiceId") Integer invoiceId
+    ) {
+        bookingService.settleAdjustmentInvoice(id, invoiceId);
+        return ResponseEntity.ok(Map.of("message", "Đã xác nhận xử lý hóa đơn chênh lệch"));
     }
 
     @GetMapping("/type-of-fees")

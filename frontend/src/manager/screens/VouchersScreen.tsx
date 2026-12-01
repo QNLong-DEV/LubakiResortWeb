@@ -99,27 +99,27 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
       });
   };
 
-  // Xóa mềm voucher (chuyển trạng thái sang DISABLED)
+  // Xóa voucher (xóa hẳn nếu chưa dùng, hoặc vô hiệu hóa nếu đã từng dùng)
   const handleDeleteVoucher = () => {
     if (!editingVoucher) return;
     const voucherId = editingVoucher.id ?? editingVoucher.voucherId;
-    if (!window.confirm(`Bạn có chắc muốn vô hiệu hóa voucher "${editingVoucher.voucherCode}"?`)) {
+    if (!window.confirm(`Bạn có chắc muốn xóa / vô hiệu hóa voucher "${editingVoucher.voucherCode}"?`)) {
       return;
     }
 
     axios.delete(`${API_URL}/manager/vouchers/${voucherId}`)
       .then(res => {
         if (res.data) {
-          alert('Đã vô hiệu hóa voucher!');
+          alert('Đã xóa / vô hiệu hóa voucher!');
           setEditingVoucher(null);
           loadVouchers();
         } else {
-          alert('Không tìm thấy voucher cần vô hiệu hóa.');
+          alert('Không tìm thấy voucher cần xử lý.');
         }
       })
       .catch(err => {
-        console.error('Lỗi vô hiệu hóa voucher:', err);
-        alert(err?.response?.data?.message || 'Không thể vô hiệu hóa voucher!');
+        console.error('Lỗi xóa/vô hiệu hóa voucher:', err);
+        alert(err?.response?.data?.message || 'Không thể xử lý voucher!');
       });
   };
 
@@ -168,7 +168,7 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
       })
       .catch(err => {
         console.error('Lỗi tạo voucher:', err);
-        alert('Tạo voucher thất bại. Vui lòng thử lại!');
+        alert(err?.response?.data?.message || 'Tạo voucher thất bại. Vui lòng thử lại!');
       });
   };
 

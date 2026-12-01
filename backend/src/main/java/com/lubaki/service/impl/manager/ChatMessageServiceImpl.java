@@ -2,17 +2,25 @@ package com.lubaki.service.impl.manager;
 
 import com.lubaki.chat.ChatPayloadBuilder;
 import com.lubaki.chat.ChatPushEvent;
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.ConversationStatus;
+import com.lubaki.enums.TimeChangeStatus;
+import com.lubaki.enums.TimeChangeType;
 import com.lubaki.dto.ChatMessageDTO;
 import com.lubaki.dto.ConversationDTO;
 import com.lubaki.entity.Account;
+import com.lubaki.entity.BookingDetail;
 import com.lubaki.entity.ChatMessage;
 import com.lubaki.entity.Conversation;
+import com.lubaki.entity.TimeChangeRequest;
+import com.lubaki.repository.AccountRepository;
+import com.lubaki.repository.BookingDetailRepository;
 import com.lubaki.repository.ChatMessageRepository;
 import com.lubaki.repository.ConversationRepository;
+import com.lubaki.repository.TimeChangeRequestRepository;
+import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.manager.ChatMessageService;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -21,19 +29,27 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class ChatMessageServiceImpl implements ChatMessageService {
 
+    private static final Set<BookingStatus> LOCKED_STATUSES = Set.of(
+            BookingStatus.CHECKED_OUT, BookingStatus.CANCELLED, BookingStatus.REJECTED, BookingStatus.EXPIRED
+    );
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
+
     private final ConversationRepository conversationRepository;
     private final ChatMessageRepository chatMessageRepository;
+    private final AccountRepository accountRepository;
+    private final TimeChangeRequestRepository timeChangeRequestRepository;
+    private final BookingDetailRepository bookingDetailRepository;
+    private final ActivityLogManagerService activityLogManagerService;
     private final ChatPayloadBuilder payloadBuilder;
     private final ApplicationEventPublisher eventPublisher;
-
-    @PersistenceContext
-    private EntityManager entityManager;
 
     @Override
     public List<ConversationDTO> getAllConversations() {
@@ -63,12 +79,18 @@ public class ChatMessageServiceImpl implements ChatMessageService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cuộc hội thoại chưa có quản lý phụ trách, cần truyền senderId!");
             }
         } else {
-            boolean isParticipant = senderAccountId.equals(conversation.getCustomer().getId())
-                    || (conversation.getManager() != null && senderAccountId.equals(conversation.getManager().getId()));
-            if (!isParticipant) {
+            Account found = accountRepository.findById(senderAccountId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản #" + senderAccountId));
+            boolean isCustomerOfConv = senderAccountId.equals(conversation.getCustomer().getId());
+            boolean isManager = found.getRole() == AccountRole.MANAGER;
+            if (!isCustomerOfConv && !isManager) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tài khoản " + senderAccountId + " không thuộc cuộc hội thoại này!");
             }
-            sender = entityManager.getReference(Account.class, senderAccountId);
+            // Nếu hội thoại chưa có người phụ trách thì gán quản lý đang trả lời vào luôn
+            if (isManager && conversation.getManager() == null) {
+                conversation.setManager(found);
+            }
+            sender = found;
         }
 
         // Khách nhắn -> chờ phản hồi; quản lý trả lời hội thoại đang chờ -> đang xử lý
@@ -110,5 +132,55 @@ public class ChatMessageServiceImpl implements ChatMessageService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc hội thoại ID: " + conversationId));
         conversation.setStatus(status);
         conversationRepository.save(conversation);
+    }
+
+    @Override
+    @Transactional
+    public TimeChangeRequest handleTimeChangeRequest(Integer requestId, boolean approved, Integer managerId) {
+        TimeChangeRequest req = timeChangeRequestRepository.findById(requestId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu đổi giờ #" + requestId));
+
+        if (req.getStatus() != TimeChangeStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Yêu cầu đổi giờ này đã được xử lý trước đó.");
+        }
+
+        BookingDetail detail = req.getBookingDetail();
+        Integer bookingId = detail.getBooking().getId();
+        BookingStatus bookingStatus = detail.getBooking().getStatus();
+
+        if (approved) {
+            if (LOCKED_STATUSES.contains(bookingStatus)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn đã kết thúc, không thể đổi giờ nhận/trả phòng.");
+            }
+            boolean isEarly = req.getType() == TimeChangeType.EARLY_CHECKIN;
+            String oldTime = isEarly ? String.valueOf(detail.getCheckInTime()) : String.valueOf(detail.getCheckOutTime());
+            if (isEarly) {
+                detail.setCheckInTime(req.getRequestedTime());
+            } else {
+                detail.setCheckOutTime(req.getRequestedTime());
+            }
+            bookingDetailRepository.save(detail);
+            req.setStatus(TimeChangeStatus.APPROVED);
+            activityLogManagerService.record("Duyệt yêu cầu đổi giờ", "Đơn #" + bookingId,
+                    (isEarly ? "Nhận phòng sớm " : "Trả phòng muộn ") + req.getRequestedTime().format(TIME_FMT),
+                    "time=" + oldTime, "time=" + req.getRequestedTime().format(TIME_FMT));
+        } else {
+            req.setStatus(TimeChangeStatus.DECLINED);
+            activityLogManagerService.record("Từ chối yêu cầu đổi giờ", "Đơn #" + bookingId,
+                    "Từ chối đổi giờ lúc " + req.getRequestedTime().format(TIME_FMT),
+                    "status=PENDING", "status=DECLINED");
+        }
+
+        TimeChangeRequest saved = timeChangeRequestRepository.save(req);
+
+        // Nhắn phản hồi tự động vào hội thoại để khách nhận thông báo ngay qua WebSocket
+        String label = req.getType() == TimeChangeType.EARLY_CHECKIN ? "nhận phòng sớm" : "trả phòng muộn";
+        String reply = String.format("Quản lý đã %s yêu cầu %s lúc %s (Phòng %s).",
+                approved ? "chấp nhận" : "từ chối",
+                label,
+                req.getRequestedTime().format(TIME_FMT),
+                detail.getRoom().getRoomNumber());
+        sendMessage(req.getMessage().getConversation().getId(), managerId, reply);
+        return saved;
     }
 }

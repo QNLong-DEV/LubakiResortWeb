@@ -267,7 +267,7 @@ CREATE TABLE IF NOT EXISTS `Invoices` (
         payerAccountHolder VARCHAR(150) NULL,
         bookingID INT NOT NULL,
         CONSTRAINT FK_Invoices_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID),
-        CONSTRAINT CK_Invoices_amount CHECK (amount >= 0),
+        CONSTRAINT CK_Invoices_amount CHECK (amount >= 0 OR invoiceType = 'ADJUSTMENT'),
         CONSTRAINT CK_Invoices_tax CHECK (taxPercent IS NULL OR (taxPercent >= 0 AND taxPercent <= 100))
     );
 

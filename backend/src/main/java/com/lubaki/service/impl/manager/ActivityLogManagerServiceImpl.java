@@ -1,11 +1,15 @@
 package com.lubaki.service.impl.manager;
 
 import com.lubaki.dto.ActivityLogsDTO;
+import com.lubaki.entity.Account;
 import com.lubaki.entity.ActivityLog;
 import com.lubaki.enums.ActivityLogStatus;
 import com.lubaki.repository.ActivityLogRepository;
+import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.manager.ActivityLogManagerService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -29,12 +33,41 @@ public class ActivityLogManagerServiceImpl implements ActivityLogManagerService 
         log.setDescription(description);
         log.setBeforeData(beforeData);
         log.setAfterData(afterData);
-        // Chưa có phiên đăng nhập phía server nên chưa biết ID người thực hiện (hạng mục K1)
-        log.setPerformedBy("Quản lý");
-        log.setPerformerId(null);
+
+        // Lấy thông tin quản lý đang đăng nhập từ phiên JWT (BM-09)
+        CustomUserDetails currentUser = getCurrentUser();
+        if (currentUser != null) {
+            log.setPerformerId(currentUser.getAccountId());
+            log.setPerformedBy(formatDisplayName(currentUser));
+        } else {
+            log.setPerformerId(null);
+            log.setPerformedBy("Quản lý");
+        }
+
         log.setStatus(ActivityLogStatus.SUCCESS);
         log.setCreatedAt(LocalDateTime.now());
         return activityLogRepository.save(log);
+    }
+
+    private CustomUserDetails getCurrentUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof CustomUserDetails user) {
+            return user;
+        }
+        return null;
+    }
+
+    private String formatDisplayName(CustomUserDetails user) {
+        Account account = user.getAccount();
+        if (account != null) {
+            String fullName = String.join(" ",
+                    account.getLastName() != null ? account.getLastName().trim() : "",
+                    account.getFirstName() != null ? account.getFirstName().trim() : "").trim();
+            if (!fullName.isEmpty()) {
+                return fullName;
+            }
+        }
+        return user.getUsername() != null ? user.getUsername() : "Quản lý";
     }
 
     @Override

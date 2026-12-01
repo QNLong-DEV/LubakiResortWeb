@@ -20,6 +20,10 @@ public interface VoucherRepository extends JpaRepository<Voucher, Integer> {
 
     Optional<Voucher> findByVoucherCode(String voucherCode);
 
+    boolean existsByVoucherCodeIgnoreCase(String voucherCode);
+
+    boolean existsByVoucherCodeIgnoreCaseAndIdNot(String voucherCode, Integer id);
+
     // Khóa voucher khi tạo đơn để lượt dùng cuối cùng không bị 2 đơn cùng lấy
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT v FROM Voucher v WHERE v.voucherCode = :code")

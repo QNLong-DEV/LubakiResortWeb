@@ -115,8 +115,8 @@ export default function App() {
         <Route path="/roomdetail" element={<Navigate to="/rooms" replace />} />
         <Route path="/payment" element={<Navigate to="/bookinghistory" replace />} />
         <Route path="/bookingdetail" element={<Navigate to="/bookinghistory" replace />} />
-        <Route path="/" element={<Navigate to="/manager" replace />} />
-        <Route path="*" element={<Navigate to="/manager" replace />} />
+        <Route path="/" element={<Navigate to="/home" replace />} />
+        <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
       {/* Hộp thoại hỗ trợ khách hàng (UC23): tự ẩn ở trang quản lý, đăng nhập, đăng ký */}
       <ChatWidget />

@@ -13,4 +13,10 @@ public interface ChatMessageDTO {
     Integer getAccountID();
     String getSenderName();
     String getSenderRole();
+
+    // Yêu cầu đổi giờ nhận/trả phòng (nếu tin nhắn là loại TIME_CHANGE)
+    Integer getTimeChangeRequestId();
+    String getTimeChangeType();
+    String getTimeChangeTime();
+    String getTimeChangeStatus();
 }
