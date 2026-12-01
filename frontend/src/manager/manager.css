@@ -2163,6 +2163,10 @@ tbody tr:hover {
   flex: 1;
 }
 
+.rev-donut-card {
+  padding: 20px;
+}
+
 .rev-donut-panel {
   display: flex;
   flex-direction: column;

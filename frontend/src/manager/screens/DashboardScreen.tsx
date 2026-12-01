@@ -10,7 +10,6 @@ import {
   RevenuePeriod,
 } from '../components/PeriodDateFilter';
 import { RevenueChart } from '../components/RevenueChart';
-import { RevenueStructureDonut } from '../components/RevenueStructureDonut';
 import {
   computeDeltaBadge,
   extractPeriodTotals,
@@ -297,20 +296,12 @@ export function DashboardScreen({ openReservation, managerName }: DashboardScree
             })}
           </div>
 
-          <div className="dashboard-rev-layout">
-            <RevenueChart
-              series={series}
-              period={period}
-              loading={seriesLoading}
-              error={seriesError}
-            />
-
-            <RevenueStructureDonut
-              totals={revCurrent}
-              loading={seriesLoading}
-              subtitle="Lưu trú · Phụ thu · Phí phạt"
-            />
-          </div>
+          <RevenueChart
+            series={series}
+            period={period}
+            loading={seriesLoading}
+            error={seriesError}
+          />
         </section>
 
         <section className="card occupancy">

@@ -231,7 +231,7 @@ export function ReportsScreen() {
           />
         </section>
 
-        <section className="card breakdown">
+        <section className="card rev-donut-card">
           <RevenueStructureDonut
             totals={kpiCurrent}
             loading={seriesLoading}
