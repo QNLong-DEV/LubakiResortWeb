@@ -46,6 +46,19 @@ public interface BookingDetailRepository extends JpaRepository<BookingDetail, In
     boolean hasActiveOrUpcomingBookings(@Param("roomId") Integer roomId,
                                         @Param("today") LocalDate today);
 
+    // UC38 (5.2): lấy danh sách mã đơn chưa hoàn tất để thông báo cho quản lý
+    @Query("""
+            SELECT DISTINCT d.booking.id FROM BookingDetail d
+            WHERE d.room.id = :roomId
+              AND d.booking.status IN (com.lubaki.enums.BookingStatus.PENDING,
+                                       com.lubaki.enums.BookingStatus.CONFIRMED,
+                                       com.lubaki.enums.BookingStatus.CHECKED_IN)
+              AND d.checkOutDate >= :today
+            ORDER BY d.booking.id
+            """)
+    List<Integer> findActiveOrUpcomingBookingIds(@Param("roomId") Integer roomId,
+                                                 @Param("today") LocalDate today);
+
     // UC13: xóa các dòng phòng cũ trước khi lưu danh sách phòng mới của đơn
     @Modifying
     @Query("DELETE FROM BookingDetail d WHERE d.booking.id = :bookingId")

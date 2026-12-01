@@ -20,13 +20,35 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
   const [editForm, setEditForm] = useState({
     voucherCode: '',
     discountPercent: 10,
-    maxDiscountValue: 500000,
-    minValueOfBooking: 1000000,
+    maxDiscountValue: '' as number | '',
+    minValueOfBooking: 0,
     startAt: '',
     endAt: '',
-    usageLimit: 100,
+    usageLimit: '' as number | '',
     status: 'ACTIVE'
   });
+
+  const isUsedVoucher = (v: VoucherDTO | null) => (v?.usageCount ?? 0) > 0;
+
+  // Kiểm tra thời gian hiệu lực phải khớp với trạng thái voucher
+  const validateVoucherDates = (status: string, startAtStr: string, endAtStr: string): string | null => {
+    const start = new Date(startAtStr);
+    const end = new Date(endAtStr);
+    if (end < start) {
+      return 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu!';
+    }
+    const now = new Date();
+    if (status === 'UPCOMING' && start <= now) {
+      return 'Trạng thái "Sắp diễn ra" chỉ hợp lệ khi thời gian bắt đầu ở tương lai!';
+    }
+    if (status === 'ACTIVE' && (now < start || now > end)) {
+      return 'Trạng thái "Đang hoạt động" chỉ hợp lệ khi hiện tại nằm trong khoảng hiệu lực (Bắt đầu <= Hiện tại <= Kết thúc)!';
+    }
+    if (status === 'EXPIRED' && now <= end) {
+      return 'Trạng thái "Hết hạn" chỉ hợp lệ khi đã qua thời gian kết thúc!';
+    }
+    return null;
+  };
 
   // 2. Quản lý trạng thái THÊM voucher mới
   const [isCreating, setIsCreating] = useState<boolean>(false);
@@ -61,6 +83,29 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
   // 4. Xử lý LƯU CẬP NHẬT voucher
   const handleSave = () => {
     if (!editingVoucher) return;
+    const voucherId = editingVoucher.id ?? editingVoucher.voucherId;
+    const used = isUsedVoucher(editingVoucher);
+
+    // Voucher đã sử dụng chỉ cho đổi trạng thái, không gửi lại thông số tránh lệch giờ dẫn tới lỗi 409
+    if (used) {
+      const dateErr = validateVoucherDates(editForm.status, editingVoucher.startAt, editingVoucher.endAt);
+      if (dateErr) {
+        alert(dateErr);
+        return;
+      }
+      axios.put(`${API_URL}/manager/vouchers/${voucherId}`, { status: editForm.status })
+        .then(() => {
+          alert('Cập nhật trạng thái voucher thành công!');
+          setEditingVoucher(null);
+          loadVouchers();
+        })
+        .catch(err => {
+          console.error('Lỗi cập nhật voucher:', err);
+          alert(err?.response?.data?.message || 'Cập nhật voucher thất bại. Vui lòng thử lại!');
+        });
+      return;
+    }
+
     if (!editForm.voucherCode.trim()) {
       alert('Vui lòng nhập mã voucher!');
       return;
@@ -74,19 +119,31 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
       return;
     }
 
+    // Giữ nguyên giờ gốc nếu người dùng không đổi ngày
+    const startAt = editingVoucher.startAt?.slice(0, 10) === editForm.startAt
+      ? editingVoucher.startAt
+      : `${editForm.startAt}T00:00:00`;
+    const endAt = editingVoucher.endAt?.slice(0, 10) === editForm.endAt
+      ? editingVoucher.endAt
+      : `${editForm.endAt}T23:59:59`;
+
+    const dateErr = validateVoucherDates(editForm.status, startAt, endAt);
+    if (dateErr) {
+      alert(dateErr);
+      return;
+    }
+
     const payload = {
-      ...editingVoucher,
       voucherCode: editForm.voucherCode.trim().toUpperCase(),
       discountPercent: Number(editForm.discountPercent),
-      maxDiscountValue: Number(editForm.maxDiscountValue),
-      minValueOfBooking: Number(editForm.minValueOfBooking),
-      startAt: editForm.startAt.includes('T') ? editForm.startAt : `${editForm.startAt}T00:00:00`,
-      endAt: editForm.endAt.includes('T') ? editForm.endAt : `${editForm.endAt}T23:59:59`,
-      usageLimit: Number(editForm.usageLimit),
+      maxDiscountValue: editForm.maxDiscountValue === '' ? null : Number(editForm.maxDiscountValue),
+      minValueOfBooking: Number(editForm.minValueOfBooking || 0),
+      startAt,
+      endAt,
+      usageLimit: editForm.usageLimit === '' ? null : Number(editForm.usageLimit),
       status: editForm.status
     };
 
-    const voucherId = editingVoucher.id ?? editingVoucher.voucherId;
     axios.put(`${API_URL}/manager/vouchers/${voucherId}`, payload)
       .then(() => {
         alert('Cập nhật voucher thành công!');
@@ -103,14 +160,19 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
   const handleDeleteVoucher = () => {
     if (!editingVoucher) return;
     const voucherId = editingVoucher.id ?? editingVoucher.voucherId;
-    if (!window.confirm(`Bạn có chắc muốn xóa / vô hiệu hóa voucher "${editingVoucher.voucherCode}"?`)) {
+    const used = isUsedVoucher(editingVoucher);
+    const confirmText = used
+      ? `Bạn có chắc muốn vô hiệu hóa voucher "${editingVoucher.voucherCode}"?`
+      : `Voucher chưa từng sử dụng. Bạn có chắc muốn xóa vĩnh viễn "${editingVoucher.voucherCode}"?`;
+
+    if (!window.confirm(confirmText)) {
       return;
     }
 
     axios.delete(`${API_URL}/manager/vouchers/${voucherId}`)
       .then(res => {
         if (res.data) {
-          alert('Đã xóa / vô hiệu hóa voucher!');
+          alert(used ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa voucher khỏi hệ thống!');
           setEditingVoucher(null);
           loadVouchers();
         } else {
@@ -138,13 +200,21 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
       return;
     }
 
+    const startAt = `${createForm.startAt}T00:00:00`;
+    const endAt = `${createForm.endAt}T23:59:59`;
+    const dateErr = validateVoucherDates(createForm.status, startAt, endAt);
+    if (dateErr) {
+      alert(dateErr);
+      return;
+    }
+
     const payload = {
       voucherCode: createForm.voucherCode.trim().toUpperCase(),
       discountPercent: Number(createForm.discountPercent),
       maxDiscountValue: Number(createForm.maxDiscountValue),
       minValueOfBooking: Number(createForm.minValueOfBooking),
-      startAt: `${createForm.startAt}T00:00:00`,
-      endAt: `${createForm.endAt}T23:59:59`,
+      startAt,
+      endAt,
       usageLimit: Number(createForm.usageLimit),
       usageCount: 0,
       status: createForm.status
@@ -307,11 +377,11 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
                           setEditForm({
                             voucherCode: v.voucherCode,
                             discountPercent: v.discountPercent,
-                            maxDiscountValue: v.maxDiscountValue ?? 0,
+                            maxDiscountValue: v.maxDiscountValue ?? '',
                             minValueOfBooking: v.minValueOfBooking ?? 0,
                             startAt: v.startAt ? v.startAt.slice(0, 10) : '',
                             endAt: v.endAt ? v.endAt.slice(0, 10) : '',
-                            usageLimit: v.usageLimit ?? 100,
+                            usageLimit: v.usageLimit ?? '',
                             status: v.status || 'ACTIVE'
                           });
                         }}
@@ -438,110 +508,135 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
       )}
 
       {/* MODAL 2: CẬP NHẬT VOUCHER */}
-      {editingVoucher && (
-        <div className="overlay" onMouseDown={e => e.target === e.currentTarget && setEditingVoucher(null)}>
-          <div className="modal">
-            <header>
-              <div>
-                <p>CẬP NHẬT VOUCHER</p>
-                <h2>#{editingVoucher.id ?? editingVoucher.voucherId}: {editingVoucher.voucherCode}</h2>
+      {editingVoucher && (() => {
+        const locked = isUsedVoucher(editingVoucher);
+        return (
+          <div className="overlay" onMouseDown={e => e.target === e.currentTarget && setEditingVoucher(null)}>
+            <div className="modal">
+              <header>
+                <div>
+                  <p>CẬP NHẬT VOUCHER</p>
+                  <h2>#{editingVoucher.id ?? editingVoucher.voucherId}: {editingVoucher.voucherCode}</h2>
+                </div>
+                <button className="close" onClick={() => setEditingVoucher(null)}>×</button>
+              </header>
+
+              {locked && (
+                <div style={{
+                  margin: '16px 24px 0',
+                  padding: '10px 14px',
+                  backgroundColor: '#fef3c7',
+                  color: '#92400e',
+                  borderRadius: 8,
+                  fontSize: 13
+                }}>
+                  Voucher đã có <b>{editingVoucher.usageCount}</b> lượt sử dụng — chỉ có thể thay đổi trạng thái hoặc vô hiệu hóa.
+                </div>
+              )}
+
+              <div className="form-grid">
+                <label className="wide">
+                  Mã voucher *
+                  <input
+                    disabled={locked}
+                    value={editForm.voucherCode}
+                    onChange={e => setEditForm({ ...editForm, voucherCode: e.target.value.toUpperCase() })}
+                  />
+                </label>
+
+                <label>
+                  Mức giảm giá (%) *
+                  <input
+                    disabled={locked}
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={editForm.discountPercent}
+                    onChange={e => setEditForm({ ...editForm, discountPercent: Number(e.target.value) })}
+                  />
+                </label>
+
+                <label>
+                  Giảm tối đa (VNĐ)
+                  <input
+                    disabled={locked}
+                    type="number"
+                    placeholder="Để trống nếu không giới hạn"
+                    value={editForm.maxDiscountValue}
+                    onChange={e => setEditForm({ ...editForm, maxDiscountValue: e.target.value === '' ? '' : Number(e.target.value) })}
+                  />
+                </label>
+
+                <label>
+                  Đơn tối thiểu (VNĐ)
+                  <input
+                    disabled={locked}
+                    type="number"
+                    value={editForm.minValueOfBooking}
+                    onChange={e => setEditForm({ ...editForm, minValueOfBooking: Number(e.target.value) })}
+                  />
+                </label>
+
+                <label>
+                  Giới hạn lượt dùng
+                  <input
+                    disabled={locked}
+                    type="number"
+                    placeholder="Để trống nếu không giới hạn"
+                    value={editForm.usageLimit}
+                    onChange={e => setEditForm({ ...editForm, usageLimit: e.target.value === '' ? '' : Number(e.target.value) })}
+                  />
+                </label>
+
+                <label>
+                  Ngày bắt đầu *
+                  <input
+                    disabled={locked}
+                    type="date"
+                    value={editForm.startAt}
+                    onChange={e => setEditForm({ ...editForm, startAt: e.target.value })}
+                  />
+                </label>
+
+                <label>
+                  Ngày kết thúc *
+                  <input
+                    disabled={locked}
+                    type="date"
+                    value={editForm.endAt}
+                    onChange={e => setEditForm({ ...editForm, endAt: e.target.value })}
+                  />
+                </label>
+
+                <label className="wide">
+                  Trạng thái
+                  <select
+                    value={editForm.status}
+                    onChange={e => setEditForm({ ...editForm, status: e.target.value })}
+                  >
+                    {statusOptions(VOUCHER_STATUS).map(o => (
+                      <option key={o.value} value={o.value}>{o.label} ({o.value})</option>
+                    ))}
+                  </select>
+                </label>
               </div>
-              <button className="close" onClick={() => setEditingVoucher(null)}>×</button>
-            </header>
 
-            <div className="form-grid">
-              <label className="wide">
-                Mã voucher *
-                <input
-                  value={editForm.voucherCode}
-                  onChange={e => setEditForm({ ...editForm, voucherCode: e.target.value.toUpperCase() })}
-                />
-              </label>
-
-              <label>
-                Mức giảm giá (%) *
-                <input
-                  type="number"
-                  min="1"
-                  max="100"
-                  value={editForm.discountPercent}
-                  onChange={e => setEditForm({ ...editForm, discountPercent: Number(e.target.value) })}
-                />
-              </label>
-
-              <label>
-                Giảm tối đa (VNĐ) *
-                <input
-                  type="number"
-                  value={editForm.maxDiscountValue}
-                  onChange={e => setEditForm({ ...editForm, maxDiscountValue: Number(e.target.value) })}
-                />
-              </label>
-
-              <label>
-                Đơn tối thiểu (VNĐ)
-                <input
-                  type="number"
-                  value={editForm.minValueOfBooking}
-                  onChange={e => setEditForm({ ...editForm, minValueOfBooking: Number(e.target.value) })}
-                />
-              </label>
-
-              <label>
-                Giới hạn lượt dùng
-                <input
-                  type="number"
-                  value={editForm.usageLimit}
-                  onChange={e => setEditForm({ ...editForm, usageLimit: Number(e.target.value) })}
-                />
-              </label>
-
-              <label>
-                Ngày bắt đầu *
-                <input
-                  type="date"
-                  value={editForm.startAt}
-                  onChange={e => setEditForm({ ...editForm, startAt: e.target.value })}
-                />
-              </label>
-
-              <label>
-                Ngày kết thúc *
-                <input
-                  type="date"
-                  value={editForm.endAt}
-                  onChange={e => setEditForm({ ...editForm, endAt: e.target.value })}
-                />
-              </label>
-
-              <label className="wide">
-                Trạng thái
-                <select
-                  value={editForm.status}
-                  onChange={e => setEditForm({ ...editForm, status: e.target.value })}
+              <footer>
+                <Button
+                  tone="danger"
+                  onClick={handleDeleteVoucher}
+                  disabled={locked && editingVoucher.status === 'DISABLED'}
                 >
-                  {statusOptions(VOUCHER_STATUS).map(o => (
-                    <option key={o.value} value={o.value}>{o.label} ({o.value})</option>
-                  ))}
-                </select>
-              </label>
+                  {locked ? 'Vô hiệu hóa' : 'Xóa voucher'}
+                </Button>
+                <div className="spacer" />
+                <Button tone="secondary" onClick={() => setEditingVoucher(null)}>Hủy</Button>
+                <Button onClick={handleSave}>Lưu thay đổi</Button>
+              </footer>
             </div>
-
-            <footer>
-              <Button
-                tone="danger"
-                onClick={handleDeleteVoucher}
-                disabled={editingVoucher.status === 'DISABLED'}
-              >
-                Vô hiệu hóa
-              </Button>
-              <div className="spacer" />
-              <Button tone="secondary" onClick={() => setEditingVoucher(null)}>Hủy</Button>
-              <Button onClick={handleSave}>Lưu thay đổi</Button>
-            </footer>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </ListPage>
   );
 }

@@ -29,6 +29,8 @@ export function RoomDrawer({
   const [isEditing, setIsEditing] = useState(false);
   const [roomNumber, setRoomNumber] = useState('');
   const [roomName, setRoomName] = useState('');
+  const [roomTypeId, setRoomTypeId] = useState<number | undefined>(undefined);
+  const [roomTypes, setRoomTypes] = useState<{ id: number; name: string }[]>([]);
   const [basePrice, setBasePrice] = useState<number>(0);
   const [status, setStatus] = useState('ACTIVE');
   const [imageUrl, setImageUrl] = useState('');
@@ -45,6 +47,7 @@ export function RoomDrawer({
         // Nạp sẵn dữ liệu vào form chỉnh sửa
         setRoomNumber(res.data.roomNumber || '');
         setRoomName(res.data.roomName || '');
+        setRoomTypeId(res.data.roomTypeID);
         setBasePrice(res.data.basePrice || 0);
         setStatus(res.data.status || 'ACTIVE');
         setImageUrl(res.data.imageUrl || '');
@@ -56,6 +59,19 @@ export function RoomDrawer({
       })
       .finally(() => setLoading(false));
   };
+
+  useEffect(() => {
+    axios.get(`${API_URL}/manager/rooms/room-types`)
+      .then(res => {
+        if (Array.isArray(res.data)) {
+          setRoomTypes(res.data.map((rt: any) => ({
+            id: Number(rt.id ?? rt.roomTypeID),
+            name: String(rt.name ?? rt.typeName ?? ''),
+          })));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (roomId) {
@@ -84,7 +100,7 @@ export function RoomDrawer({
       imageUrl: imageUrl.trim() || null,
       description: description.trim(),
       floorId: detail?.floorID,
-      roomTypeId: detail?.roomTypeID
+      roomTypeId: roomTypeId ?? detail?.roomTypeID
     })
       .then(() => {
         toast('Cập nhật thông tin phòng thành công!');
@@ -305,6 +321,21 @@ export function RoomDrawer({
                     placeholder="VD: Deluxe Garden View"
                   />
                 </label>
+
+                {roomTypes.length > 0 && (
+                  <label className="wide">
+                    Loại phòng
+                    <select
+                      value={roomTypeId ?? detail.roomTypeID}
+                      onChange={e => setRoomTypeId(Number(e.target.value))}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}
+                    >
+                      {roomTypes.map(rt => (
+                        <option key={rt.id} value={rt.id}>{rt.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
 
                 <label className="wide">
                   Đơn giá lưu trú (₫ / đêm) *

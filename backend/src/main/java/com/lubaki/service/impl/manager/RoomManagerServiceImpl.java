@@ -24,6 +24,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -59,12 +60,15 @@ public class RoomManagerServiceImpl implements RoomService {
         Room r = roomRepository.findById(roomId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng với ID: " + roomId));
 
-        // QTG-03, QTH-01: nếu phòng đang có đơn chưa hoàn tất thì không được ngưng phục vụ hoặc đổi số phòng/giá/loại phòng
-        boolean hasBookings = bookingDetailRepository.hasActiveOrUpcomingBookings(roomId, LocalDate.now());
-        if (hasBookings) {
+        // QTG-03, QTH-01, UC38: nếu phòng đang có đơn chưa hoàn tất thì chặn và liệt kê mã đơn bị ảnh hưởng
+        List<Integer> blockingIds = bookingDetailRepository.findActiveOrUpcomingBookingIds(roomId, LocalDate.now());
+        if (!blockingIds.isEmpty()) {
+            String affectedOrders = blockingIds.stream()
+                    .map(id -> "#" + id)
+                    .collect(Collectors.joining(", "));
             if (room.getStatus() != null && room.getStatus() != RoomStatus.ACTIVE && r.getStatus() == RoomStatus.ACTIVE) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Phòng đang có đơn đặt phòng chưa hoàn tất, không thể chuyển sang bảo trì hoặc tạm ngưng.");
+                        "Phòng đang có đơn đặt phòng chưa hoàn tất (" + affectedOrders + "), không thể chuyển sang bảo trì hoặc tạm ngưng.");
             }
             boolean priceChanged = room.getBasePrice() != null && r.getBasePrice() != null
                     && room.getBasePrice().compareTo(r.getBasePrice()) != 0;
@@ -73,7 +77,7 @@ public class RoomManagerServiceImpl implements RoomService {
                     && r.getRoomType() != null && !Objects.equals(room.getRoomType().getId(), r.getRoomType().getId());
             if (priceChanged || numberChanged || typeChanged) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Phòng đang có đơn đặt phòng chưa hoàn tất, chỉ được sửa mô tả, tên phòng hoặc hình ảnh.");
+                        "Phòng đang có đơn chưa hoàn tất (" + affectedOrders + "), chỉ được sửa mô tả, tên phòng hoặc hình ảnh.");
             }
         }
 

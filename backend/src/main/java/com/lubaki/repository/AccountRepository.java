@@ -23,6 +23,7 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
     Optional<Account> findByEmail(String email);
     boolean existsByUserName(String userName);
     boolean existsByEmail(String email);
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Integer id);
 
     // 1. Lấy danh sách toàn bộ khách hàng kèm thống kê đặt phòng và chi tiêu
     @Query(value = """

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -43,11 +44,11 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã voucher '" + code + "' đã tồn tại.");
         }
         v.setVoucherCode(code);
-        validateVoucherFields(v);
-
         if (v.getStatus() == null) {
             v.setStatus(VoucherStatus.ACTIVE);
         }
+        validateVoucherFields(v);
+
         if (v.getUsageCount() == null) {
             v.setUsageCount(0);
         }
@@ -127,6 +128,19 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
         }
         if (v.getStartAt() == null || v.getEndAt() == null || v.getEndAt().isBefore(v.getStartAt())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thời gian kết thúc phải sau hoặc bằng thời gian bắt đầu.");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (v.getStatus() == VoucherStatus.UPCOMING && !v.getStartAt().isAfter(now)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Trạng thái 'Sắp diễn ra' chỉ hợp lệ khi thời gian bắt đầu ở tương lai.");
+        }
+        if (v.getStatus() == VoucherStatus.ACTIVE && (now.isBefore(v.getStartAt()) || now.isAfter(v.getEndAt()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Trạng thái 'Đang hoạt động' chỉ hợp lệ khi hiện tại nằm trong thời gian hiệu lực.");
+        }
+        if (v.getStatus() == VoucherStatus.EXPIRED && !now.isAfter(v.getEndAt())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Trạng thái 'Hết hạn' chỉ hợp lệ khi đã qua thời gian kết thúc.");
         }
     }
 

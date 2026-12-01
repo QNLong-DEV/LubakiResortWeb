@@ -28,5 +28,7 @@ public class ChatEventPublisher {
         messagingTemplate.convertAndSend(ChatTopics.conversation(event.conversationId()), payload);
         // Danh sách hộp thoại của khách: cập nhật tin cuối, số tin chưa đọc
         messagingTemplate.convertAndSend(ChatTopics.customer(event.customerId()), payload);
+        // Màn hình quản lý: nhận tin mới và hội thoại mới theo thời gian thực
+        messagingTemplate.convertAndSend(ChatTopics.MANAGER_CONVERSATIONS, payload);
     }
 }

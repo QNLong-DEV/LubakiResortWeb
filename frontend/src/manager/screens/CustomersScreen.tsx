@@ -52,7 +52,7 @@ export function CustomersScreen({ openForm }: { openForm?: (name: string) => voi
           <Search 
             value={search} 
             onChange={v => { setSearch(v); setPage(1); }} 
-            placeholder="Tìm tên, email, số điện thoại..."
+            placeholder="Tìm mã (KH-...), tên, email, số điện thoại..."
           />
           <select 
             value={statusFilter} 

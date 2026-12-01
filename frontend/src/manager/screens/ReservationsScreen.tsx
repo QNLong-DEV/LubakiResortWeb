@@ -4,7 +4,7 @@ import { Search, Badge, ListPage, Pagination, Button } from '../components/UI';
 import { BookingDTO } from '../types';
 import { BOOKING_STATUS, statusMeta, statusOptions } from '../statuses';
 import { CreateBookingModal } from '../components/CreateBookingModal';
-import { API_URL } from '../utils/managerAuth';
+import { API_URL, DEFAULT_ROOM_TYPE_GROUPS, fetchRoomTypeGroups } from '../utils/managerAuth';
 import axios from 'axios';
 
 function getStatusTone(status?: string) {
@@ -128,6 +128,7 @@ export function ReservationsScreen({
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [roomTypeFilter, setRoomTypeFilter] = useState('ALL');
+  const [roomTypeGroups, setRoomTypeGroups] = useState<string[]>(DEFAULT_ROOM_TYPE_GROUPS);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [priceRange, setPriceRange] = useState('ALL');
@@ -149,6 +150,10 @@ export function ReservationsScreen({
   useEffect(() => {
     fetchBookings();
   }, [refreshKey]);
+
+  useEffect(() => {
+    fetchRoomTypeGroups().then(setRoomTypeGroups);
+  }, []);
 
   const removeAccents = (str: string) => {
     if (!str) return '';
@@ -242,10 +247,9 @@ export function ReservationsScreen({
             style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
           >
             <option value="ALL">Tất cả loại phòng</option>
-            <option value="Standard">Standard</option>
-            <option value="VIP">VIP</option>
-            <option value="Luxury">Luxury</option>
-            <option value="President">President</option>
+            {roomTypeGroups.map(name => (
+              <option key={name} value={name}>{name}</option>
+            ))}
           </select>
 
           {/* Lọc trạng thái */}

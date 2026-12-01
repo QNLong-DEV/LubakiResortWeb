@@ -6,7 +6,7 @@ import { BookingDTO, RoomDTO } from '../types';
 import { RoomDrawer } from '../components/RoomDrawer';
 import { CreateRoomModal } from '../components/CreateRoomModal';
 import { RoomCalendar } from '../components/RoomCalendar';
-import { API_URL } from '../utils/managerAuth';
+import { API_URL, DEFAULT_ROOM_TYPE_GROUPS, fetchRoomTypeGroups } from '../utils/managerAuth';
 import axios from 'axios';
 
 export const DEFAULT_ROOM_IMAGES: Record<string, string> = {
@@ -47,7 +47,8 @@ export function RoomsScreen({
 
   // Bộ lọc
   const [searchQuery, setSearchQuery] = useState<string>('');      
-  const [typeFilter, setTypeFilter] = useState<string>('ALL');      
+  const [typeFilter, setTypeFilter] = useState<string>('ALL');
+  const [roomTypeGroups, setRoomTypeGroups] = useState<string[]>(DEFAULT_ROOM_TYPE_GROUPS);
   const [statusFilter, setStatusFilter] = useState<string>('ALL'); 
   const [priceFilter, setPriceFilter] = useState<string>('ALL');
   
@@ -72,6 +73,10 @@ export function RoomsScreen({
   useEffect(() => {
     fetchRooms();
   }, [refreshKey]);
+
+  useEffect(() => {
+    fetchRoomTypeGroups().then(setRoomTypeGroups);
+  }, []);
 
   // Hàm tiện ích: Bỏ dấu tiếng Việt để người dùng gõ "vuon" vẫn tìm ra "vườn"
   const removeAccents = (str: string) => {
@@ -146,10 +151,9 @@ export function RoomsScreen({
             style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
           >
             <option value="ALL">Tất cả loại phòng</option>
-            <option value="Standard">Standard</option>
-            <option value="VIP">VIP</option>
-            <option value="Luxury">Luxury</option>
-            <option value="President">President</option>
+            {roomTypeGroups.map(name => (
+              <option key={name} value={name}>{name}</option>
+            ))}
           </select>
 
           {/* Dropdown trạng thái */}

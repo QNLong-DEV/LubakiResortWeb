@@ -80,6 +80,12 @@ public class BookingManagerServiceImpl implements BookingService {
         if (status == BookingStatus.REJECTED && trimmedReason.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập lý do từ chối đơn đặt phòng.");
         }
+        // QTE-05: còn hóa đơn chênh lệch chưa thu/hoàn tiền thì yêu cầu xử lý trước khi Check-out
+        if (status == BookingStatus.CHECKED_OUT && invoiceRepository.existsByBooking_IdAndInvoiceTypeAndStatus(
+                bookingId, InvoiceType.ADJUSTMENT, InvoiceStatus.UNPAID)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Đơn còn hóa đơn chênh lệch chưa thu/hoàn tiền. Vui lòng xác nhận trước khi trả phòng.");
+        }
 
         bookingRepository.updateStatus(bookingId, status.name());
 
