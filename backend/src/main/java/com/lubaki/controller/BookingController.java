@@ -18,7 +18,9 @@ import com.lubaki.service.CustomerBookingService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
+import com.lubaki.security.CustomUserDetails;
+import com.lubaki.security.SecurityUtils;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import java.util.List;
 
 @RestController
@@ -44,61 +46,74 @@ public class BookingController {
         this.bookingModificationService = bookingModificationService;
     }
 
-    // API #8 - GET /api/bookings?accountId=1 : lịch sử đặt phòng của khách, mới nhất trước
     @GetMapping
-    public List<CustomerOrderResponse> getMyBookings(@RequestParam("accountId") Integer accountId) {
+    public List<CustomerOrderResponse> getMyBookings(@RequestParam("accountId") Integer accountId,
+                                                     @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
         return customerBookingQueryService.getMyBookings(accountId);
     }
 
-    // API #9 - GET /api/bookings/{id}?accountId=1 : chi tiết đơn; đơn của người khác trả 404
     @GetMapping("/{id}")
     public CustomerOrderResponse getMyBooking(@PathVariable("id") Integer id,
-                                              @RequestParam("accountId") Integer accountId) {
+                                              @RequestParam("accountId") Integer accountId,
+                                              @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
         return customerBookingQueryService.getMyBooking(id, accountId);
     }
 
-    // API #5 - Khách tạo đơn đặt phòng: đơn PENDING + hóa đơn BOOKING (UNPAID), giữ phòng 15 phút
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CreateBookingResponse createBooking(@Valid @RequestBody CreateBookingRequest request) {
+    public CreateBookingResponse createBooking(@Valid @RequestBody CreateBookingRequest request,
+                                               @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, request.accountId());
         return customerBookingService.createBooking(request);
     }
 
     @PostMapping("/quote")
-    public BookingQuoteResponse quote(@Valid @RequestBody BookingQuoteRequest request) {
+    public BookingQuoteResponse quote(@Valid @RequestBody BookingQuoteRequest request,
+                                      @AuthenticationPrincipal CustomUserDetails principal) {
+        if (request.accountId() != null) {
+            SecurityUtils.requireSelf(principal, request.accountId());
+        }
         return bookingQuoteService.quote(request);
     }
 
-    // UC13 - Xem trước khi cập nhật đơn: kiểm tra quy tắc, trả đơn mới và chênh lệch. Không ghi database
     @PostMapping("/{id}/modification/quote")
     public BookingModificationResponse previewModification(@PathVariable("id") Integer id,
-                                                           @Valid @RequestBody UpdateBookingRequest request) {
+                                                           @Valid @RequestBody UpdateBookingRequest request,
+                                                           @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, request.accountId());
         return bookingModificationService.preview(id, request);
     }
 
-    // UC13 - Xác nhận cập nhật đơn: lưu đơn mới, isModified = true, lập hóa đơn chênh lệch nếu đơn đã thanh toán
     @PutMapping("/{id}")
     public BookingModificationResponse updateBooking(@PathVariable("id") Integer id,
-                                                     @Valid @RequestBody UpdateBookingRequest request) {
+                                                     @Valid @RequestBody UpdateBookingRequest request,
+                                                     @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, request.accountId());
         return bookingModificationService.apply(id, request);
     }
 
     @GetMapping("/cancellations")
-    public List<BookingCancellationResponse> getCancellations(@RequestParam("accountId") Integer accountId) {
+    public List<BookingCancellationResponse> getCancellations(@RequestParam("accountId") Integer accountId,
+                                                              @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
         return cancellationService.getByAccount(accountId);
     }
 
-    // UC16 - Xem trước phí phạt và số tiền hoàn lại theo QTD-01 trước khi hủy
     @GetMapping("/{id}/cancellation-quote")
     public CancellationQuoteResponse previewCancellation(@PathVariable("id") Integer id,
-                                                           @RequestParam("accountId") Integer accountId) {
+                                                         @RequestParam("accountId") Integer accountId,
+                                                         @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
         return cancellationService.previewCancellation(id, accountId);
     }
 
-    // UC16 - Khách hàng hủy đơn đặt phòng: cập nhật CANCELLED, hoàn lượt voucher, gửi email xác nhận
     @PostMapping("/{id}/cancel")
     public BookingCancellationResponse cancelBooking(@PathVariable("id") Integer id,
-                                                     @Valid @RequestBody CancelBookingRequest request) {
+                                                     @Valid @RequestBody CancelBookingRequest request,
+                                                     @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, request.accountId());
         return cancellationService.cancelByCustomer(id, request);
     }
 }

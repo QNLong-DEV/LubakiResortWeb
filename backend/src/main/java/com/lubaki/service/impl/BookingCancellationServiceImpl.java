@@ -22,6 +22,7 @@ import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.BookingCancellationService;
 import com.lubaki.service.EmailService;
+import com.lubaki.service.manager.ActivityLogManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,7 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
     private final VoucherRepository voucherRepository;
     private final InvoiceRepository invoiceRepository;
     private final EmailService emailService;
+    private final ActivityLogManagerService activityLogManagerService;
 
     /**
      * Tài khoản quản lý ghi nhận thao tác. Có truyền ID thì ID đó phải là tài khoản quản lý;
@@ -307,7 +309,15 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
             voucherRepository.releaseUsage(voucher.getId());
         }
 
-        return BookingCancellationResponse.from(cancellationRepository.save(cancellation));
+        BookingCancellation saved = cancellationRepository.save(cancellation);
+        activityLogManagerService.record(
+                "Ghi nhận khách không đến",
+                "Đơn #" + bookingId,
+                saved.getNote() != null ? saved.getNote() : "Khách không đến (No-show)",
+                "status=" + oldStatus,
+                "status=CANCELLED, penaltyAmount=" + penaltyAmount
+        );
+        return BookingCancellationResponse.from(saved);
     }
 
     @Override

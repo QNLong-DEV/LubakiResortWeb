@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Button } from './UI';
 import { CustomerDTO } from '../types';
+import { API_URL, getErrorMessage, toLocalDateString } from '../utils/managerAuth';
 
 interface RoomOption {
   id: number;
@@ -44,23 +45,23 @@ export function CreateBookingModal({
   const [email, setEmail] = useState('');
   const [roomId, setRoomId] = useState<number>(DEFAULT_ROOMS[0].id);
   
-  // Mặc định ngày hôm nay và ngày mai
-  const today = new Date().toISOString().split('T')[0];
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+  // Mặc định ngày hôm nay và ngày mai theo giờ máy hiện tại
+  const today = toLocalDateString(new Date());
+  const tomorrow = toLocalDateString(new Date(Date.now() + 86400000));
   const [checkInDate, setCheckInDate] = useState(today);
   const [checkOutDate, setCheckOutDate] = useState(tomorrow);
   const [amountOfPeople, setAmountOfPeople] = useState(2);
   const [submitting, setSubmitting] = useState(false);
-  const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
+  const [showCreateConfirm, setShowCreateConfirm] = useState(false);
 
   useEffect(() => {
     const fetchRooms = async () => {
       try {
         let res;
         try {
-          res = await axios.get('http://localhost:8080/api/manager/bookings/rooms');
+          res = await axios.get(`${API_URL}/manager/bookings/rooms`);
         } catch {
-          res = await axios.get('http://localhost:8080/api/rooms');
+          res = await axios.get(`${API_URL}/rooms`);
         }
 
         if (res && Array.isArray(res.data) && res.data.length > 0) {
@@ -86,7 +87,7 @@ export function CreateBookingModal({
 
     fetchRooms();
 
-    axios.get<CustomerDTO[]>('http://localhost:8080/api/manager/customers')
+    axios.get<CustomerDTO[]>(`${API_URL}/manager/customers`)
       .then(res => {
         const list = Array.isArray(res.data) ? res.data : [];
         setCustomers(list);
@@ -129,13 +130,13 @@ export function CreateBookingModal({
       return;
     }
 
-    // Hiện hộp thoại xác nhận thanh toán trước khi gửi tạo đơn
-    setShowPaymentConfirm(true);
+    // Hiện hộp thoại xác nhận trước khi gửi tạo đơn
+    setShowCreateConfirm(true);
   };
 
-  const handleConfirmPayment = () => {
+  const handleConfirmCreate = () => {
     setSubmitting(true);
-    axios.post('http://localhost:8080/api/manager/bookings', {
+    axios.post(`${API_URL}/manager/bookings`, {
       accountId: Number(accountId),
       nameOfCustomer: customerName.trim(),
       phoneOfCustomer: phone.trim(),
@@ -148,14 +149,14 @@ export function CreateBookingModal({
     })
       .then(() => {
         toast('Tạo đặt phòng mới thành công!');
-        setShowPaymentConfirm(false);
+        setShowCreateConfirm(false);
         onSuccess();
         close();
       })
       .catch(err => {
         console.error('Lỗi khi tạo đặt phòng:', err);
-        setShowPaymentConfirm(false);
-        toast(err?.response?.data?.message || 'Không thể tạo đặt phòng, vui lòng thử lại.');
+        setShowCreateConfirm(false);
+        toast(getErrorMessage(err, 'Không thể tạo đặt phòng, vui lòng thử lại.'));
       })
       .finally(() => {
         setSubmitting(false);
@@ -338,24 +339,24 @@ export function CreateBookingModal({
         </form>
       </div>
 
-      {/* Hộp thoại thông báo Xác nhận thanh toán */}
-      {showPaymentConfirm && (
+      {/* Hộp thoại xác nhận tạo đơn tại quầy */}
+      {showCreateConfirm && (
         <div
           className="overlay"
           style={{ zIndex: 30 }}
-          onMouseDown={e => !submitting && e.target === e.currentTarget && setShowPaymentConfirm(false)}
+          onMouseDown={e => !submitting && e.target === e.currentTarget && setShowCreateConfirm(false)}
         >
           <div className="modal" style={{ maxWidth: 420 }}>
             <header>
               <div>
-                <p>XÁC NHẬN ĐƠN ĐẶT PHÒNG</p>
-                <h2>Xác nhận thanh toán</h2>
+                <p>TẠO ĐƠN TẠI QUẦY</p>
+                <h2>Xác nhận tạo đặt phòng</h2>
               </div>
               <button
                 className="close"
                 type="button"
                 disabled={submitting}
-                onClick={() => setShowPaymentConfirm(false)}
+                onClick={() => setShowCreateConfirm(false)}
               >
                 ×
               </button>
@@ -363,7 +364,7 @@ export function CreateBookingModal({
 
             <div style={{ padding: '20px 24px', fontSize: 13, color: '#334155', lineHeight: 1.6 }}>
               <p style={{ margin: '0 0 10px' }}>
-                Bạn có chắc chắn muốn <b>xác nhận thanh toán</b> và tạo đơn đặt phòng này không?
+                Đơn sẽ được tạo ở trạng thái <b>Chờ thanh toán</b>. Sau khi thu tiền tại quầy, bạn có thể bấm xác nhận trong chi tiết đơn.
               </p>
               <div style={{
                 background: '#f8fafc',
@@ -384,7 +385,7 @@ export function CreateBookingModal({
                 tone="secondary"
                 type="button"
                 disabled={submitting}
-                onClick={() => setShowPaymentConfirm(false)}
+                onClick={() => setShowCreateConfirm(false)}
               >
                 Hủy
               </Button>
@@ -392,9 +393,9 @@ export function CreateBookingModal({
                 tone="primary"
                 type="button"
                 disabled={submitting}
-                onClick={handleConfirmPayment}
+                onClick={handleConfirmCreate}
               >
-                {submitting ? 'Đang xử lý...' : 'Xác nhận'}
+                {submitting ? 'Đang xử lý...' : 'Tạo đơn'}
               </Button>
             </footer>
           </div>

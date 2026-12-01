@@ -3,6 +3,7 @@ import axios from 'axios';
 import { CustomerDTO, BookingDTO } from '../types';
 import { Button, Badge } from './UI';
 import { ACCOUNT_STATUS, BOOKING_STATUS, statusMeta, statusOptions } from '../statuses';
+import { API_URL } from '../utils/managerAuth';
 
 export function CustomerDrawer({
   customer,
@@ -51,7 +52,7 @@ export function CustomerDrawer({
   // Tải lịch sử đặt phòng của khách hàng
   useEffect(() => {
     setLoadingBookings(true);
-    axios.get(`http://localhost:8080/api/manager/customers/${customer.accountID}/bookings`)
+    axios.get(`${API_URL}/manager/customers/${customer.accountID}/bookings`)
       .then(res => setBookings(Array.isArray(res.data) ? res.data : []))
       .catch(console.error)
       .finally(() => setLoadingBookings(false));
@@ -64,7 +65,7 @@ export function CustomerDrawer({
       return;
     }
     setSaving(true);
-    axios.put(`http://localhost:8080/api/manager/customers/${customer.accountID}`, {
+    axios.put(`${API_URL}/manager/customers/${customer.accountID}`, {
       ...form,
       firstName: form.firstName.trim(),
       lastName: form.lastName.trim(),
@@ -93,7 +94,7 @@ export function CustomerDrawer({
 
     if (!window.confirm(confirmMsg)) return;
 
-    axios.put(`http://localhost:8080/api/manager/customers/${customer.accountID}/status?status=${nextStatus}`)
+    axios.put(`${API_URL}/manager/customers/${customer.accountID}/status?status=${nextStatus}`)
       .then(() => onStatusChange())
       .catch(err => {
         console.error('Lỗi đổi trạng thái:', err);
@@ -119,10 +120,10 @@ export function CustomerDrawer({
             /* --- FORM CHỈNH SỬA (dùng .form-grid có sẵn của hệ thống) --- */
             <div className="form-grid" style={{ padding: 0 }}>
               <label>
-                Họ và tên đệm *
+                Họ *
                 <input
-                  value={form.lastName}
-                  onChange={e => updateForm('lastName', e.target.value)}
+                  value={form.firstName}
+                  onChange={e => updateForm('firstName', e.target.value)}
                   placeholder="VD: Nguyễn Văn"
                 />
               </label>
@@ -130,8 +131,8 @@ export function CustomerDrawer({
               <label>
                 Tên *
                 <input
-                  value={form.firstName}
-                  onChange={e => updateForm('firstName', e.target.value)}
+                  value={form.lastName}
+                  onChange={e => updateForm('lastName', e.target.value)}
                   placeholder="VD: An"
                 />
               </label>

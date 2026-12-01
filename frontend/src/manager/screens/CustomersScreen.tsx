@@ -5,6 +5,7 @@ import { Badge, Search, ListPage, Pagination } from '../components/UI';
 import { CustomerDTO } from '../types';
 import { ACCOUNT_STATUS, statusMeta, statusOptions } from '../statuses';
 import { CustomerDrawer } from '../components/CustomerDrawer';
+import { API_URL } from '../utils/managerAuth';
 
 export function CustomersScreen({ openForm }: { openForm?: (name: string) => void }) {
   const [customers, setCustomers] = useState<CustomerDTO[]>([]);
@@ -16,7 +17,7 @@ export function CustomersScreen({ openForm }: { openForm?: (name: string) => voi
 
   // 1. Tải danh sách khách hàng từ Backend
   const loadCustomers = () => {
-    axios.get('http://localhost:8080/api/manager/customers')
+    axios.get(`${API_URL}/manager/customers`)
       .then(res => setCustomers(Array.isArray(res.data) ? res.data : []))
       .catch(console.error);
   };
@@ -133,7 +134,7 @@ export function CustomersScreen({ openForm }: { openForm?: (name: string) => voi
           close={() => setSelectedCustomer(null)}
           onStatusChange={() => {
             loadCustomers();
-            axios.get(`http://localhost:8080/api/manager/customers/${selectedCustomer.accountID}`)
+            axios.get(`${API_URL}/manager/customers/${selectedCustomer.accountID}`)
               .then(res => {
                 if (res.data) setSelectedCustomer(res.data);
               })

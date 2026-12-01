@@ -50,6 +50,8 @@ export default function ManagerApp() {
   const [drawer, setDrawer] = useState<Reservation | BookingDTO | any>(null);
   const [form, setForm] = useState<string>('');
   const [toast, setToast] = useState<string>('');
+  // Tăng giá trị này mỗi khi thao tác ở drawer để Dashboard / Danh sách đơn / Lịch phòng tự tải lại
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Thông tin tài khoản quản lý hiện tại (ưu tiên phiên đăng nhập MANAGER, mặc định lấy manager1 id=18)
   const [managerAccount, setManagerAccount] = useState<ManagerAccount>(
@@ -121,11 +123,11 @@ export default function ManagerApp() {
   const currentScreen = useMemo(() => {
     switch (page) {
       case 'Tổng quan':
-        return <DashboardScreen openReservation={setDrawer} managerName={shortName} />;
+        return <DashboardScreen openReservation={setDrawer} managerName={shortName} refreshKey={refreshKey} />;
       case 'Quản lý đặt phòng':
-        return <ReservationsScreen open={setDrawer as any} />;
+        return <ReservationsScreen open={setDrawer as any} refreshKey={refreshKey} toast={showToast} />;
       case 'Quản lý phòng':
-        return <RoomsScreen openForm={setForm} />;
+        return <RoomsScreen openForm={setForm} openReservation={setDrawer} toast={showToast} refreshKey={refreshKey} />;
       case 'Quản lý khách hàng':
         return <CustomersScreen openForm={setForm} />;
       case 'Quản lý dịch vụ':
@@ -147,9 +149,9 @@ export default function ManagerApp() {
           />
         );
       default:
-        return <DashboardScreen openReservation={setDrawer} managerName={shortName} />;
+        return <DashboardScreen openReservation={setDrawer} managerName={shortName} refreshKey={refreshKey} />;
     }
-  }, [page, managerAccount, shortName]);
+  }, [page, managerAccount, shortName, refreshKey]);
 
   return (
     <div className={`app ${collapsed ? 'collapsed' : ''}`}>
@@ -267,6 +269,7 @@ export default function ManagerApp() {
           item={drawer}
           close={() => setDrawer(null)}
           toast={showToast}
+          onRefresh={() => setRefreshKey((k) => k + 1)}
         />
       )}
 

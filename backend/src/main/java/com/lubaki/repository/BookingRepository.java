@@ -59,8 +59,8 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
             b.createdAt AS createdAt,
             b.accountID AS accountID,
             b.voucherID AS voucherID,
-            r.roomNumber AS roomNumber,
-            rt.typeName AS roomTypeName
+            GROUP_CONCAT(DISTINCT r.roomNumber ORDER BY r.roomNumber SEPARATOR ', ') AS roomNumber,
+            GROUP_CONCAT(DISTINCT rt.typeName ORDER BY rt.typeName SEPARATOR ', ') AS roomTypeName
         FROM Bookings b
         LEFT JOIN BookingDetails bd ON bd.bookingID = b.bookingID
         LEFT JOIN Rooms r ON bd.roomID = r.roomID
@@ -92,8 +92,8 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
             b.createdAt AS createdAt,
             b.accountID AS accountID,
             b.voucherID AS voucherID,
-            r.roomNumber AS roomNumber,
-            rt.typeName AS roomTypeName
+            GROUP_CONCAT(DISTINCT r.roomNumber ORDER BY r.roomNumber SEPARATOR ', ') AS roomNumber,
+            GROUP_CONCAT(DISTINCT rt.typeName ORDER BY rt.typeName SEPARATOR ', ') AS roomTypeName
         FROM Bookings b
         LEFT JOIN BookingDetails bd ON bd.bookingID = b.bookingID
         LEFT JOIN Rooms r ON bd.roomID = r.roomID
@@ -122,7 +122,8 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
             ef.amountOfFee AS amount,
             ef.note AS note,
             tf.typeName AS typeName,
-            ef.invoiceID AS invoiceID
+            ef.invoiceID AS invoiceID,
+            (SELECT ei.imgUrl FROM EvidenceImgs ei WHERE ei.feeID = ef.feeID LIMIT 1) AS evidenceImgUrl
         FROM ExtraFees ef
         JOIN TypeOfFees tf ON ef.typeOfFeeID = tf.typeOfFeeID
         WHERE ef.bookingID = :bookingID
@@ -265,8 +266,8 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
             b.createdAt AS createdAt,
             b.accountID AS accountID,
             b.voucherID AS voucherID,
-            r.roomNumber AS roomNumber,
-            rt.typeName AS roomTypeName
+            GROUP_CONCAT(DISTINCT r.roomNumber ORDER BY r.roomNumber SEPARATOR ', ') AS roomNumber,
+            GROUP_CONCAT(DISTINCT rt.typeName ORDER BY rt.typeName SEPARATOR ', ') AS roomTypeName
         FROM Bookings b
         LEFT JOIN BookingDetails bd ON bd.bookingID = b.bookingID
         LEFT JOIN Rooms r ON bd.roomID = r.roomID

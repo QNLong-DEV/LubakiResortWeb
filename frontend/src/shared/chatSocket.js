@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Client } from '@stomp/stompjs';
+import { getAccessToken } from './httpAuth';
 
 /*
  * Kết nối WebSocket (STOMP) dùng chung cho cả trang: một kết nối cho mọi hộp thoại.
@@ -46,6 +47,8 @@ const subscribeOnServer = (topic, entry) => {
 };
 
 export const connectChat = (accountId) => {
+    const token = getAccessToken();
+    if (!token) return;
     if (client && currentAccountId === accountId) return;
     disconnectChat();
 
@@ -53,8 +56,7 @@ export const connectChat = (accountId) => {
     hasConnectedOnce = false;
     client = new Client({
         brokerURL: WS_URL,
-        // Chưa có JWT: backend đọc accountId ở bước CONNECT để kiểm tra quyền nghe kênh
-        connectHeaders: { accountId: String(accountId) },
+        connectHeaders: { Authorization: `Bearer ${token}` },
         reconnectDelay: 3000,
         heartbeatIncoming: 10000,
         heartbeatOutgoing: 10000,

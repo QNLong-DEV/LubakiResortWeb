@@ -4,7 +4,7 @@ import { Button, Badge, Search, ListPage } from '../components/UI';
 import { ConversationDTO, ChatMessageDTO, BookingDTO } from '../types';
 import { BOOKING_STATUS, CONVERSATION_STATUS, statusMeta } from '../statuses';
 import { connectChat, subscribeTopic, chatTopics, onChatReconnect } from '../../shared/chatSocket';
-import { DEFAULT_MANAGER_ID, readManagerSession } from '../utils/managerAuth';
+import { API_URL, DEFAULT_MANAGER_ID, readManagerSession } from '../utils/managerAuth';
 
 // Đổi gói tin WebSocket từ backend sang đúng kiểu ChatMessageDTO của màn hình quản lý
 function mapSocketMessage(raw: any, conv: ConversationDTO): ChatMessageDTO {
@@ -38,7 +38,7 @@ export function MessagesScreen() {
 
   // 1. Tải danh sách hội thoại từ DB
   const loadConversations = () => {
-    axios.get('http://localhost:8080/api/manager/messages/conversations')
+    axios.get(`${API_URL}/manager/messages/conversations`)
       .then(res => {
         if (Array.isArray(res.data)) {
           setConversations(res.data);
@@ -53,12 +53,12 @@ export function MessagesScreen() {
 
   // 2. Tải tin nhắn của cuộc hội thoại đang chọn & đánh dấu đã đọc
   const loadMessages = (convId: number) => {
-    axios.get(`http://localhost:8080/api/manager/messages/conversations/${convId}`)
+    axios.get(`${API_URL}/manager/messages/conversations/${convId}`)
       .then(res => setMessages(Array.isArray(res.data) ? res.data : []))
       .catch(console.error);
 
     // Đánh dấu đã đọc
-    axios.put(`http://localhost:8080/api/manager/messages/conversations/${convId}/read`)
+    axios.put(`${API_URL}/manager/messages/conversations/${convId}/read`)
       .then(() => {
         setConversations(prev => prev.map(c => 
           c.conversationID === convId ? { ...c, unreadCount: 0 } : c
@@ -70,7 +70,7 @@ export function MessagesScreen() {
   // Khởi động: Lấy danh sách hội thoại và danh sách đặt phòng
   useEffect(() => {
     loadConversations();
-    axios.get('http://localhost:8080/api/manager/bookings')
+    axios.get(`${API_URL}/manager/bookings`)
       .then(res => setBookings(Array.isArray(res.data) ? res.data : []))
       .catch(console.error);
   }, []);
@@ -106,7 +106,7 @@ export function MessagesScreen() {
             prev.some(m => m.messageID === incoming.messageID) ? prev : [...prev, incoming]
           );
           if (fromCustomer) {
-            axios.put(`http://localhost:8080/api/manager/messages/conversations/${conv.conversationID}/read`).catch(() => {});
+            axios.put(`${API_URL}/manager/messages/conversations/${conv.conversationID}/read`).catch(() => {});
           }
         }
 
@@ -149,7 +149,7 @@ export function MessagesScreen() {
     setInput('');
     const managerId = conversations.find(c => c.conversationID === targetConvId)?.managerID ?? 0;
 
-    axios.post(`http://localhost:8080/api/manager/messages/conversations/${targetConvId}`, {
+    axios.post(`${API_URL}/manager/messages/conversations/${targetConvId}`, {
       content: text
     }).then(res => {
       const savedId = res.data?.messageID ?? Date.now();
@@ -186,7 +186,7 @@ export function MessagesScreen() {
   // Đổi trạng thái Hoàn thành / Mở lại
   const handleToggleStatus = (status: 'PROCESSING' | 'COMPLETED') => {
     if (!selectedId) return;
-    axios.put(`http://localhost:8080/api/manager/messages/conversations/${selectedId}/status?status=${status}`)
+    axios.put(`${API_URL}/manager/messages/conversations/${selectedId}/status?status=${status}`)
       .then(() => {
         setConversations(prev => prev.map(c => 
           c.conversationID === selectedId ? { ...c, status } : c
@@ -211,11 +211,13 @@ export function MessagesScreen() {
   // Thông tin cuộc trò chuyện đang được chọn
   const activeConv = conversations.find(c => c.conversationID === selectedId);
 
-  // Đơn đặt phòng liên quan của khách này
-  const activeBooking = bookings.find(b => 
-    b.accountID === activeConv?.customerID || 
-    b.nameOfCustomer === activeConv?.customerName
-  );
+  // Đơn đặt phòng liên quan: ưu tiên đúng bookingID của cuộc hội thoại (nếu là hội thoại theo đơn)
+  const activeBooking = activeConv?.bookingID
+    ? bookings.find(b => b.bookingID === activeConv.bookingID)
+    : bookings.find(b =>
+        b.accountID === activeConv?.customerID ||
+        b.nameOfCustomer === activeConv?.customerName
+      );
 
   return (
     <ListPage title="Tin nhắn khách hàng" subtitle="Hỗ trợ và theo dõi yêu cầu của khách lưu trú">
@@ -267,7 +269,9 @@ export function MessagesScreen() {
               <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <b>{activeConv.customerName}</b>
-                  <small><i className="online" /> Khách hàng trực tuyến</small>
+                  <small>
+                    {activeConv.bookingID ? `Hỗ trợ đơn #${activeConv.bookingID}` : 'Trao đổi chung'}
+                  </small>
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <Badge tone={statusMeta(CONVERSATION_STATUS, activeConv.status).tone}>

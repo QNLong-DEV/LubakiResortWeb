@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Badge, Search, ListPage, Pagination } from '../components/UI';
 import { ActivityLogsDTO } from '../types';
 import { ACTIVITY_LOG_STATUS, statusMeta } from '../statuses';
+import { API_URL } from '../utils/managerAuth';
 
 export function LogsScreen() {
   const [logs, setLogs] = useState<ActivityLogsDTO[]>([]);
@@ -19,7 +20,7 @@ export function LogsScreen() {
     setLoading(true);
     setError(false);
     try {
-      const res = await axios.get('http://localhost:8080/api/manager/activityLogs');
+      const res = await axios.get(`${API_URL}/manager/activityLogs`);
       setLogs(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error('Lỗi tải nhật ký:', err);
@@ -42,7 +43,9 @@ export function LogsScreen() {
       const matchTarget = (r.target || '').toLowerCase().includes(q);
       const matchDesc = (r.description || '').toLowerCase().includes(q);
       const matchUser = (r.performedBy || '').toLowerCase().includes(q);
-      if (!matchAction && !matchTarget && !matchDesc && !matchUser) return false;
+      const matchBefore = (r.beforeData || '').toLowerCase().includes(q);
+      const matchAfter = (r.afterData || '').toLowerCase().includes(q);
+      if (!matchAction && !matchTarget && !matchDesc && !matchUser && !matchBefore && !matchAfter) return false;
     }
 
     // Lọc theo ngày
@@ -118,25 +121,26 @@ export function LogsScreen() {
               <th>Hành động</th>
               <th>Đối tượng</th>
               <th>Mô tả chi tiết</th>
+              <th>Dữ liệu trước / sau</th>
               <th>Kết quả</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: '#94a3b8' }}>
+                <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#94a3b8' }}>
                   Đang tải nhật ký hoạt động...
                 </td>
               </tr>
             ) : error ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: '#ef4444' }}>
+                <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#ef4444' }}>
                   Không thể tải nhật ký hoạt động. Vui lòng thử lại sau.
                 </td>
               </tr>
             ) : filteredLogs.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: '#94a3b8' }}>
+                <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#94a3b8' }}>
                   {search || dateFrom || dateTo 
                     ? 'Không tìm thấy nhật ký nào phù hợp với bộ lọc.' 
                     : 'Không có dữ liệu nhật ký nào.'}
@@ -152,6 +156,24 @@ export function LogsScreen() {
                   <td><b>{r.action}</b></td>
                   <td><code>{r.target || '—'}</code></td>
                   <td>{r.description || '—'}</td>
+                  <td style={{ maxWidth: 260, fontSize: 12, color: '#475569' }}>
+                    {!r.beforeData && !r.afterData ? (
+                      '—'
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        {r.beforeData && (
+                          <span style={{ color: '#64748b', wordBreak: 'break-word' }}>
+                            <b>Trước:</b> {r.beforeData}
+                          </span>
+                        )}
+                        {r.afterData && (
+                          <span style={{ color: '#0f172a', wordBreak: 'break-word' }}>
+                            <b>Sau:</b> {r.afterData}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <Badge tone={statusMeta(ACTIVITY_LOG_STATUS, r.status).tone}>
                       {statusMeta(ACTIVITY_LOG_STATUS, r.status).label}

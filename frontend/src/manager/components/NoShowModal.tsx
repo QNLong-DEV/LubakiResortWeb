@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { Button } from './UI';
+import { API_URL } from '../utils/managerAuth';
 
 export function NoShowModal({
   bookingId,
@@ -21,7 +22,7 @@ export function NoShowModal({
     setSubmitting(true);
     // Không gửi cancelledBy: phân hệ quản lý chưa có đăng nhập, backend tự ghi nhận theo tài khoản
     // quản lý đang hoạt động (trước đây gửi cứng ID 4 là tài khoản khách hàng nên luôn bị từ chối)
-    axios.post(`http://localhost:8080/api/manager/bookings/${bookingId}/no-show`, {
+    axios.post(`${API_URL}/manager/bookings/${bookingId}/no-show`, {
       note: note.trim()
     })
       .then(() => {
