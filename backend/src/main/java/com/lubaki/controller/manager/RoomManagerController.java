@@ -4,8 +4,14 @@ import com.lubaki.dto.RoomDTO;
 import com.lubaki.dto.RoomDetailDTO;
 import com.lubaki.entity.Room;
 import com.lubaki.service.impl.manager.RoomManagerServiceImpl;
+import com.lubaki.util.ImageUploadHelper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -17,6 +23,9 @@ import java.util.Map;
 public class RoomManagerController {
 
     private final RoomManagerServiceImpl roomManagerService;
+
+    @Value("${app.upload-dir:uploads}")
+    private String uploadDir;
 
     @GetMapping("/list")
     public List<Room> getAl2l() {
@@ -67,5 +76,33 @@ public class RoomManagerController {
             "status", "SUCCESS",
             "message", "Tạo phòng mới thành công"
         );
+    }
+
+    /** Tải file ảnh phòng (JPG, PNG, WEBP <= 2MB), trả về /uploads/rooms/... */
+    @PostMapping(value = "/upload-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, String>> uploadRoomImage(@RequestParam("file") MultipartFile file) {
+        String imgUrl = ImageUploadHelper.saveImage(uploadDir, "rooms", "room", file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("imgUrl", imgUrl));
+    }
+
+    @GetMapping("/{id}/images")
+    public List<Map<String, Object>> getRoomImages(@PathVariable("id") Integer id) {
+        return roomManagerService.getRoomImages(id);
+    }
+
+    @PostMapping("/{id}/images")
+    public ResponseEntity<Map<String, Object>> addRoomImage(
+            @PathVariable("id") Integer id,
+            @RequestBody Map<String, String> body) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(roomManagerService.addRoomImage(id, body.get("imgUrl")));
+    }
+
+    @DeleteMapping("/{id}/images/{imageId}")
+    public ResponseEntity<Map<String, String>> deleteRoomImage(
+            @PathVariable("id") Integer id,
+            @PathVariable("imageId") Integer imageId) {
+        roomManagerService.deleteRoomImage(id, imageId);
+        return ResponseEntity.ok(Map.of("message", "Đã xóa ảnh phòng"));
     }
 }

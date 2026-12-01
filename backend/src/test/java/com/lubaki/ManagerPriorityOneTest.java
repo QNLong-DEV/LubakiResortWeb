@@ -3,8 +3,10 @@ package com.lubaki;
 import com.lubaki.entity.Account;
 import com.lubaki.entity.ActivityLog;
 import com.lubaki.entity.Booking;
+import com.lubaki.entity.BookingCancellation;
 import com.lubaki.entity.Conversation;
 import com.lubaki.entity.Invoice;
+import com.lubaki.entity.Room;
 import com.lubaki.enums.AccountRole;
 import com.lubaki.enums.AccountStatus;
 import com.lubaki.enums.BookingStatus;
@@ -12,12 +14,18 @@ import com.lubaki.enums.ConversationStatus;
 import com.lubaki.enums.InvoiceStatus;
 import com.lubaki.enums.InvoiceType;
 import com.lubaki.enums.PaymentMethod;
+import com.lubaki.enums.RefundStatus;
+import com.lubaki.enums.RoomStatus;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.ActivityLogRepository;
+import com.lubaki.repository.BookingCancellationRepository;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.ConversationRepository;
 import com.lubaki.repository.InvoiceRepository;
+import com.lubaki.repository.RoomRepository;
 import com.lubaki.security.CustomUserDetails;
+import com.lubaki.service.BookingService;
+import com.lubaki.util.RoomPriceCalculator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +37,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -50,6 +61,9 @@ public class ManagerPriorityOneTest {
     @Autowired private AccountRepository accountRepository;
     @Autowired private BookingRepository bookingRepository;
     @Autowired private InvoiceRepository invoiceRepository;
+    @Autowired private BookingCancellationRepository cancellationRepository;
+    @Autowired private RoomRepository roomRepository;
+    @Autowired private BookingService bookingService;
     @Autowired private ActivityLogRepository activityLogRepository;
     @Autowired private ConversationRepository conversationRepository;
     @Autowired private PasswordEncoder passwordEncoder;
@@ -159,5 +173,49 @@ public class ManagerPriorityOneTest {
         Conversation updated = conversationRepository.findById(conv.getId()).orElseThrow();
         assertNotNull(updated.getManager());
         assertEquals(manager.getId(), updated.getManager().getId());
+    }
+
+    @Test
+    void rejectPaidBooking_createsFullPendingRefund() throws Exception {
+        Booking booking = createBooking(BookingStatus.CONFIRMED);
+        Invoice paid = new Invoice();
+        paid.setBooking(booking);
+        paid.setInvoiceType(InvoiceType.BOOKING);
+        paid.setTaxPercent(new BigDecimal("8"));
+        paid.setAmount(new BigDecimal("1080000"));
+        paid.setPaymentMethod(PaymentMethod.VNPAY);
+        paid.setStatus(InvoiceStatus.PAID);
+        paid.setCreateAt(LocalDateTime.now());
+        invoiceRepository.saveAndFlush(paid);
+
+        CustomUserDetails principal = new CustomUserDetails(manager);
+        mockMvc.perform(put("/api/manager/bookings/{id}/status", booking.getId())
+                        .param("status", "REJECTED")
+                        .param("reason", "Sự cố kỹ thuật phòng")
+                        .with(user(principal)))
+                .andExpect(status().isOk());
+
+        BookingCancellation cancel = cancellationRepository.findByBooking_Id(booking.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("1080000").compareTo(cancel.getPaidAmount()));
+        assertEquals(0, new BigDecimal("1080000").compareTo(cancel.getRefundAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(cancel.getPenaltyAmount()));
+        assertEquals(RefundStatus.PENDING, cancel.getRefundStatus());
+    }
+
+    @Test
+    void createWalkInBooking_appliesQta05Pricing() {
+        Room room = roomRepository.findByStatusOrderByRoomNumberAsc(RoomStatus.ACTIVE).get(0);
+        LocalDate friday = LocalDate.now().plusYears(1).with(TemporalAdjusters.next(DayOfWeek.FRIDAY));
+        while (RoomPriceCalculator.isHoliday(friday)) {
+            friday = friday.plusWeeks(1);
+        }
+
+        Integer bookingId = bookingService.createBooking(
+                "Khách Cuối Tuần", "0901234567", "weekend@lubaki.test",
+                room.getId(), friday, friday.plusDays(1), 2, customer.getId());
+
+        Booking created = bookingRepository.findById(bookingId).orElseThrow();
+        BigDecimal expected = room.getBasePrice().multiply(new BigDecimal("1.20")).setScale(0, java.math.RoundingMode.HALF_UP);
+        assertEquals(0, expected.compareTo(created.getTotalOfBooking()));
     }
 }

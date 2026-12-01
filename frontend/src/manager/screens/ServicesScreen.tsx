@@ -107,7 +107,8 @@ function ServiceFormFields({
   );
 }
 
-export function ServicesScreen({ openForm: _openForm }: { openForm?: (title: string) => void }) {
+export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
+  const notify = toast || ((msg: string) => alert(msg));
   const [services, setServices] = useState<ServiceDTO[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
@@ -144,11 +145,11 @@ export function ServicesScreen({ openForm: _openForm }: { openForm?: (title: str
   // Kiểm tra dữ liệu hợp lệ và tạo payload gửi xuống Backend
   const buildPayload = (form: ServiceFormData) => {
     if (!form.serviceName.trim()) {
-      alert('Vui lòng nhập tên dịch vụ!');
+      notify('Vui lòng nhập tên dịch vụ!');
       return null;
     }
     if (form.servicePrice <= 0 || Number.isNaN(form.servicePrice)) {
-      alert('Vui lòng nhập đơn giá lớn hơn 0!');
+      notify('Vui lòng nhập đơn giá lớn hơn 0!');
       return null;
     }
     return {
@@ -172,16 +173,16 @@ export function ServicesScreen({ openForm: _openForm }: { openForm?: (title: str
     axios.put(`${API_URL}/${editingService.serviceId}`, payload)
       .then(res => {
         if (!res.data) {
-          alert('Không tìm thấy dịch vụ cần cập nhật!');
+          notify('Không tìm thấy dịch vụ cần cập nhật!');
           return;
         }
-        alert('Cập nhật dịch vụ thành công!');
+        notify('Cập nhật dịch vụ thành công!');
         setEditingService(null);
         loadServices();
       })
       .catch(err => {
         console.error('Lỗi cập nhật dịch vụ:', err);
-        alert('Cập nhật dịch vụ thất bại. Vui lòng thử lại.');
+        notify('Cập nhật dịch vụ thất bại. Vui lòng thử lại.');
       })
       .finally(() => setSaving(false));
   };
@@ -196,17 +197,17 @@ export function ServicesScreen({ openForm: _openForm }: { openForm?: (title: str
     axios.put(`${API_URL}/${editingService.serviceId}/inactive`)
       .then(res => {
         if (res.data) {
-          alert('Xóa dịch vụ thành công!');
+          notify('Xóa dịch vụ thành công!');
           setEditingService(null);
           loadServices();
         } else {
-          alert('Không thể xóa dịch vụ (dịch vụ không tồn tại hoặc đã tạm ngưng).');
+          notify('Không thể xóa dịch vụ (dịch vụ không tồn tại hoặc đã tạm ngưng).');
         }
       })
       .catch(err => {
         console.error('Lỗi xóa dịch vụ:', err);
         const msg = err?.response?.data?.message || 'Xóa dịch vụ thất bại. Vui lòng thử lại.';
-        alert(msg);
+        notify(msg);
       });
   };
 
@@ -217,14 +218,14 @@ export function ServicesScreen({ openForm: _openForm }: { openForm?: (title: str
 
     axios.post(API_URL, payload)
       .then(() => {
-        alert('Thêm dịch vụ mới thành công!');
+        notify('Thêm dịch vụ mới thành công!');
         setIsCreating(false);
         setCreateForm(EMPTY_FORM);
         loadServices();
       })
       .catch(err => {
         console.error('Lỗi thêm dịch vụ:', err);
-        alert('Thêm dịch vụ thất bại. Vui lòng thử lại!');
+        notify('Thêm dịch vụ thất bại. Vui lòng thử lại!');
       });
   };
 

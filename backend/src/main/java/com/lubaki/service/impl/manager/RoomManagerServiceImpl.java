@@ -172,6 +172,44 @@ public class RoomManagerServiceImpl implements RoomService {
         return roomRepository.getFloorsMetadata();
     }
 
+    /** Lấy danh sách ảnh gallery của phòng (UC38). */
+    public List<Map<String, Object>> getRoomImages(Integer roomId) {
+        return roomImageRepository.findByRoom_IdInOrderByIdAsc(List.of(roomId)).stream()
+                .map(img -> Map.<String, Object>of("id", img.getId(), "imgUrl", img.getImgUrl()))
+                .toList();
+    }
+
+    /** Thêm 1 ảnh mới vào gallery của phòng (UC38). */
+    @Transactional
+    public Map<String, Object> addRoomImage(Integer roomId, String imgUrl) {
+        if (imgUrl == null || imgUrl.trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đường dẫn ảnh không được để trống.");
+        }
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng #" + roomId));
+        RoomImage image = new RoomImage();
+        image.setRoom(room);
+        image.setImgUrl(imgUrl.trim());
+        RoomImage saved = roomImageRepository.save(image);
+        activityLogManagerService.record("Thêm ảnh phòng", "Phòng #" + roomId,
+                "Thêm ảnh vào album phòng", null, "imageId=" + saved.getId() + ", url=" + saved.getImgUrl());
+        return Map.of("id", saved.getId(), "imgUrl", saved.getImgUrl());
+    }
+
+    /** Xóa 1 ảnh khỏi gallery của phòng (UC38). */
+    @Transactional
+    public void deleteRoomImage(Integer roomId, Integer imageId) {
+        RoomImage image = roomImageRepository.findById(imageId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ảnh #" + imageId));
+        if (image.getRoom() == null || !image.getRoom().getId().equals(roomId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ảnh không thuộc phòng #" + roomId);
+        }
+        String beforeData = "imageId=" + image.getId() + ", url=" + image.getImgUrl();
+        roomImageRepository.delete(image);
+        activityLogManagerService.record("Xóa ảnh phòng", "Phòng #" + roomId,
+                "Xóa ảnh khỏi album phòng", beforeData, null);
+    }
+
     // Ảnh chụp các trường chính của phòng, dùng cho dữ liệu trước / sau trong nhật ký thao tác
     private static String describe(Room room) {
         return describe(room, null);

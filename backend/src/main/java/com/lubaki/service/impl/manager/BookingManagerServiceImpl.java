@@ -6,12 +6,17 @@ import com.lubaki.service.impl.CustomerBookingQueryServiceImpl;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import com.lubaki.entity.*;
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.AccountStatus;
 import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.InvoiceStatus;
 import com.lubaki.enums.InvoiceType;
 import com.lubaki.enums.PaymentMethod;
+import com.lubaki.enums.RefundStatus;
 import com.lubaki.enums.RoomStatus;
 import com.lubaki.dto.BookingDTO;
+import com.lubaki.repository.AccountRepository;
+import com.lubaki.repository.BookingCancellationRepository;
 import com.lubaki.repository.BookingDetailRepository;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.EvidenceImgRepository;
@@ -19,11 +24,15 @@ import com.lubaki.repository.ExtraFeeRepository;
 import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.repository.RoomRepository;
 import com.lubaki.dto.CustomerOrderResponse;
+import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.BookingService;
+import com.lubaki.util.RoomPriceCalculator;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +54,8 @@ public class BookingManagerServiceImpl implements BookingService {
     private final EvidenceImgRepository evidenceImgRepository;
     private final RoomRepository roomRepository;
     private final InvoiceRepository invoiceRepository;
+    private final BookingCancellationRepository bookingCancellationRepository;
+    private final AccountRepository accountRepository;
     private final ActivityLogManagerService activityLogManagerService;
     private final VoucherRepository voucherRepository;
     @PersistenceContext
@@ -97,6 +108,10 @@ public class BookingManagerServiceImpl implements BookingService {
         if (status == BookingStatus.CHECKED_OUT) {
             billUninvoicedExtraFees(bookingId);
         }
+        // QTF-02: nếu từ chối đơn đã thu tiền (CONFIRMED), ghi nhận hoàn lại 100% số tiền khách đã trả
+        BigDecimal refundAmount = status == BookingStatus.REJECTED
+                ? createRefundIfPaid(booking, trimmedReason)
+                : BigDecimal.ZERO;
 
         // QTB-01: đơn bị hủy / từ chối / hết hạn không tính là đã dùng voucher nên trả lại một lượt.
         // Chỉ trả khi đơn đang giữ lượt (oldStatus thuộc VOUCHER_USED), nên đổi trạng thái nhiều lần cũng không trả hai lần
@@ -109,8 +124,51 @@ public class BookingManagerServiceImpl implements BookingService {
         String desc = trimmedReason.isEmpty()
                 ? "Chuyển trạng thái sang " + status
                 : "Chuyển trạng thái sang " + status + " · Lý do: " + trimmedReason;
+        if (refundAmount.signum() > 0) {
+            desc += " · Ghi nhận hoàn 100%: " + refundAmount + "đ";
+        }
         activityLogManagerService.record(actionNameOf(status), "Đơn #" + bookingId,
                 desc, "status=" + oldStatus, "status=" + status);
+    }
+
+    /**
+     * Khi quản lý từ chối đơn đã thanh toán, tạo bản ghi hoàn tiền 100% (không phạt khách)
+     * với trạng thái chờ kế toán hoàn tiền (RefundStatus.PENDING).
+     */
+    private BigDecimal createRefundIfPaid(Booking booking, String reason) {
+        if (bookingCancellationRepository.existsByBooking_Id(booking.getId())) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal paidAmount = invoiceRepository.findByBooking_IdInOrderByIdAsc(List.of(booking.getId())).stream()
+                .filter(inv -> inv.getStatus() == InvoiceStatus.PAID)
+                .map(Invoice::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (paidAmount.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+
+        BookingCancellation cancellation = new BookingCancellation();
+        cancellation.setBooking(booking);
+        cancellation.setCancelledBy(resolveManagerAccount(booking));
+        String fullReason = "Quản lý từ chối: " + reason;
+        cancellation.setReason(fullReason.length() > 255 ? fullReason.substring(0, 255) : fullReason);
+        cancellation.setNote(reason);
+        cancellation.setPenaltyPercent(BigDecimal.ZERO);
+        cancellation.setPenaltyAmount(BigDecimal.ZERO);
+        cancellation.setPaidAmount(paidAmount);
+        cancellation.setRefundAmount(paidAmount);
+        cancellation.setRefundStatus(RefundStatus.PENDING);
+        bookingCancellationRepository.save(cancellation);
+        return paidAmount;
+    }
+
+    private Account resolveManagerAccount(Booking booking) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof CustomUserDetails user) {
+            return accountRepository.findById(user.getAccountId()).orElse(user.getAccount());
+        }
+        return accountRepository.findFirstByRoleAndStatusOrderByIdAsc(AccountRole.MANAGER, AccountStatus.ACTIVE)
+                .orElse(booking.getAccount());
     }
 
     // QTF-02: quy tắc chuyển trạng thái hợp lệ (quản lý dùng REJECTED kèm lý do, không dùng CANCELLED)
@@ -272,13 +330,14 @@ public class BookingManagerServiceImpl implements BookingService {
         long nights = ChronoUnit.DAYS.between(checkInDate, checkOutDate);
         int numberOfNight = (int) nights;
 
-        // tính số đêm * giá phòng 1 đêm
-        BigDecimal pricePerNight = room.getBasePrice() != null
+        // QTA-05: tính tổng tiền phòng theo từng đêm (ngày thường 100%, T6-CN 120%, lễ/Tết 150%)
+        BigDecimal basePrice = room.getBasePrice() != null
                 ? room.getBasePrice()
                 : new BigDecimal("1000000");
 
         // Bookings lưu giá trị chưa thuế, hóa đơn đặt phòng lưu số tiền đã gồm thuế
-        BigDecimal roomCost = pricePerNight.multiply(BigDecimal.valueOf(numberOfNight));
+        BigDecimal roomCost = RoomPriceCalculator.calculateRoomTotal(basePrice, checkInDate, checkOutDate);
+        BigDecimal pricePerNight = RoomPriceCalculator.averagePricePerNight(roomCost, numberOfNight);
 
         BigDecimal invoiceAmount = roomCost
                 .multiply(BigDecimal.valueOf(100).add(BookingQuoteServiceImpl.TAX_PERCENT))

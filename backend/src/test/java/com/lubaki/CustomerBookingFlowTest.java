@@ -21,6 +21,7 @@ import com.lubaki.enums.BookingStatus;
 import com.lubaki.service.CustomerBookingQueryService;
 import com.lubaki.service.CustomerBookingService;
 import com.lubaki.dto.CustomerOrderResponse;
+import com.lubaki.util.RoomPriceCalculator;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,8 +33,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -59,8 +62,17 @@ class CustomerBookingFlowTest {
     private Room room;
     private ServiceEntity service;
     private Voucher voucher;
-    private final LocalDate checkIn = LocalDate.now().plusYears(1).withDayOfMonth(10);
+    // Chọn thứ Hai không trúng ngày lễ để 2 đêm (T2, T3) dùng đúng 100% basePrice
+    private final LocalDate checkIn = findNonHolidayMonday();
     private final LocalDate checkOut = checkIn.plusDays(2);
+
+    private static LocalDate findNonHolidayMonday() {
+        LocalDate monday = LocalDate.now().plusYears(1).with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
+        while (RoomPriceCalculator.isHoliday(monday) || RoomPriceCalculator.isHoliday(monday.plusDays(1))) {
+            monday = monday.plusWeeks(1);
+        }
+        return monday;
+    }
 
     @BeforeEach
     void setUp() {

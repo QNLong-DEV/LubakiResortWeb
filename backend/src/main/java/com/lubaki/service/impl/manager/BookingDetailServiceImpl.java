@@ -17,6 +17,7 @@ import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.service.BookingDetailService;
 import com.lubaki.service.impl.BookingQuoteServiceImpl;
 import com.lubaki.service.manager.ActivityLogManagerService;
+import com.lubaki.util.RoomPriceCalculator;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -88,6 +89,15 @@ public class BookingDetailServiceImpl implements BookingDetailService {
 
         int updated = bookingDetailRepository.updateCheckInCheckOutTime(checkInDate, checkInTime, checkOutDate, checkOutTime, bookingId);
         if (updated > 0) {
+            // Đồng bộ lại ngày/giờ mới vào các entity đang giữ để không bị ghi đè dữ liệu cũ khi save()
+            long nights = Math.max(1, ChronoUnit.DAYS.between(checkInDate, checkOutDate));
+            for (BookingDetail detail : details) {
+                detail.setCheckInDate(checkInDate);
+                detail.setCheckInTime(checkInTime);
+                detail.setCheckOutDate(checkOutDate);
+                detail.setCheckOutTime(checkOutTime);
+                detail.setNumberOfNight((int) nights);
+            }
             // Tính lại tiền phòng, tổng đơn và hóa đơn theo số đêm mới
             recalculateTotalsAfterDateChange(booking, details, checkInDate, checkOutDate);
 
@@ -105,9 +115,17 @@ public class BookingDetailServiceImpl implements BookingDetailService {
         long nights = Math.max(1, ChronoUnit.DAYS.between(checkInDate, checkOutDate));
         Integer bookingId = booking.getId();
 
-        BigDecimal roomTotal = details.stream()
-                .map(d -> d.getPricePerNight().multiply(BigDecimal.valueOf(nights)))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // QTA-05: tính lại tiền phòng theo từng đêm mới và cập nhật đơn giá trung bình vào BookingDetails
+        BigDecimal roomTotal = BigDecimal.ZERO;
+        for (BookingDetail detail : details) {
+            BigDecimal basePrice = detail.getRoom() != null && detail.getRoom().getBasePrice() != null
+                    ? detail.getRoom().getBasePrice()
+                    : detail.getPricePerNight();
+            BigDecimal lineTotal = RoomPriceCalculator.calculateRoomTotal(basePrice, checkInDate, checkOutDate);
+            detail.setPricePerNight(RoomPriceCalculator.averagePricePerNight(lineTotal, nights));
+            bookingDetailRepository.save(detail);
+            roomTotal = roomTotal.add(lineTotal);
+        }
 
         BigDecimal serviceTotal = bookingServiceRepository.findByBooking_IdInOrderByIdAsc(List.of(bookingId)).stream()
                 .map(s -> s.getUnitPrice().multiply(BigDecimal.valueOf(s.getQuantity())))

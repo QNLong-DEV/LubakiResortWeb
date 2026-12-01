@@ -14,13 +14,16 @@ import com.lubaki.repository.RoomRepository;
 import com.lubaki.repository.ServiceRepository;
 import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.impl.BookingQuoteServiceImpl;
+import com.lubaki.util.RoomPriceCalculator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,7 +34,17 @@ import static org.mockito.Mockito.*;
 
 public class BookingQuoteServiceTest {
 
-    private static final LocalDate CHECK_IN = LocalDate.now().plusDays(7);
+    // Chọn thứ Hai không trúng ngày lễ để 4 đêm (T2..T5) luôn áp dụng 100% giá cơ bản
+    private static final LocalDate CHECK_IN = findNonHolidayMonday();
+
+    private static LocalDate findNonHolidayMonday() {
+        LocalDate monday = LocalDate.now().plusDays(7).with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
+        while (RoomPriceCalculator.isHoliday(monday) || RoomPriceCalculator.isHoliday(monday.plusDays(1))
+                || RoomPriceCalculator.isHoliday(monday.plusDays(2)) || RoomPriceCalculator.isHoliday(monday.plusDays(3))) {
+            monday = monday.plusWeeks(1);
+        }
+        return monday;
+    }
 
     private RoomRepository roomRepository;
     private ServiceRepository serviceRepository;
@@ -200,5 +213,28 @@ public class BookingQuoteServiceTest {
         assertThrows(ResponseStatusException.class,
                 () -> service.quote(new BookingQuoteRequest(
                         List.of(stay(1, 1)), List.of(new BookingQuoteRequest.ServiceItem(6, 1)), null, null)));
+    }
+
+    @Test
+    void testQta05WeekendApplies120Percent() {
+        LocalDate friday = CHECK_IN.with(TemporalAdjusters.next(DayOfWeek.FRIDAY));
+        while (RoomPriceCalculator.isHoliday(friday) || RoomPriceCalculator.isHoliday(friday.plusDays(1))) {
+            friday = friday.plusWeeks(1);
+        }
+        BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(
+                List.of(new BookingQuoteRequest.RoomItem(1, friday, friday.plusDays(2))), null, null, null));
+
+        // Phòng 800.000đ × 2 đêm cuối tuần (120%) = 1.920.000đ
+        assertAmount("1920000", quote.roomTotal());
+    }
+
+    @Test
+    void testQta05HolidayApplies150PercentEvenOnWeekend() {
+        LocalDate futureSep2 = LocalDate.of(LocalDate.now().getYear() + 1, 9, 2);
+        BookingQuoteResponse quote = service.quote(new BookingQuoteRequest(
+                List.of(new BookingQuoteRequest.RoomItem(1, futureSep2, futureSep2.plusDays(1))), null, null, null));
+
+        // Phòng 800.000đ × 1 đêm lễ 2/9 (150%) = 1.200.000đ
+        assertAmount("1200000", quote.roomTotal());
     }
 }

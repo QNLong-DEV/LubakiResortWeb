@@ -1,14 +1,42 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import LandingFooter from '../components/LandingFooter';
+import { api, API_URL } from '../api/client';
 import { findZone } from '../data/zones';
 import '../styles/ZoneDetailPage.css';
 
+const resolveZoneImg = (url) => {
+    if (!url) return '';
+    try {
+        return new URL(url, API_URL).href;
+    } catch {
+        return url;
+    }
+};
+
 const ZoneDetailPage = () => {
     const { id } = useParams();
-    const zone = findZone(id);
+    const fallbackZone = findZone(id);
+    const [zone, setZone] = useState(fallbackZone);
     const [imageIndex, setImageIndex] = useState(0);
+
+    useEffect(() => {
+        setZone(fallbackZone);
+        setImageIndex(0);
+        api.get(`/zones/${id}`)
+            .then(({ data }) => {
+                if (data?.id) {
+                    setZone({
+                        ...fallbackZone,
+                        ...data,
+                        images: data.images?.length ? data.images.map(resolveZoneImg) : (fallbackZone?.images || []),
+                        amenities: data.amenities?.length ? data.amenities : (fallbackZone?.amenities || []),
+                    });
+                }
+            })
+            .catch(() => {});
+    }, [id]);
 
     // Khu Lưu Trú không có trang riêng, xem ở trang danh sách phòng
     if (!zone?.badge) {

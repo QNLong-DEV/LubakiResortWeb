@@ -3,6 +3,7 @@ package com.lubaki.config;
 import com.lubaki.security.CustomUserDetailsService;
 import com.lubaki.security.JwtAuthenticationFilter;
 import com.lubaki.security.JwtService;
+import com.lubaki.security.TokenBlacklistService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,6 +36,7 @@ public class SecurityConfig {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final TokenBlacklistService tokenBlacklistService;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -60,7 +62,7 @@ public class SecurityConfig {
     }
 
     private JwtAuthenticationFilter jwtFilter() {
-        return new JwtAuthenticationFilter(jwtService, userDetailsService);
+        return new JwtAuthenticationFilter(jwtService, userDetailsService, tokenBlacklistService);
     }
 
     @Bean
@@ -73,8 +75,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/uploads/**", "/ws/chat/**", "/error").permitAll()
-                        .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/rooms/**", "/api/services/**", "/api/vouchers/available").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/rooms/**", "/api/services/**", "/api/vouchers/available", "/api/zones/**", "/api/banners").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/bookings/quote").permitAll()
                         .requestMatchers("/api/payments/vnpay/ipn").permitAll()
 

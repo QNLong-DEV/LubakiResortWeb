@@ -3,9 +3,10 @@ import axios from 'axios';
 import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
 import { VoucherDTO } from '../types';
 import { VOUCHER_STATUS, statusMeta, statusOptions } from '../statuses';
-import { API_URL } from '../utils/managerAuth';
+import { API_URL, toLocalDateString } from '../utils/managerAuth';
 
-export function VouchersScreen({ openForm }: { openForm?: (title: string) => void }) {
+export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
+  const notify = toast || ((msg: string) => alert(msg));
   const [vouchers, setVouchers] = useState<VoucherDTO[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
@@ -28,7 +29,7 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
     status: 'ACTIVE'
   });
 
-  const isUsedVoucher = (v: VoucherDTO | null) => (v?.usageCount ?? 0) > 0;
+  const isUsedVoucher = (v: VoucherDTO | null) => Boolean(v?.used) || (v?.usageCount ?? 0) > 0;
 
   // Kiểm tra thời gian hiệu lực phải khớp với trạng thái voucher
   const validateVoucherDates = (status: string, startAtStr: string, endAtStr: string): string | null => {
@@ -57,8 +58,8 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
     discountPercent: 10,
     maxDiscountValue: 500000,
     minValueOfBooking: 1000000,
-    startAt: new Date().toISOString().slice(0, 10),
-    endAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    startAt: toLocalDateString(),
+    endAt: toLocalDateString(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)),
     usageLimit: 100,
     status: 'ACTIVE'
   });
@@ -90,32 +91,32 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
     if (used) {
       const dateErr = validateVoucherDates(editForm.status, editingVoucher.startAt, editingVoucher.endAt);
       if (dateErr) {
-        alert(dateErr);
+        notify(dateErr);
         return;
       }
       axios.put(`${API_URL}/manager/vouchers/${voucherId}`, { status: editForm.status })
         .then(() => {
-          alert('Cập nhật trạng thái voucher thành công!');
+          notify('Cập nhật trạng thái voucher thành công!');
           setEditingVoucher(null);
           loadVouchers();
         })
         .catch(err => {
           console.error('Lỗi cập nhật voucher:', err);
-          alert(err?.response?.data?.message || 'Cập nhật voucher thất bại. Vui lòng thử lại!');
+          notify(err?.response?.data?.message || 'Cập nhật voucher thất bại. Vui lòng thử lại!');
         });
       return;
     }
 
     if (!editForm.voucherCode.trim()) {
-      alert('Vui lòng nhập mã voucher!');
+      notify('Vui lòng nhập mã voucher!');
       return;
     }
     if (editForm.discountPercent <= 0 || editForm.discountPercent > 100) {
-      alert('Mức giảm phải từ 1% đến 100%!');
+      notify('Mức giảm phải từ 1% đến 100%!');
       return;
     }
     if (!editForm.startAt || !editForm.endAt) {
-      alert('Vui lòng chọn ngày bắt đầu và kết thúc!');
+      notify('Vui lòng chọn ngày bắt đầu và kết thúc!');
       return;
     }
 
@@ -129,7 +130,7 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
 
     const dateErr = validateVoucherDates(editForm.status, startAt, endAt);
     if (dateErr) {
-      alert(dateErr);
+      notify(dateErr);
       return;
     }
 
@@ -146,13 +147,13 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
 
     axios.put(`${API_URL}/manager/vouchers/${voucherId}`, payload)
       .then(() => {
-        alert('Cập nhật voucher thành công!');
+        notify('Cập nhật voucher thành công!');
         setEditingVoucher(null);
         loadVouchers();
       })
       .catch(err => {
         console.error('Lỗi cập nhật voucher:', err);
-        alert(err?.response?.data?.message || 'Cập nhật voucher thất bại. Vui lòng thử lại!');
+        notify(err?.response?.data?.message || 'Cập nhật voucher thất bại. Vui lòng thử lại!');
       });
   };
 
@@ -172,31 +173,31 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
     axios.delete(`${API_URL}/manager/vouchers/${voucherId}`)
       .then(res => {
         if (res.data) {
-          alert(used ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa voucher khỏi hệ thống!');
+          notify(used ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa voucher khỏi hệ thống!');
           setEditingVoucher(null);
           loadVouchers();
         } else {
-          alert('Không tìm thấy voucher cần xử lý.');
+          notify('Không tìm thấy voucher cần xử lý.');
         }
       })
       .catch(err => {
         console.error('Lỗi xóa/vô hiệu hóa voucher:', err);
-        alert(err?.response?.data?.message || 'Không thể xử lý voucher!');
+        notify(err?.response?.data?.message || 'Không thể xử lý voucher!');
       });
   };
 
   // 5. Xử lý THÊM VOUCHER MỚI
   const handleCreate = () => {
     if (!createForm.voucherCode.trim()) {
-      alert('Vui lòng nhập mã voucher!');
+      notify('Vui lòng nhập mã voucher!');
       return;
     }
     if (createForm.discountPercent <= 0 || createForm.discountPercent > 100) {
-      alert('Mức giảm phải từ 1% đến 100%!');
+      notify('Mức giảm phải từ 1% đến 100%!');
       return;
     }
     if (!createForm.startAt || !createForm.endAt) {
-      alert('Vui lòng chọn ngày bắt đầu và kết thúc!');
+      notify('Vui lòng chọn ngày bắt đầu và kết thúc!');
       return;
     }
 
@@ -204,7 +205,7 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
     const endAt = `${createForm.endAt}T23:59:59`;
     const dateErr = validateVoucherDates(createForm.status, startAt, endAt);
     if (dateErr) {
-      alert(dateErr);
+      notify(dateErr);
       return;
     }
 
@@ -222,15 +223,15 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
 
     axios.post(`${API_URL}/manager/vouchers`, payload)
       .then(() => {
-        alert('Tạo voucher mới thành công!');
+        notify('Tạo voucher mới thành công!');
         setIsCreating(false);
         setCreateForm({
           voucherCode: '',
           discountPercent: 10,
           maxDiscountValue: 500000,
           minValueOfBooking: 1000000,
-          startAt: new Date().toISOString().slice(0, 10),
-          endAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+          startAt: toLocalDateString(),
+          endAt: toLocalDateString(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)),
           usageLimit: 100,
           status: 'ACTIVE'
         });
@@ -238,7 +239,7 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
       })
       .catch(err => {
         console.error('Lỗi tạo voucher:', err);
-        alert(err?.response?.data?.message || 'Tạo voucher thất bại. Vui lòng thử lại!');
+        notify(err?.response?.data?.message || 'Tạo voucher thất bại. Vui lòng thử lại!');
       });
   };
 

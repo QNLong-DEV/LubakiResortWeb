@@ -8,6 +8,7 @@ import com.lubaki.dto.NoShowRequest;
 import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.BookingCancellationService;
 import com.lubaki.service.BookingService;
+import com.lubaki.util.ImageUploadHelper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,17 +18,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/manager/bookings")
@@ -122,32 +117,8 @@ public class BookingManagerController {
     /** Tải ảnh minh chứng phụ phí (JPG, PNG, WEBP <= 2MB), trả về /uploads/evidence/... */
     @PostMapping(value = "/extra-fees/evidence", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, String>> uploadEvidence(@RequestParam("file") MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn ảnh minh chứng.");
-        }
-        String ext = detectImageExtension(file);
-        if (ext == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ảnh minh chứng chỉ nhận JPG, PNG hoặc WEBP.");
-        }
-        Path dir = Path.of(uploadDir, "evidence").toAbsolutePath().normalize();
-        String fileName = "fee-" + UUID.randomUUID() + "." + ext;
-        try {
-            Files.createDirectories(dir);
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, dir.resolve(fileName));
-            }
-        } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Không lưu được ảnh minh chứng.");
-        }
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("imgUrl", "/uploads/evidence/" + fileName));
-    }
-
-    private static String detectImageExtension(MultipartFile file) {
-        String type = file.getContentType();
-        if ("image/jpeg".equalsIgnoreCase(type)) return "jpg";
-        if ("image/png".equalsIgnoreCase(type)) return "png";
-        if ("image/webp".equalsIgnoreCase(type)) return "webp";
-        return null;
+        String imgUrl = ImageUploadHelper.saveImage(uploadDir, "evidence", "fee", file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("imgUrl", imgUrl));
     }
 
     @PostMapping

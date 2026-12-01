@@ -17,9 +17,19 @@ export const DEFAULT_ROOM_IMAGES: Record<string, string> = {
   villa: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=300&q=80',
 };
 
-export function getRoomThumbnail(imageUrl?: string | null, roomTypeName?: string) {
-  if (imageUrl && !imageUrl.includes('example.com')) {
+export function resolveRoomImageUrl(imageUrl?: string | null): string {
+  if (!imageUrl || imageUrl.includes('example.com')) return '';
+  try {
+    return new URL(imageUrl, API_URL).href;
+  } catch {
     return imageUrl;
+  }
+}
+
+export function getRoomThumbnail(imageUrl?: string | null, roomTypeName?: string) {
+  const resolved = resolveRoomImageUrl(imageUrl);
+  if (resolved) {
+    return resolved;
   }
   const key = (roomTypeName || '').toLowerCase().trim();
   for (const [type, url] of Object.entries(DEFAULT_ROOM_IMAGES)) {
@@ -29,12 +39,10 @@ export function getRoomThumbnail(imageUrl?: string | null, roomTypeName?: string
 }
 
 export function RoomsScreen({ 
-  openForm: _openForm,
   openReservation,
   toast,
   refreshKey = 0,
 }: { 
-  openForm?: (type: string) => void;
   openReservation?: (booking: BookingDTO) => void;
   toast?: (msg: string) => void;
   refreshKey?: number;

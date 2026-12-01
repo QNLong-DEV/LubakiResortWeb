@@ -1,3 +1,4 @@
+import * as XLSX from 'xlsx';
 import { Button } from './UI';
 import {
   StaticsDTO,
@@ -28,40 +29,44 @@ export function ReportExportModal({
   const money = (n?: number) => `${Number(n || 0).toLocaleString('vi-VN')} ₫`;
 
   const downloadExcel = () => {
-    const csvCell = (val: string | number | undefined) =>
-      `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const wb = XLSX.utils.book_new();
 
-    const lines = [
-      `BAO CAO LUBAKI RESORT (${period} - ${selectedDate})`,
-      '',
-      '1. DOANH THU,SO TIEN (VND)',
-      `Tong doanh thu,${data?.totalDoanhThu ?? 0}`,
-      `Doanh thu luu tru,${data?.doanhThuBooking ?? 0}`,
-      `Dich vu & phu thu,${data?.doanhThuPhuThu ?? 0}`,
-      `Phi phat huy,${data?.doanhThuPhiPhat ?? 0}`,
-      '',
-      '2. NHOM PHONG,SO LUOT DAT',
-      ...roomTypeStats.map((r) => `${csvCell(r.nhomPhong)},${r.soLuongRoom}`),
-      '',
-      '3. LOAI PHONG,DIEM TB,SO DANH GIA',
-      ...ratingStats.map((r) => `${csvCell(r.typeName)},${r.avgRating},${r.reviewCount}`),
-      '',
-      '4. MA VOUCHER,% GIAM,LUOT DUNG,DOANH THU,DA GIAM',
-      ...voucherStats.map(
-        (v) =>
-          `${csvCell(v.voucherCode)},${v.discountPercent},${v.usedCount},${v.totalRevenue},${v.totalDiscount}`
-      ),
-    ];
+    const revenueSheet = XLSX.utils.aoa_to_sheet([
+      [`BAO CAO LUBAKI RESORT (${period} - ${selectedDate})`],
+      [],
+      ['Hang muc', 'So tien (VND)'],
+      ['Tong doanh thu', Number(data?.totalDoanhThu ?? 0)],
+      ['Doanh thu luu tru', Number(data?.doanhThuBooking ?? 0)],
+      ['Dich vu & phu thu', Number(data?.doanhThuPhuThu ?? 0)],
+      ['Phi phat huy', Number(data?.doanhThuPhiPhat ?? 0)],
+    ]);
+    XLSX.utils.book_append_sheet(wb, revenueSheet, 'Doanh thu');
 
-    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
-      type: 'text/csv;charset=utf-8;',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Bao-cao-Lubaki-${selectedDate}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const roomTypeSheet = XLSX.utils.aoa_to_sheet([
+      ['Nhom phong', 'So luot dat'],
+      ...roomTypeStats.map((r) => [r.nhomPhong, Number(r.soLuongRoom || 0)]),
+    ]);
+    XLSX.utils.book_append_sheet(wb, roomTypeSheet, 'Loai phong');
+
+    const ratingSheet = XLSX.utils.aoa_to_sheet([
+      ['Loai phong', 'Diem trung binh', 'So luot danh gia'],
+      ...ratingStats.map((r) => [r.typeName, Number(r.avgRating || 0), Number(r.reviewCount || 0)]),
+    ]);
+    XLSX.utils.book_append_sheet(wb, ratingSheet, 'Danh gia');
+
+    const voucherSheet = XLSX.utils.aoa_to_sheet([
+      ['Ma voucher', '% giam', 'Luot dung', 'Doanh thu (VND)', 'Da giam (VND)'],
+      ...voucherStats.map((v) => [
+        v.voucherCode,
+        Number(v.discountPercent || 0),
+        Number(v.usedCount || 0),
+        Number(v.totalRevenue || 0),
+        Number(v.totalDiscount || 0),
+      ]),
+    ]);
+    XLSX.utils.book_append_sheet(wb, voucherSheet, 'Voucher');
+
+    XLSX.writeFile(wb, `Bao-cao-Lubaki-${selectedDate}.xlsx`);
     close();
   };
 
@@ -121,7 +126,7 @@ export function ReportExportModal({
           </Button>
           {mode === 'excel' ? (
             <Button type="button" icon="download" onClick={downloadExcel}>
-              Tải Excel (.csv)
+              Tải Excel (.xlsx)
             </Button>
           ) : (
             <Button type="button" icon="print" onClick={() => window.print()}>

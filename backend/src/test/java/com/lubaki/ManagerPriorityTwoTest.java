@@ -46,7 +46,11 @@ import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -217,5 +221,37 @@ public class ManagerPriorityTwoTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> roomService.createRoom(dupRoom));
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+    }
+
+    @Test
+    void roomGallery_addAndDeleteImage_succeeds() throws Exception {
+        Room room = roomRepository.findAll().stream().findFirst().orElseThrow();
+        CustomUserDetails principal = new CustomUserDetails(manager);
+
+        String responseJson = mockMvc.perform(post("/api/manager/rooms/{id}/images", room.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"imgUrl\":\"/uploads/rooms/test-gallery.png\"}")
+                        .with(user(principal)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.imgUrl").value("/uploads/rooms/test-gallery.png"))
+                .andReturn().getResponse().getContentAsString();
+
+        int imageId = new com.fasterxml.jackson.databind.ObjectMapper().readTree(responseJson).get("id").asInt();
+
+        mockMvc.perform(delete("/api/manager/rooms/{id}/images/{imageId}", room.getId(), imageId)
+                        .with(user(principal)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void contentEndpoints_publicAndManagerZonesAndBanners_work() throws Exception {
+        mockMvc.perform(get("/api/zones")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/banners")).andExpect(status().isOk());
+
+        CustomUserDetails principal = new CustomUserDetails(manager);
+        mockMvc.perform(get("/api/manager/content/zones").with(user(principal)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/manager/content/banners").with(user(principal)))
+                .andExpect(status().isOk());
     }
 }

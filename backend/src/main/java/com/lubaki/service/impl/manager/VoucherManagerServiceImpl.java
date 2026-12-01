@@ -25,12 +25,20 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
 
     @Override
     public List<Voucher> getAll() {
-        return voucherRepository.findAll();
+        List<Voucher> vouchers = voucherRepository.findAll();
+        for (Voucher v : vouchers) {
+            v.setUsed(isVoucherUsed(v));
+        }
+        return vouchers;
     }
 
     @Override
     public Voucher getById(Integer id) {
-        return voucherRepository.findById(id).orElse(null);
+        Voucher voucher = voucherRepository.findById(id).orElse(null);
+        if (voucher != null) {
+            voucher.setUsed(isVoucherUsed(voucher));
+        }
+        return voucher;
     }
 
     @Override
@@ -56,6 +64,7 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
             v.setMinValueOfBooking(BigDecimal.ZERO);
         }
         Voucher saved = voucherRepository.save(v);
+        saved.setUsed(false);
         activityLogManagerService.record("Tạo voucher mới", "Voucher #" + saved.getId(),
                 "Tạo mã khuyến mãi " + saved.getVoucherCode(), null, describe(saved));
         return saved;
@@ -93,6 +102,7 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
 
         validateVoucherFields(existing);
         Voucher updated = voucherRepository.save(existing);
+        updated.setUsed(isVoucherUsed(updated));
         activityLogManagerService.record("Cập nhật voucher", "Voucher #" + updated.getId(),
                 "Cập nhật mã " + updated.getVoucherCode(), beforeData, describe(updated));
         return updated;

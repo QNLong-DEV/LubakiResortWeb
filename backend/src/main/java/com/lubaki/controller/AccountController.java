@@ -3,9 +3,12 @@ package com.lubaki.controller;
 import com.lubaki.dto.*;
 import com.lubaki.security.CustomUserDetails;
 import com.lubaki.security.JwtService;
+import com.lubaki.security.LoginAttemptService;
 import com.lubaki.security.SecurityUtils;
+import com.lubaki.security.TokenBlacklistService;
 import com.lubaki.service.AccountService;
 import com.lubaki.service.RecaptchaService;
+import io.jsonwebtoken.JwtException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -30,15 +33,21 @@ public class AccountController {
     private final RecaptchaService recaptchaService;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final LoginAttemptService loginAttemptService;
+    private final TokenBlacklistService tokenBlacklistService;
 
     public AccountController(AccountService accountService,
                              RecaptchaService recaptchaService,
                              AuthenticationManager authenticationManager,
-                             JwtService jwtService) {
+                             JwtService jwtService,
+                             LoginAttemptService loginAttemptService,
+                             TokenBlacklistService tokenBlacklistService) {
         this.accountService = accountService;
         this.recaptchaService = recaptchaService;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.loginAttemptService = loginAttemptService;
+        this.tokenBlacklistService = tokenBlacklistService;
     }
 
     @PostMapping("/register")
@@ -59,9 +68,15 @@ public class AccountController {
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request,
                                    @RequestHeader(value = RecaptchaService.HEADER, required = false) String captchaToken) {
         recaptchaService.verify(captchaToken);
+        long lockedMinutes = loginAttemptService.getRemainingLockMinutes(request.getUserName());
+        if (lockedMinutes > 0) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of("message", "Nhập sai mật khẩu quá 5 lần. Vui lòng thử lại sau " + lockedMinutes + " phút."));
+        }
         try {
             Authentication auth = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.getUserName(), request.getPassWord()));
+            loginAttemptService.loginSuccess(request.getUserName());
             CustomUserDetails principal = (CustomUserDetails) auth.getPrincipal();
             AccountResponse response = AccountResponse.fromEntity(principal.getAccount());
             attachToken(response, jwtService.generateToken(principal));
@@ -70,9 +85,32 @@ public class AccountController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("message", "Tài khoản đang bị khóa hoặc ngưng hoạt động"));
         } catch (AuthenticationException e) {
+            loginAttemptService.loginFailed(request.getUserName());
+            long justLocked = loginAttemptService.getRemainingLockMinutes(request.getUserName());
+            if (justLocked > 0) {
+                return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                        .body(Map.of("message", "Nhập sai mật khẩu 5 lần liên tiếp. Tài khoản tạm khóa đăng nhập " + justLocked + " phút."));
+            }
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("message", "Tên đăng nhập hoặc mật khẩu không chính xác"));
         }
+    }
+
+    /** BM-05: Hủy hiệu lực JWT hiện tại khi người dùng đăng xuất. */
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, String>> logout(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7).trim();
+            if (!token.isEmpty()) {
+                try {
+                    tokenBlacklistService.revoke(token, jwtService.extractExpiration(token));
+                } catch (JwtException ignored) {
+                    // Token đã hết hạn hoặc không hợp lệ thì coi như đã đăng xuất
+                }
+            }
+        }
+        return ResponseEntity.ok(Map.of("message", "Đăng xuất thành công"));
     }
 
     @PostMapping("/change-password/{id}")

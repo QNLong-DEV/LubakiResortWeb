@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { API_URL } from '../api/client';
-import { setAccessToken, setUnauthorizedHandler } from '../../shared/httpAuth';
+import { getAccessToken, setAccessToken, setUnauthorizedHandler } from '../../shared/httpAuth';
 import { createLocalStore } from './localStore';
 
 // Giữ export cũ để các file đang import API_URL từ authStore vẫn chạy
@@ -10,6 +10,9 @@ const sessionStore = createLocalStore('lubaki_session', null);
 
 export const useCurrentUser = sessionStore.useValue;
 export const logout = () => {
+    if (getAccessToken()) {
+        axios.post(`${API_URL}/auth/logout`).catch(() => {});
+    }
     setAccessToken(null);
     sessionStore.set(null);
 };

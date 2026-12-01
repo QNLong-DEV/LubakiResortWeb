@@ -654,6 +654,20 @@ export function ReservationDrawer({
               }}
             >
               <div className="form-grid">
+                {detail?.bookingStatus === 'CONFIRMED' && (
+                  <div
+                    className="wide"
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 8,
+                      background: '#fef3c7',
+                      color: '#92400e',
+                      fontSize: 12.5,
+                    }}
+                  >
+                    Đơn này đã thanh toán. Khi từ chối, hệ thống sẽ ghi nhận hoàn lại 100% số tiền khách đã trả.
+                  </div>
+                )}
                 <label className="wide">
                   Lý do từ chối *
                   <textarea

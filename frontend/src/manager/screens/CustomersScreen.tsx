@@ -7,7 +7,7 @@ import { ACCOUNT_STATUS, statusMeta, statusOptions } from '../statuses';
 import { CustomerDrawer } from '../components/CustomerDrawer';
 import { API_URL } from '../utils/managerAuth';
 
-export function CustomersScreen({ openForm }: { openForm?: (name: string) => void }) {
+export function CustomersScreen({ toast }: { toast?: (msg: string) => void }) {
   const [customers, setCustomers] = useState<CustomerDTO[]>([]);
   const [search, setSearch] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -132,6 +132,7 @@ export function CustomersScreen({ openForm }: { openForm?: (name: string) => voi
         <CustomerDrawer
           customer={selectedCustomer}
           close={() => setSelectedCustomer(null)}
+          toast={toast}
           onStatusChange={() => {
             loadCustomers();
             axios.get(`${API_URL}/manager/customers/${selectedCustomer.accountID}`)
