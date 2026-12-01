@@ -1,19 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { Icon } from '../components/Icon';
 import { Badge } from '../components/UI';
+import {
+  formatPeriodRevenueLabel,
+  getStaticsRevenueUrl,
+  getStaticsSeriesUrl,
+  PeriodDateFilter,
+  RevenuePeriod,
+} from '../components/PeriodDateFilter';
+import { RevenueChart } from '../components/RevenueChart';
+import { RevenueStructureDonut } from '../components/RevenueStructureDonut';
+import {
+  computeDeltaBadge,
+  extractPeriodTotals,
+  formatMoneyVnd,
+} from '../utils/revenueStats';
 import { ReservationTable } from './ReservationsScreen';
 import { ACTIVITY_LOG_STATUS, statusMeta } from '../statuses';
-import { BookingDTO, DashBoardDTO2 } from '../types';
+import { BookingDTO, DashBoardDTO2, RevenueSeriesDTO, StaticsDTO } from '../types';
 
 interface DashboardScreenProps {
   openReservation: (r: BookingDTO) => void;
   managerName?: string;
-}
-
-function formatMoney(value?: number | null) {
-  if (value == null) return '0 ₫';
-  return `${new Intl.NumberFormat('vi-VN').format(value)} ₫`;
 }
 
 function formatDateTime(value?: string) {
@@ -33,11 +42,24 @@ function calcPercent(part = 0, total = 0) {
   return Math.round((part / total) * 100);
 }
 
+function toLocalIsoDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function DashboardScreen({ openReservation, managerName }: DashboardScreenProps) {
   const [data, setData] = useState<DashBoardDTO2 | null>(null);
   const [month, setMonth] = useState<number>(new Date().getMonth() + 1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [period, setPeriod] = useState<RevenuePeriod>('Tháng');
+  const [selectedDate, setSelectedDate] = useState<string>(() => toLocalIsoDate(new Date()));
+  const [revenueStatics, setRevenueStatics] = useState<StaticsDTO | null>(null);
+  const [series, setSeries] = useState<RevenueSeriesDTO | null>(null);
+  const [seriesLoading, setSeriesLoading] = useState(false);
+  const [seriesError, setSeriesError] = useState('');
 
   // Gọi API lấy toàn bộ dữ liệu DashBoardDTO2 theo tháng
   useEffect(() => {
@@ -58,11 +80,88 @@ export function DashboardScreen({ openReservation, managerName }: DashboardScree
       });
   }, [month]);
 
+  // Gọi API chuỗi thời gian & thống kê tổng theo Ngày / Tháng / Quý / Năm và ngày đã chọn
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setSeriesLoading(true);
+    setSeriesError('');
+
+    Promise.allSettled([
+      axios.get<StaticsDTO>(getStaticsRevenueUrl(period, selectedDate), {
+        signal: controller.signal,
+      }),
+      axios.get<RevenueSeriesDTO>(getStaticsSeriesUrl(period, selectedDate), {
+        signal: controller.signal,
+      }),
+    ])
+      .then(([resStatics, resSeries]) => {
+        if (!active) return;
+
+        if (resStatics.status === 'fulfilled') {
+          setRevenueStatics(resStatics.value.data);
+        }
+        if (resSeries.status === 'fulfilled') {
+          setSeries(resSeries.value.data);
+        } else if (!axios.isCancel(resSeries.reason)) {
+          setSeries(null);
+          setSeriesError('Không tải được chuỗi doanh thu từ máy chủ (/api/manager/statics/series).');
+        }
+      })
+      .finally(() => {
+        if (active) setSeriesLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [period, selectedDate]);
+
+  const handleTopMonthChange = (nextMonth: number) => {
+    setMonth(nextMonth);
+    setSelectedDate((prev) => {
+      const [yearStr, , dayStr] = prev.split('-');
+      const year = Number(yearStr) || new Date().getFullYear();
+      const maxDay = new Date(year, nextMonth, 0).getDate();
+      const day = Math.min(Number(dayStr) || 1, maxDay);
+      return `${year}-${String(nextMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    });
+  };
+
   // Tách 4 phần dữ liệu từ DashBoardDTO2 cho dễ đọc
   const dashBoard = data?.dashBoardDTO;
   const activityLogs = data?.a ?? [];
-  const statics = data?.staticsDTO;
+  const fallbackStatics = revenueStatics ?? data?.staticsDTO ?? null;
   const bookings = data?.bookingDTOS ?? data?.bookingDTO ?? [];
+
+  const { current: revCurrent, previous: revPrevious } = useMemo(
+    () => extractPeriodTotals(series, period, fallbackStatics),
+    [series, period, fallbackStatics],
+  );
+
+  const revenueKpis = [
+    {
+      label: 'Tổng doanh thu',
+      value: revCurrent.totalDoanhThu,
+      prev: revPrevious?.totalDoanhThu ?? null,
+    },
+    {
+      label: 'Lưu trú',
+      value: revCurrent.doanhThuBooking,
+      prev: revPrevious?.doanhThuBooking ?? null,
+    },
+    {
+      label: 'Phụ thu',
+      value: revCurrent.doanhThuPhuThu,
+      prev: revPrevious?.doanhThuPhuThu ?? null,
+    },
+    {
+      label: 'Phí phạt',
+      value: revCurrent.doanhThuPhiPhat,
+      prev: revPrevious?.doanhThuPhiPhat ?? null,
+    },
+  ];
 
   const totalRoom = dashBoard?.totalRoom ?? 0;
   const availableRoom = dashBoard?.availableRoom ?? 0;
@@ -127,7 +226,7 @@ export function DashboardScreen({ openReservation, managerName }: DashboardScree
         <select
           aria-label="Chọn tháng"
           value={month}
-          onChange={(e) => setMonth(Number(e.target.value))}
+          onChange={(e) => handleTopMonthChange(Number(e.target.value))}
         >
           {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
             <option key={m} value={m}>
@@ -166,56 +265,51 @@ export function DashboardScreen({ openReservation, managerName }: DashboardScree
       {/* 2. Doanh thu (staticsDTO + dashBoardDTO.doanhThu) & Tình trạng phòng */}
       <div className="main-grid">
         <section className="card revenue">
-          <div className="section-head">
+          <div className="section-head" style={{ gap: 12, flexWrap: 'wrap' }}>
             <div>
               <h3>Doanh thu & Thống kê</h3>
-              <p>Tổng hợp từ hóa đơn đã thanh toán</p>
+              <p>
+                {seriesLoading
+                  ? 'Đang tải dữ liệu doanh thu...'
+                  : `${formatPeriodRevenueLabel(period, selectedDate)}: ${formatMoneyVnd(revCurrent.totalDoanhThu)}`}
+              </p>
             </div>
-            <span className="date-chip">Tháng {month}: {formatMoney(dashBoard?.doanhThu)}</span>
+            <PeriodDateFilter
+              period={period}
+              onPeriodChange={setPeriod}
+              selectedDate={selectedDate}
+              onDateChange={setSelectedDate}
+            />
           </div>
 
-          <div className="chart-summary">
-            <div>
-              <small>Tổng doanh thu (toàn hệ thống)</small>
-              <strong>{formatMoney(statics?.totalDoanhThu ?? dashBoard?.doanhThu)}</strong>
-              <span className="positive">Doanh thu tháng {month}: {formatMoney(dashBoard?.doanhThu)}</span>
-            </div>
-            <div className="legend">
-              <i /> Lưu trú: <b>{formatMoney(statics?.doanhThuBooking)}</b>
-              <i className="gold" /> Phụ thu: <b>{formatMoney(statics?.doanhThuPhuThu)}</b>
-              <i className="gray" /> Phí phạt: <b>{formatMoney(statics?.doanhThuPhiPhat)}</b>
-            </div>
+          <div className="dashboard-rev-kpis">
+            {revenueKpis.map((item) => {
+              const delta = computeDeltaBadge(item.value, item.prev, period);
+              return (
+                <div className="dashboard-rev-kpi" key={item.label}>
+                  <small>{item.label}</small>
+                  <strong>{formatMoneyVnd(item.value)}</strong>
+                  <span className={`kpi-delta ${delta.direction}`}>
+                    {delta.symbol} {delta.text}
+                  </span>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="chart">
-            <div className="y-labels">
-              <span>40tr</span>
-              <span>30tr</span>
-              <span>20tr</span>
-              <span>10tr</span>
-              <span>0</span>
-            </div>
-            <svg viewBox="0 0 700 190" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#214E3D" stopOpacity=".18" />
-                  <stop offset="1" stopColor="#214E3D" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path
-                className="area"
-                d="M0 150 C70 130 105 95 170 110 S270 140 335 80 S430 115 500 62 S620 55 700 26 L700 190 L0 190Z"
-              />
-              <path
-                className="line"
-                d="M0 150 C70 130 105 95 170 110 S270 140 335 80 S430 115 500 62 S620 55 700 26"
-              />
-            </svg>
-            <div className="x-labels">
-              {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((day) => (
-                <span key={day}>{day}</span>
-              ))}
-            </div>
+          <div className="dashboard-rev-layout">
+            <RevenueChart
+              series={series}
+              period={period}
+              loading={seriesLoading}
+              error={seriesError}
+            />
+
+            <RevenueStructureDonut
+              totals={revCurrent}
+              loading={seriesLoading}
+              subtitle="Lưu trú · Phụ thu · Phí phạt"
+            />
           </div>
         </section>
 

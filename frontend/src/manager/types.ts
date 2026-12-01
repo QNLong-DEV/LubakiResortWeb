@@ -282,6 +282,20 @@ export interface StaticsDTO {
   doanhThuPhiPhat: number;   // phí phạt hủy / khách không đến, ghi nhận theo ngày hủy (QTJ-02)
 }
 
+export interface RevenuePointDTO {
+  label: string;
+  doanhThuBooking: number;
+  doanhThuPhuThu: number;
+  doanhThuPhiPhat: number;
+}
+
+export interface RevenueSeriesDTO {
+  period: string;
+  points: RevenuePointDTO[];
+  previousPoints: RevenuePointDTO[];
+  selectedIndex?: number | null;
+}
+
 export interface RoomTypeStatDTO {
   nhomPhong: string;
   soLuongRoom: number;
