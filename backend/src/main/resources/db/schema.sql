@@ -335,7 +335,7 @@ CREATE TABLE IF NOT EXISTS `ActivityLogs` (
 
 -- Hộp thoại theo đơn (UC23) và yêu cầu đổi giờ nhận / trả phòng (QTA-03)
 ALTER TABLE `Conversations`
-    ADD CONSTRAINT FK_Conversations_Bookings FOREIGN KEY (bookingID) REFERENCES Bookings(bookingID);
+    ADD CONSTRAINT FK_Conversations_Bookings FOREIGN KEY IF NOT EXISTS (bookingID) REFERENCES Bookings(bookingID);
 
 CREATE TABLE IF NOT EXISTS `TimeChangeRequests` (
         requestID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
