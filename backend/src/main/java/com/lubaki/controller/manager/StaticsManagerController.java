@@ -1,10 +1,6 @@
 package com.lubaki.controller.manager;
 
-import com.lubaki.dto.RoomRatingStatDTO;
-import com.lubaki.dto.RoomTypeDTO;
-import com.lubaki.dto.StaticsDTO;
-import com.lubaki.dto.StaticsDTO2;
-import com.lubaki.dto.VoucherStatDTO;
+import com.lubaki.dto.*;
 import com.lubaki.service.manager.StaticsManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -144,4 +140,15 @@ public class StaticsManagerController {
         }
         return d.withDayOfMonth(d.lengthOfMonth());
     }
+
+    @GetMapping("/series")
+    public RevenueSeriesDTO getRevenueSeries(
+            @RequestParam(value = "period", defaultValue = "MONTH") String period,
+            @RequestParam(value = "date", required = false) String dateStr) {
+        LocalDate d = (dateStr != null && dateStr.length() >= 10)
+                ? LocalDate.parse(dateStr.substring(0, 10))
+                : LocalDate.now();
+        return staticsManagerService.getRevenueSeries(period, d);
+    }
+
 }

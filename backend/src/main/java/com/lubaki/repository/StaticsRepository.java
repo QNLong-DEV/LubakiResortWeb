@@ -1,10 +1,6 @@
 package com.lubaki.repository;
 
-import com.lubaki.dto.RoomRatingStatDTO;
-import com.lubaki.dto.RoomTypeDTO;
-import com.lubaki.dto.StaticsDTO;
-import com.lubaki.dto.StaticsDTO2;
-import com.lubaki.dto.VoucherStatDTO;
+import com.lubaki.dto.*;
 import com.lubaki.entity.Invoice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -203,5 +199,43 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
     List<VoucherStatDTO> getVoucherStats(
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
+
+
+    // 1. Doanh thu Lưu trú + Phụ thu gom theo ngày check-out trong khoảng [startDate, endDate]
+    @Query(value = """
+            SELECT
+                DATE_FORMAT(d.checkOutDate, '%Y-%m-%d') AS ngay,
+                COALESCE(SUM(CASE WHEN i.invoiceType IN ('BOOKING', 'ADJUSTMENT') THEN i.amount ELSE 0 END), 0) AS doanhThuBooking,
+                COALESCE(SUM(CASE WHEN i.invoiceType = 'EXTRA_FEE' THEN i.amount ELSE 0 END), 0) AS doanhThuPhuThu
+            FROM Invoices i
+            JOIN Bookings b ON b.bookingID = i.bookingID
+            JOIN (
+                SELECT bookingID, MAX(checkOutDate) AS checkOutDate
+                FROM BookingDetails
+                GROUP BY bookingID
+            ) d ON d.bookingID = i.bookingID
+            WHERE i.status = 'PAID'
+              AND i.invoiceType IN ('BOOKING', 'ADJUSTMENT', 'EXTRA_FEE')
+              AND b.status = 'CHECKED_OUT'
+              AND d.checkOutDate BETWEEN :startDate AND :endDate
+            GROUP BY d.checkOutDate
+            """, nativeQuery = true)
+    List<DailyStayRow> getDailyStayAndExtraRevenue(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    // 2. Doanh thu Phí phạt hủy gom theo ngày hủy trong khoảng [startDate, endDate]
+    @Query(value = """
+            SELECT
+                DATE_FORMAT(DATE(c.cancelledAt), '%Y-%m-%d') AS ngay,
+                COALESCE(SUM(GREATEST(c.paidAmount - c.refundAmount, 0)), 0) AS doanhThuPhiPhat
+            FROM BookingCancellations c
+            WHERE DATE(c.cancelledAt) BETWEEN :startDate AND :endDate
+            GROUP BY DATE(c.cancelledAt)
+            """, nativeQuery = true)
+    List<DailyPenaltyRow> getDailyPenaltyRevenue(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
 
 }
