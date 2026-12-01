@@ -103,7 +103,10 @@ export function ReservationDrawer({
     fetchDetail();
   }, [bookingId]);
 
-  const handleUpdateStatus = (newStatus: string, msg: string, reason?: string) => {
+  const handleUpdateStatus = (newStatus: string, msg: string, reason?: string, confirmText?: string) => {
+    if (confirmText && !window.confirm(confirmText)) {
+      return;
+    }
     setActionLoading(true);
     axios.put(`${API_URL}/manager/bookings/${bookingId}/status`, null, {
       params: reason ? { status: newStatus, reason } : { status: newStatus }
@@ -529,7 +532,12 @@ export function ReservationDrawer({
           )}
 
           <footer>
-            <Button tone="secondary" icon="print" onClick={() => setShowPrintPreview(true)} disabled={!detail}>
+            <Button
+              tone="secondary"
+              icon="print"
+              onClick={() => setShowPrintPreview(true)}
+              disabled={!detail || ['CANCELLED', 'REJECTED', 'EXPIRED'].includes(detail.bookingStatus)}
+            >
               In hóa đơn
             </Button>
             <div className="spacer"/>
@@ -556,7 +564,12 @@ export function ReservationDrawer({
                   Từ chối
                 </Button>
                 <Button 
-                  onClick={() => handleUpdateStatus('CONFIRMED', 'Đã xác nhận đặt phòng thành công')}
+                  onClick={() => handleUpdateStatus(
+                    'CONFIRMED',
+                    'Đã xác nhận đặt phòng thành công',
+                    undefined,
+                    `Xác nhận đơn #${bookingId} đã thanh toán?`
+                  )}
                   disabled={actionLoading}
                 >
                   Xác nhận đặt phòng
@@ -577,7 +590,12 @@ export function ReservationDrawer({
                   Từ chối
                 </Button>
                 <Button 
-                  onClick={() => handleUpdateStatus('CHECKED_IN', 'Khách đã nhận phòng thành công (Check-in)')}
+                  onClick={() => handleUpdateStatus(
+                    'CHECKED_IN',
+                    'Khách đã nhận phòng thành công (Check-in)',
+                    undefined,
+                    `Xác nhận khách nhận phòng (Check-in) cho đơn #${bookingId}?`
+                  )}
                   disabled={actionLoading}
                 >
                   Nhận phòng (Check-in)
@@ -587,7 +605,12 @@ export function ReservationDrawer({
 
             {detail?.bookingStatus === 'CHECKED_IN' && (
               <Button 
-                onClick={() => handleUpdateStatus('CHECKED_OUT', 'Khách đã trả phòng thành công (Check-out)')}
+                onClick={() => handleUpdateStatus(
+                  'CHECKED_OUT',
+                  'Khách đã trả phòng thành công (Check-out)',
+                  undefined,
+                  `Xác nhận khách trả phòng (Check-out) cho đơn #${bookingId}?`
+                )}
                 disabled={actionLoading}
               >
                 Trả phòng (Check-out)
@@ -625,6 +648,7 @@ export function ReservationDrawer({
         <InvoicePrintModal
           detail={detail}
           extraFees={extraFees}
+          invoices={invoices}
           close={() => setShowPrintPreview(false)}
         />
       )}

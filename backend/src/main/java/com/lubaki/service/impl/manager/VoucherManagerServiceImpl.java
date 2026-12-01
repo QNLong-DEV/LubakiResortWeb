@@ -3,6 +3,7 @@ package com.lubaki.service.impl.manager;
 import com.lubaki.entity.Voucher;
 import com.lubaki.enums.VoucherStatus;
 import com.lubaki.repository.BookingRepository;
+import com.lubaki.repository.PromotionalProgramImageRepository;
 import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.manager.VoucherManagerService;
@@ -21,6 +22,7 @@ import java.util.List;
 public class VoucherManagerServiceImpl implements VoucherManagerService {
     private final VoucherRepository voucherRepository;
     private final BookingRepository bookingRepository;
+    private final PromotionalProgramImageRepository promotionalProgramImageRepository;
     private final ActivityLogManagerService activityLogManagerService;
 
     @Override
@@ -116,8 +118,9 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
             return false;
         }
         String beforeData = describe(existing);
-        // UC49: Chưa từng được dùng -> xóa hẳn khỏi DB; đã từng dùng -> vô hiệu hóa (xóa mềm)
-        if (!isVoucherUsed(existing)) {
+        // UC49: Chưa từng được dùng (và không gắn banner) -> xóa hẳn khỏi DB; ngược lại -> vô hiệu hóa (xóa mềm)
+        boolean attachedToBanner = promotionalProgramImageRepository.existsByVoucher_Id(id);
+        if (!isVoucherUsed(existing) && !attachedToBanner) {
             voucherRepository.delete(existing);
             activityLogManagerService.record("Xóa vĩnh viễn voucher", "Voucher #" + id,
                     "Xóa mã " + existing.getVoucherCode(), beforeData, null);
@@ -135,6 +138,15 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
                 || v.getDiscountPercent().compareTo(BigDecimal.ZERO) <= 0
                 || v.getDiscountPercent().compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mức giảm giá phải lớn hơn 0% và tối đa 100%.");
+        }
+        if (v.getMaxDiscountValue() != null && v.getMaxDiscountValue().signum() < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mức giảm tối đa không được là số âm.");
+        }
+        if (v.getMinValueOfBooking() != null && v.getMinValueOfBooking().signum() < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giá trị đơn tối thiểu không được là số âm.");
+        }
+        if (v.getUsageLimit() != null && v.getUsageLimit() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giới hạn lượt dùng phải lớn hơn 0.");
         }
         if (v.getStartAt() == null || v.getEndAt() == null || v.getEndAt().isBefore(v.getStartAt())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thời gian kết thúc phải sau hoặc bằng thời gian bắt đầu.");

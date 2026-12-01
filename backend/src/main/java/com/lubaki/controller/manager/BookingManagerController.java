@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -47,9 +48,8 @@ public class BookingManagerController {
             @Valid @RequestBody NoShowRequest request,
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
-        Integer managerId = request.cancelledBy() != null
-                ? request.cancelledBy()
-                : (principal != null ? principal.getAccountId() : null);
+        // Ưu tiên lấy đúng ID của quản lý đang đăng nhập từ JWT
+        Integer managerId = principal != null ? principal.getAccountId() : request.cancelledBy();
         return cancellationService.recordNoShow(id, new NoShowRequest(managerId, request.note()));
     }
 
@@ -104,9 +104,18 @@ public class BookingManagerController {
             @PathVariable("id") Integer id,
             @RequestBody Map<String, Object> body
     ) {
-        Integer typeOfFeeId = Integer.valueOf(body.get("typeOfFeeId").toString());
-        BigDecimal amount = new BigDecimal(body.get("amount").toString());
-        String note = body.getOrDefault("note", "").toString();
+        if (body.get("typeOfFeeId") == null || body.get("amount") == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn loại phí và nhập số tiền.");
+        }
+        Integer typeOfFeeId;
+        BigDecimal amount;
+        try {
+            typeOfFeeId = Integer.valueOf(body.get("typeOfFeeId").toString());
+            amount = new BigDecimal(body.get("amount").toString());
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại phí hoặc số tiền không hợp lệ.");
+        }
+        String note = body.get("note") != null ? body.get("note").toString() : "";
         Object rawImg = body.get("evidenceImgUrl");
         String evidenceImgUrl = rawImg != null ? rawImg.toString() : null;
 
@@ -123,16 +132,31 @@ public class BookingManagerController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> createBooking(@RequestBody Map<String, Object> body) {
-        String name = body.get("nameOfCustomer").toString();
-        String phone = body.getOrDefault("phoneOfCustomer", "").toString();
-        String email = body.getOrDefault("emailOfCustomer", "").toString();
-        Integer roomId = Integer.valueOf(body.get("roomId").toString());
-        LocalDate checkIn = LocalDate.parse(body.get("checkInDate").toString());
-        LocalDate checkOut = LocalDate.parse(body.get("checkOutDate").toString());
-        Integer people = body.containsKey("amountOfPeople") ? Integer.valueOf(body.get("amountOfPeople").toString()) : 2;
-        Integer accountId = body.get("accountId") != null
-                ? Integer.valueOf(body.get("accountId").toString())
-                : null;
+        Object rawName = body.get("nameOfCustomer");
+        Object rawRoomId = body.get("roomId");
+        Object rawCheckIn = body.get("checkInDate");
+        Object rawCheckOut = body.get("checkOutDate");
+        if (rawName == null || rawName.toString().isBlank() || rawRoomId == null || rawCheckIn == null || rawCheckOut == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập đầy đủ tên khách, phòng và ngày lưu trú.");
+        }
+
+        String name = rawName.toString().trim();
+        String phone = body.get("phoneOfCustomer") != null ? body.get("phoneOfCustomer").toString() : "";
+        String email = body.get("emailOfCustomer") != null ? body.get("emailOfCustomer").toString() : "";
+        Integer roomId;
+        LocalDate checkIn;
+        LocalDate checkOut;
+        Integer people;
+        Integer accountId;
+        try {
+            roomId = Integer.valueOf(rawRoomId.toString());
+            checkIn = LocalDate.parse(rawCheckIn.toString());
+            checkOut = LocalDate.parse(rawCheckOut.toString());
+            people = body.get("amountOfPeople") != null ? Integer.valueOf(body.get("amountOfPeople").toString()) : 2;
+            accountId = body.get("accountId") != null ? Integer.valueOf(body.get("accountId").toString()) : null;
+        } catch (RuntimeException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dữ liệu tạo đặt phòng không đúng định dạng.");
+        }
 
         Integer bookingId = bookingService.createBooking(
                 name, phone, email, roomId, checkIn, checkOut, people, accountId);

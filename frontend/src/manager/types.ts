@@ -21,7 +21,7 @@ export interface ManagerAccount {
   phone?: string | null;
   email?: string | null;
   dateBorn?: string | null;
-  gender?: 'MALE' | 'FEMALE' | '' | null;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER' | '' | null;
   avatarUrl?: string | null;
   createdAt?: string | null;
 }

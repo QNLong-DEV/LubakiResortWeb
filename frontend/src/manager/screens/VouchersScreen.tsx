@@ -115,6 +115,18 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
       notify('Mức giảm phải từ 1% đến 100%!');
       return;
     }
+    if (editForm.maxDiscountValue !== '' && Number(editForm.maxDiscountValue) < 0) {
+      notify('Mức giảm tối đa không được là số âm!');
+      return;
+    }
+    if (Number(editForm.minValueOfBooking) < 0) {
+      notify('Giá trị đơn tối thiểu không được là số âm!');
+      return;
+    }
+    if (editForm.usageLimit !== '' && Number(editForm.usageLimit) <= 0) {
+      notify('Giới hạn lượt dùng phải lớn hơn 0!');
+      return;
+    }
     if (!editForm.startAt || !editForm.endAt) {
       notify('Vui lòng chọn ngày bắt đầu và kết thúc!');
       return;
@@ -194,6 +206,18 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
     }
     if (createForm.discountPercent <= 0 || createForm.discountPercent > 100) {
       notify('Mức giảm phải từ 1% đến 100%!');
+      return;
+    }
+    if (Number(createForm.maxDiscountValue) < 0) {
+      notify('Mức giảm tối đa không được là số âm!');
+      return;
+    }
+    if (Number(createForm.minValueOfBooking) < 0) {
+      notify('Giá trị đơn tối thiểu không được là số âm!');
+      return;
+    }
+    if (Number(createForm.usageLimit) <= 0) {
+      notify('Giới hạn lượt dùng phải lớn hơn 0!');
       return;
     }
     if (!createForm.startAt || !createForm.endAt) {
@@ -443,6 +467,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
                 Giảm tối đa (VNĐ) *
                 <input
                   type="number"
+                  min={0}
                   value={createForm.maxDiscountValue}
                   onChange={e => setCreateForm({ ...createForm, maxDiscountValue: Number(e.target.value) })}
                   placeholder="VD: 500000"
@@ -453,6 +478,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
                 Đơn tối thiểu (VNĐ)
                 <input
                   type="number"
+                  min={0}
                   value={createForm.minValueOfBooking}
                   onChange={e => setCreateForm({ ...createForm, minValueOfBooking: Number(e.target.value) })}
                   placeholder="VD: 1000000"
@@ -463,6 +489,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
                 Giới hạn lượt dùng
                 <input
                   type="number"
+                  min={1}
                   value={createForm.usageLimit}
                   onChange={e => setCreateForm({ ...createForm, usageLimit: Number(e.target.value) })}
                   placeholder="VD: 100"
@@ -562,6 +589,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
                   <input
                     disabled={locked}
                     type="number"
+                    min={0}
                     placeholder="Để trống nếu không giới hạn"
                     value={editForm.maxDiscountValue}
                     onChange={e => setEditForm({ ...editForm, maxDiscountValue: e.target.value === '' ? '' : Number(e.target.value) })}
@@ -573,6 +601,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
                   <input
                     disabled={locked}
                     type="number"
+                    min={0}
                     value={editForm.minValueOfBooking}
                     onChange={e => setEditForm({ ...editForm, minValueOfBooking: Number(e.target.value) })}
                   />
@@ -583,6 +612,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
                   <input
                     disabled={locked}
                     type="number"
+                    min={1}
                     placeholder="Để trống nếu không giới hạn"
                     value={editForm.usageLimit}
                     onChange={e => setEditForm({ ...editForm, usageLimit: e.target.value === '' ? '' : Number(e.target.value) })}

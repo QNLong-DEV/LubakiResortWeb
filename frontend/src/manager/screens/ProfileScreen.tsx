@@ -442,7 +442,7 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
               >
                 <option value="MALE">Nam</option>
                 <option value="FEMALE">Nữ</option>
-                <option value="">Khác</option>
+                <option value="OTHER">Khác</option>
               </select>
             </div>
 
@@ -611,6 +611,11 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
                   onToggle={() => togglePassword('newPassword')}
                   autoComplete="new-password"
                 />
+                {pwdForm.newPassword && !PASSWORD_PATTERN.test(pwdForm.newPassword) && (
+                  <small style={{ color: '#dc2626', fontSize: 12 }}>
+                    Cần 9–100 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.
+                  </small>
+                )}
 
                 <PasswordField
                   id="confirmPassword"
@@ -622,6 +627,11 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
                   onToggle={() => togglePassword('confirmPassword')}
                   autoComplete="new-password"
                 />
+                {pwdForm.confirmPassword && pwdForm.confirmPassword !== pwdForm.newPassword && (
+                  <small style={{ color: '#dc2626', fontSize: 12 }}>
+                    Mật khẩu nhập lại chưa khớp.
+                  </small>
+                )}
 
                 <small className="admin-pwd-hint">
                   Mật khẩu từ 9–100 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.

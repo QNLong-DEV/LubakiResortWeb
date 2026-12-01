@@ -37,12 +37,16 @@ const LoginForm = () => {
             const fallback = loggedUser?.role === 'MANAGER' ? '/manager' : '/home';
             navigate(from?.pathname ?? fallback, { replace: true, state: from?.state });
         } catch (err) {
-            // 400 là lỗi reCAPTCHA (hiện câu backend gửi), lỗi khác coi như sai tài khoản / mật khẩu
+            const status = err.response?.status;
+            // 400 (reCAPTCHA), 403 (tài khoản bị khóa), 429 (sai quá 5 lần): hiển thị đúng lý do từ server
+            const fallback = status === 400
+                ? 'Xác nhận reCAPTCHA không hợp lệ, vui lòng tick lại.'
+                : 'Tên tài khoản hoặc mật khẩu không chính xác.';
             setError(
                 !err.response
                     ? 'Không kết nối được máy chủ. Vui lòng thử lại sau.'
-                    : err.response.status === 400
-                        ? getErrorMessage(err, 'Xác nhận reCAPTCHA không hợp lệ, vui lòng tick lại.')
+                    : [400, 403, 429].includes(status)
+                        ? getErrorMessage(err, fallback)
                         : 'Tên tài khoản hoặc mật khẩu không chính xác.'
             );
             // Token reCAPTCHA chỉ dùng được 1 lần: bắt tick lại trước lần thử tiếp theo

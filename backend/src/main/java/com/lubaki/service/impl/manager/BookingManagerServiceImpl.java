@@ -70,9 +70,10 @@ public class BookingManagerServiceImpl implements BookingService {
     @Transactional
     public void updateStatus(Integer bookingId, BookingStatus status, String reason) {
         if (status == null) {
-            throw new IllegalArgumentException("Trạng thái đặt phòng không được để trống!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái đặt phòng không được để trống!");
         }
-        Booking booking = bookingRepository.findById(bookingId)
+        // Khóa dòng booking đến hết transaction để tránh xung đột với BookingExpiryJob hoặc thao tác song song
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng #" + bookingId));
 
@@ -308,9 +309,11 @@ public class BookingManagerServiceImpl implements BookingService {
         Integer amountOfPeople,
         Integer accountID
     ) {
-        // Bookings.accountID là NOT NULL: báo lỗi rõ ràng thay vì lỗi SQL
         if (accountID == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tài khoản khách hàng (accountId) cho đơn đặt phòng.");
+        }
+        if (!accountRepository.existsById(accountID)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản khách hàng #" + accountID);
         }
         if (checkInDate == null || checkOutDate == null || !checkOutDate.isAfter(checkInDate)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày trả phòng phải sau ngày nhận phòng.");
@@ -321,6 +324,12 @@ public class BookingManagerServiceImpl implements BookingService {
 
         if (room.getStatus() != RoomStatus.ACTIVE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phòng hiện đang bảo trì hoặc tạm ngưng, không thể nhận đặt.");
+        }
+        if (amountOfPeople != null && room.getRoomType() != null
+                && room.getRoomType().getMaxCapacity() != null
+                && amountOfPeople > room.getRoomType().getMaxCapacity()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Số lượng khách vượt quá sức chứa tối đa của phòng (" + room.getRoomType().getMaxCapacity() + " khách).");
         }
         if (bookingDetailRepository.existsOverlap(roomId, checkInDate, checkOutDate)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Phòng này đã có khách đặt trong khoảng thời gian đã chọn.");

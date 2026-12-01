@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
 import { ServiceDTO } from '../types';
 import { SERVICE_STATUS, statusMeta, statusOptions } from '../statuses';
-import { API_URL as BASE_API_URL } from '../utils/managerAuth';
+import { API_URL as BASE_API_URL, getErrorMessage, removeAccents } from '../utils/managerAuth';
 
 const API_URL = `${BASE_API_URL}/manager/services`;
 
@@ -182,7 +182,7 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
       })
       .catch(err => {
         console.error('Lỗi cập nhật dịch vụ:', err);
-        notify('Cập nhật dịch vụ thất bại. Vui lòng thử lại.');
+        notify(getErrorMessage(err, 'Cập nhật dịch vụ thất bại. Vui lòng thử lại.'));
       })
       .finally(() => setSaving(false));
   };
@@ -225,17 +225,17 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
       })
       .catch(err => {
         console.error('Lỗi thêm dịch vụ:', err);
-        notify('Thêm dịch vụ thất bại. Vui lòng thử lại!');
+        notify(getErrorMessage(err, 'Thêm dịch vụ thất bại. Vui lòng thử lại!'));
       });
   };
 
-  // 6. Lọc theo tìm kiếm và trạng thái
+  // 6. Lọc theo tìm kiếm (không phân biệt dấu) và trạng thái
   const filteredList = services.filter(s => {
-    const q = search.toLowerCase().trim();
-    const matchName = (s.serviceName || '').toLowerCase().includes(q);
-    const matchCode = `dv-${s.serviceId}`.includes(q) || String(s.serviceId).includes(q);
-    const matchType = (s.serviceTypeName || '').toLowerCase().includes(q);
-    if (q && !matchName && !matchCode && !matchType) return false;
+    const q = removeAccents(search);
+    if (q) {
+      const target = removeAccents(`dv-${s.serviceId} ${s.serviceId} ${s.serviceName || ''} ${s.serviceTypeName || ''}`);
+      if (!target.includes(q)) return false;
+    }
 
     if (statusFilter !== 'ALL' && s.status !== statusFilter) return false;
     return true;
@@ -362,7 +362,15 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
             <ServiceFormFields form={createForm} onChange={setCreateForm} />
 
             <footer>
-              <Button tone="secondary" onClick={() => setIsCreating(false)}>Hủy</Button>
+              <Button
+                tone="secondary"
+                onClick={() => {
+                  setCreateForm(EMPTY_FORM);
+                  setIsCreating(false);
+                }}
+              >
+                Hủy
+              </Button>
               <Button onClick={handleCreate}>Tạo dịch vụ</Button>
             </footer>
           </div>

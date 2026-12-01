@@ -58,9 +58,13 @@ public class RoomManagerServiceImpl implements RoomService {
     @Transactional
     public Room updateRoom(Integer roomId, Room room) {
         Room r = roomRepository.findById(roomId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng với ID: " + roomId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng với ID: " + roomId));
 
-        // QTG-03, QTH-01, UC38: nếu phòng đang có đơn chưa hoàn tất thì chặn và liệt kê mã đơn bị ảnh hưởng
+        if (room.getBasePrice() != null && room.getBasePrice().signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đơn giá phòng phải lớn hơn 0.");
+        }
+
+        // QTG-03, QTH-01, QTH-02, UC38: nếu phòng đang có đơn chưa hoàn tất thì chặn sửa thông tin cốt lõi và liệt kê mã đơn
         List<Integer> blockingIds = bookingDetailRepository.findActiveOrUpcomingBookingIds(roomId, LocalDate.now());
         if (!blockingIds.isEmpty()) {
             String affectedOrders = blockingIds.stream()
@@ -72,12 +76,13 @@ public class RoomManagerServiceImpl implements RoomService {
             }
             boolean priceChanged = room.getBasePrice() != null && r.getBasePrice() != null
                     && room.getBasePrice().compareTo(r.getBasePrice()) != 0;
-            boolean numberChanged = room.getRoomNumber() != null && !Objects.equals(room.getRoomNumber(), r.getRoomNumber());
+            boolean numberChanged = room.getRoomNumber() != null && !Objects.equals(room.getRoomNumber().trim(), r.getRoomNumber());
+            boolean nameChanged = room.getRoomName() != null && !Objects.equals(room.getRoomName().trim(), r.getRoomName());
             boolean typeChanged = room.getRoomType() != null && room.getRoomType().getId() != null
                     && r.getRoomType() != null && !Objects.equals(room.getRoomType().getId(), r.getRoomType().getId());
-            if (priceChanged || numberChanged || typeChanged) {
+            if (priceChanged || numberChanged || nameChanged || typeChanged) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Phòng đang có đơn chưa hoàn tất (" + affectedOrders + "), chỉ được sửa mô tả, tên phòng hoặc hình ảnh.");
+                        "Phòng đang có đơn chưa hoàn tất (" + affectedOrders + "), chỉ được sửa mô tả hoặc hình ảnh.");
             }
         }
 
@@ -89,9 +94,15 @@ public class RoomManagerServiceImpl implements RoomService {
             }
             r.setRoomNumber(nextNumber);
         }
-        r.setRoomName(room.getRoomName());
-        r.setDescription(room.getDescription());
-        r.setBasePrice(room.getBasePrice());
+        if (room.getRoomName() != null) {
+            r.setRoomName(room.getRoomName().trim());
+        }
+        if (room.getDescription() != null) {
+            r.setDescription(room.getDescription());
+        }
+        if (room.getBasePrice() != null) {
+            r.setBasePrice(room.getBasePrice());
+        }
         if (room.getStatus() != null) {
             r.setStatus(room.getStatus());
         }
@@ -134,11 +145,14 @@ public class RoomManagerServiceImpl implements RoomService {
         }
         r.setRoomNumber(roomNumber);
 
+        if (r.getBasePrice() == null || r.getBasePrice().signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đơn giá phòng phải lớn hơn 0.");
+        }
         if (r.getFloor() == null || r.getFloor().getId() == null) {
-            throw new IllegalArgumentException("Thông tin tầng (floorId) không được để trống!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thông tin tầng (floorId) không được để trống!");
         }
         if (r.getRoomType() == null || r.getRoomType().getId() == null) {
-            throw new IllegalArgumentException("Thông tin loại phòng (roomTypeId) không được để trống!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thông tin loại phòng (roomTypeId) không được để trống!");
         }
         r.setId(null);
         if (r.getStatus() == null) {

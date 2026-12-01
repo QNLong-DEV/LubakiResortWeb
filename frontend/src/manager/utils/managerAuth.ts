@@ -73,6 +73,18 @@ export function getErrorMessage(error: any, fallback: string): string {
   return error?.response?.data?.message || fallback;
 }
 
+/** Bỏ dấu tiếng Việt để tìm kiếm không phân biệt dấu và chữ hoa/thường. */
+export function removeAccents(str?: string | null): string {
+  if (!str) return '';
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .trim();
+}
+
 /** Trả về ngày dạng yyyy-MM-dd theo giờ máy hiện tại (tránh lệch múi giờ UTC của toISOString) */
 export function toLocalDateString(date: Date = new Date()): string {
   const year = date.getFullYear();

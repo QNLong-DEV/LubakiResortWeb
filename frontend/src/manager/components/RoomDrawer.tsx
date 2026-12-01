@@ -40,6 +40,16 @@ export function RoomDrawer({
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const resetFormFromDetail = (data: RoomDetailDTO) => {
+    setRoomNumber(data.roomNumber || '');
+    setRoomName(data.roomName || '');
+    setRoomTypeId(data.roomTypeID);
+    setBasePrice(data.basePrice || 0);
+    setStatus(data.status || 'ACTIVE');
+    setImageUrl(data.imageUrl || '');
+    setDescription(data.description || '');
+  };
+
   // Gọi API lấy dữ liệu chi tiết phòng và album ảnh từ backend
   const fetchDetail = () => {
     setLoading(true);
@@ -51,14 +61,7 @@ export function RoomDrawer({
       .then(([res, imgRes]) => {
         setDetail(res.data);
         setGallery(Array.isArray(imgRes.data) ? imgRes.data : []);
-        // Nạp sẵn dữ liệu vào form chỉnh sửa
-        setRoomNumber(res.data.roomNumber || '');
-        setRoomName(res.data.roomName || '');
-        setRoomTypeId(res.data.roomTypeID);
-        setBasePrice(res.data.basePrice || 0);
-        setStatus(res.data.status || 'ACTIVE');
-        setImageUrl(res.data.imageUrl || '');
-        setDescription(res.data.description || '');
+        resetFormFromDetail(res.data);
       })
       .catch(err => {
         console.error('Lỗi tải chi tiết phòng:', err);
@@ -153,6 +156,12 @@ export function RoomDrawer({
       toast('Vui lòng nhập đơn giá hợp lệ!');
       return;
     }
+    if (detail && status !== detail.status) {
+      const nextLabel = statusMeta(ROOM_STATUS, status).label;
+      if (!window.confirm(`Xác nhận chuyển trạng thái phòng ${detail.roomNumber} sang "${nextLabel}"?`)) {
+        return;
+      }
+    }
 
     setSubmitting(true);
     axios.put(`${API_URL}/manager/rooms/${roomId}`, {
@@ -178,9 +187,13 @@ export function RoomDrawer({
       .finally(() => setSubmitting(false));
   };
 
-  // Đổi trạng thái nhanh 1-chạm (vd: Sẵn sàng <-> Bảo trì)
+  // Đổi trạng thái nhanh 1-chạm (có xác nhận theo SD-11 & UC39)
   const handleQuickStatus = (newStatus: string, msg: string) => {
     if (!detail) return;
+    const nextLabel = statusMeta(ROOM_STATUS, newStatus).label;
+    if (!window.confirm(`Bạn có chắc muốn chuyển phòng ${detail.roomNumber} sang "${nextLabel}"?`)) {
+      return;
+    }
     setSubmitting(true);
     axios.put(`${API_URL}/manager/rooms/${roomId}`, {
       roomNumber: detail.roomNumber,
@@ -417,6 +430,15 @@ export function RoomDrawer({
                   Đã dọn dẹp xong
                 </Button>
               )}
+              {detail.status === 'INACTIVE' && (
+                <Button 
+                  tone="secondary" 
+                  onClick={() => handleQuickStatus('ACTIVE', 'Đã mở lại phòng đón khách')}
+                  disabled={submitting}
+                >
+                  Mở lại hoạt động
+                </Button>
+              )}
               <div className="spacer"/>
               <Button onClick={() => setIsEditing(true)}>
                 Chỉnh sửa phòng
@@ -544,7 +566,14 @@ export function RoomDrawer({
             </div>
 
             <footer>
-              <Button tone="secondary" type="button" onClick={() => setIsEditing(false)}>
+              <Button
+                tone="secondary"
+                type="button"
+                onClick={() => {
+                  if (detail) resetFormFromDetail(detail);
+                  setIsEditing(false);
+                }}
+              >
                 Hủy bỏ
               </Button>
               <div className="spacer"/>

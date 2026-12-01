@@ -177,11 +177,11 @@ export function CreateRoomModal({
       })
       .catch((err: any) => {
         console.error('Lỗi khi thêm phòng mới:', err);
-        const serverMsg = err?.response?.data?.message || err?.response?.data || '';
-        if (typeof serverMsg === 'string' && (serverMsg.includes('Duplicate') || serverMsg.includes('UQ_Rooms_roomNumber'))) {
+        const msg = getErrorMessage(err, 'Không thể lưu phòng mới. Vui lòng kiểm tra lại thông tin!');
+        if (typeof msg === 'string' && (msg.includes('Duplicate') || msg.includes('UQ_Rooms_roomNumber'))) {
           setErrorMessage(`Mã phòng "${roomNumber.trim().toUpperCase()}" đã tồn tại. Vui lòng chọn mã số khác!`);
         } else {
-          setErrorMessage('Không thể lưu phòng mới. Vui lòng kiểm tra lại thông tin!');
+          setErrorMessage(msg);
         }
       })
       .finally(() => {

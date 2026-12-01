@@ -4,7 +4,7 @@ import { Button, Badge, Search, ListPage } from '../components/UI';
 import { ConversationDTO, ChatMessageDTO, BookingDTO } from '../types';
 import { BOOKING_STATUS, CONVERSATION_STATUS, statusMeta } from '../statuses';
 import { connectChat, subscribeTopic, chatTopics, onChatReconnect } from '../../shared/chatSocket';
-import { API_URL, DEFAULT_MANAGER_ID, readManagerSession } from '../utils/managerAuth';
+import { API_URL, DEFAULT_MANAGER_ID, readManagerSession, removeAccents } from '../utils/managerAuth';
 
 type LocalMessage = ChatMessageDTO & { failed?: boolean };
 
@@ -32,8 +32,8 @@ export function MessagesScreen() {
   const [messages, setMessages] = useState<LocalMessage[]>([]);
   const [input, setInput] = useState<string>('');
   const [search, setSearch] = useState<string>('');
-  // OPEN = chưa xong (WAITING_FOR_REPLY / PROCESSING), CLOSED = COMPLETED
-  const [tab, setTab] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
+  // Lọc theo từng trạng thái rõ ràng: Tất cả / Chờ phản hồi / Đang xử lý / Đã xong
+  const [tab, setTab] = useState<'ALL' | 'WAITING_FOR_REPLY' | 'PROCESSING' | 'COMPLETED'>('ALL');
   const [bookings, setBookings] = useState<BookingDTO[]>([]);
 
   const messageListRef = useRef<HTMLDivElement>(null);
@@ -245,17 +245,18 @@ export function MessagesScreen() {
       });
   };
 
-  // Lọc danh sách trò chuyện
+  // Lọc danh sách trò chuyện (tìm theo mã khách, tên, SĐT, tin nhắn và không phân biệt dấu)
   const filteredList = conversations.filter(c => {
-    const q = search.toLowerCase().trim();
-    const nameMatch = (c.customerName || '').toLowerCase().includes(q);
-    const phoneMatch = (c.customerPhone || '').includes(q);
-    const msgMatch = (c.lastMessage || '').toLowerCase().includes(q);
-    if (q && !nameMatch && !phoneMatch && !msgMatch) return false;
+    const q = removeAccents(search);
+    if (q) {
+      const target = removeAccents(
+        `kh-${c.customerID} ${c.customerID} ${c.customerName || ''} ${c.customerPhone || ''} ${c.lastMessage || ''}`
+      );
+      if (!target.includes(q)) return false;
+    }
 
-    if (tab === 'OPEN') return c.status !== 'COMPLETED' || (c.unreadCount || 0) > 0;
-    if (tab === 'CLOSED') return c.status === 'COMPLETED';
-    return true;
+    if (tab === 'ALL') return true;
+    return c.status === tab;
   });
 
   // Thông tin cuộc trò chuyện đang được chọn
@@ -279,8 +280,9 @@ export function MessagesScreen() {
 
           <div className="chat-filter">
             <button className={tab === 'ALL' ? 'on' : ''} onClick={() => setTab('ALL')}>Tất cả</button>
-            <button className={tab === 'OPEN' ? 'on' : ''} onClick={() => setTab('OPEN')}>Chờ xử lý</button>
-            <button className={tab === 'CLOSED' ? 'on' : ''} onClick={() => setTab('CLOSED')}>Đã xong</button>
+            <button className={tab === 'WAITING_FOR_REPLY' ? 'on' : ''} onClick={() => setTab('WAITING_FOR_REPLY')}>Chờ phản hồi</button>
+            <button className={tab === 'PROCESSING' ? 'on' : ''} onClick={() => setTab('PROCESSING')}>Đang xử lý</button>
+            <button className={tab === 'COMPLETED' ? 'on' : ''} onClick={() => setTab('COMPLETED')}>Đã xong</button>
           </div>
 
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>

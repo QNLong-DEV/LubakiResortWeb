@@ -32,6 +32,11 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
 
     @Override
     public CustomerDTO getCustomerById(Integer id) {
+        Account account = accountRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng #" + id));
+        if (account.getRole() != AccountRole.CUSTOMER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản này không phải khách hàng.");
+        }
         return accountRepository.findCustomerDetailById(id);
     }
 
@@ -96,7 +101,9 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
         if (c.getGender() != null) {
             account.setGender(c.getGender());
         }
-        account.setDateBorn(c.getDateBorn());
+        if (c.getDateBorn() != null) {
+            account.setDateBorn(c.getDateBorn());
+        }
         if (c.getStatus() != null) {
             account.setStatus(c.getStatus());
         }

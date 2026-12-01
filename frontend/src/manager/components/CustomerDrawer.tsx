@@ -67,6 +67,14 @@ export function CustomerDrawer({
       notify('Vui lòng nhập đầy đủ Họ và Tên!');
       return;
     }
+    if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+      notify('Email không đúng định dạng!');
+      return;
+    }
+    if (form.phone.trim() && !/^0\d{9}$/.test(form.phone.trim())) {
+      notify('Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0!');
+      return;
+    }
     setSaving(true);
     axios.put(`${API_URL}/manager/customers/${customer.accountID}`, {
       ...form,
@@ -163,6 +171,7 @@ export function CustomerDrawer({
                 <select value={form.gender} onChange={e => updateForm('gender', e.target.value)}>
                   <option value="MALE">Nam</option>
                   <option value="FEMALE">Nữ</option>
+                  <option value="OTHER">Khác</option>
                 </select>
               </label>
 
@@ -283,15 +292,22 @@ export function CustomerDrawer({
                   Vô hiệu hóa
                 </Button>
               )}
-              <Button
-                tone={customer.status === 'ACTIVE' ? 'danger' : 'primary'}
-                onClick={() => handleChangeStatus(
-                  customer.status === 'ACTIVE' ? 'BANNED' : 'ACTIVE',
-                  customer.status === 'ACTIVE' ? 'khóa' : 'mở khóa'
-                )}
-              >
-                {customer.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa'}
-              </Button>
+              {customer.status !== 'BANNED' && (
+                <Button
+                  tone="danger"
+                  onClick={() => handleChangeStatus('BANNED', 'khóa')}
+                >
+                  Khóa tài khoản
+                </Button>
+              )}
+              {customer.status !== 'ACTIVE' && (
+                <Button
+                  tone="primary"
+                  onClick={() => handleChangeStatus('ACTIVE', 'mở khóa')}
+                >
+                  Mở khóa
+                </Button>
+              )}
               <Button tone="secondary" onClick={close}>Đóng</Button>
             </>
           )}

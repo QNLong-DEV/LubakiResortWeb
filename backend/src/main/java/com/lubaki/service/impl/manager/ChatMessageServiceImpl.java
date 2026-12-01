@@ -65,11 +65,11 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     @Transactional
     public ChatMessage sendMessage(Integer conversationId, Integer senderAccountId, String content) {
         if (content == null || content.trim().isEmpty()) {
-            throw new IllegalArgumentException("Nội dung tin nhắn không được để trống!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nội dung tin nhắn không được để trống!");
         }
 
         Conversation conversation = conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc hội thoại ID: " + conversationId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy cuộc hội thoại ID: " + conversationId));
 
         // Không truyền người gửi thì mặc định là quản lý phụ trách cuộc hội thoại
         Account sender;
@@ -120,7 +120,7 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     @Transactional
     public void markAsRead(Integer conversationId) {
         Conversation conversation = conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc hội thoại ID: " + conversationId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy cuộc hội thoại ID: " + conversationId));
         // Quản lý mở hội thoại thì các tin của khách hàng được tính là đã đọc
         chatMessageRepository.markCustomerMessagesAsRead(conversationId, conversation.getCustomer().getId());
     }
@@ -129,7 +129,7 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     @Transactional
     public void updateConversationStatus(Integer conversationId, ConversationStatus status) {
         Conversation conversation = conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc hội thoại ID: " + conversationId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy cuộc hội thoại ID: " + conversationId));
         conversation.setStatus(status);
         conversationRepository.save(conversation);
     }

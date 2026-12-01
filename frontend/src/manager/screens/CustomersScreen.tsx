@@ -5,7 +5,7 @@ import { Badge, Search, ListPage, Pagination } from '../components/UI';
 import { CustomerDTO } from '../types';
 import { ACCOUNT_STATUS, statusMeta, statusOptions } from '../statuses';
 import { CustomerDrawer } from '../components/CustomerDrawer';
-import { API_URL } from '../utils/managerAuth';
+import { API_URL, removeAccents } from '../utils/managerAuth';
 
 export function CustomersScreen({ toast }: { toast?: (msg: string) => void }) {
   const [customers, setCustomers] = useState<CustomerDTO[]>([]);
@@ -26,14 +26,13 @@ export function CustomersScreen({ toast }: { toast?: (msg: string) => void }) {
     loadCustomers();
   }, []);
 
-  // 2. Lọc khách hàng theo tìm kiếm và trạng thái
+  // 2. Lọc khách hàng theo tìm kiếm (không phân biệt dấu) và trạng thái
   const filteredList = customers.filter(c => {
-    const q = search.toLowerCase().trim();
-    const codeMatch = `kh-${c.accountID}`.includes(q) || String(c.accountID).includes(q);
-    const nameMatch = (c.customerName || '').toLowerCase().includes(q);
-    const emailMatch = (c.email || '').toLowerCase().includes(q);
-    const phoneMatch = (c.phone || '').includes(q);
-    if (q && !codeMatch && !nameMatch && !emailMatch && !phoneMatch) return false;
+    const q = removeAccents(search);
+    if (q) {
+      const target = removeAccents(`kh-${c.accountID} ${c.accountID} ${c.customerName || ''} ${c.email || ''} ${c.phone || ''}`);
+      if (!target.includes(q)) return false;
+    }
 
     if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
     return true;

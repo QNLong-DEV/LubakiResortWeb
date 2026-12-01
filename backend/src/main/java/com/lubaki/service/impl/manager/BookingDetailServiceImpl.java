@@ -52,7 +52,11 @@ public class BookingDetailServiceImpl implements BookingDetailService {
 
     @Override
     public BookingDetailDTO getById(Integer id) {
-        return bookingDetailRepository.findByIdBookId(id);
+        BookingDetailDTO dto = bookingDetailRepository.findByIdBookId(id);
+        if (dto == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi tiết đơn đặt phòng #" + id);
+        }
+        return dto;
     }
 
     @Transactional
@@ -74,6 +78,11 @@ public class BookingDetailServiceImpl implements BookingDetailService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi tiết phòng của đơn #" + bookingId);
         }
 
+        BookingDetail first = details.get(0);
+        if (booking.getStatus() == BookingStatus.CHECKED_IN && !checkInDate.equals(first.getCheckInDate())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Khách đã nhận phòng, không thể thay đổi ngày nhận phòng.");
+        }
+
         // Kiểm tra trùng lịch với các đơn khác (bỏ qua chính đơn này)
         for (BookingDetail detail : details) {
             if (bookingDetailRepository.existsOverlapExcludingBooking(
@@ -83,7 +92,6 @@ public class BookingDetailServiceImpl implements BookingDetailService {
             }
         }
 
-        BookingDetail first = details.get(0);
         String beforeData = String.format("checkIn=%s %s, checkOut=%s %s",
                 first.getCheckInDate(), first.getCheckInTime(), first.getCheckOutDate(), first.getCheckOutTime());
 
@@ -164,26 +172,39 @@ public class BookingDetailServiceImpl implements BookingDetailService {
         }
 
         if (bookingInvoice.getStatus() == InvoiceStatus.PAID) {
-            BigDecimal currentBilled = invoices.stream()
-                    .filter(inv -> inv.getInvoiceType() == InvoiceType.BOOKING || inv.getInvoiceType() == InvoiceType.ADJUSTMENT)
+            // Chỉ tính tổng đã thu (PAID), không cộng dồn hóa đơn chênh lệch UNPAID cũ nếu sửa ngày nhiều lần
+            BigDecimal currentPaid = invoices.stream()
+                    .filter(inv -> (inv.getInvoiceType() == InvoiceType.BOOKING || inv.getInvoiceType() == InvoiceType.ADJUSTMENT)
+                            && inv.getStatus() == InvoiceStatus.PAID)
                     .map(Invoice::getAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal diff = newInvoiceTotal.subtract(currentBilled);
-            if (diff.signum() != 0) {
-                Invoice adjustment = new Invoice();
-                adjustment.setBooking(booking);
-                adjustment.setInvoiceType(InvoiceType.ADJUSTMENT);
-                adjustment.setTaxPercent(taxPercent);
-                adjustment.setAmount(diff);
-                adjustment.setPaymentMethod(PaymentMethod.CASH);
-                // Tạo trạng thái UNPAID để lễ tân xác nhận đã thu thêm / đã hoàn tiền tại quầy
-                adjustment.setStatus(InvoiceStatus.UNPAID);
-                adjustment.setNote(diff.signum() > 0
-                        ? "Thu thêm chênh lệch khi đổi ngày lưu trú tại quầy"
-                        : "Hoàn lại chênh lệch khi đổi ngày lưu trú tại quầy");
-                adjustment.setCreateAt(LocalDateTime.now());
-                invoiceRepository.save(adjustment);
+            Invoice pendingAdjustment = invoices.stream()
+                    .filter(inv -> inv.getInvoiceType() == InvoiceType.ADJUSTMENT && inv.getStatus() == InvoiceStatus.UNPAID)
+                    .findFirst()
+                    .orElse(null);
+
+            BigDecimal diff = newInvoiceTotal.subtract(currentPaid);
+            if (diff.signum() == 0) {
+                if (pendingAdjustment != null) {
+                    invoiceRepository.delete(pendingAdjustment);
+                }
+                return;
             }
+            Invoice adjustment = pendingAdjustment != null ? pendingAdjustment : new Invoice();
+            adjustment.setBooking(booking);
+            adjustment.setInvoiceType(InvoiceType.ADJUSTMENT);
+            adjustment.setTaxPercent(taxPercent);
+            adjustment.setAmount(diff);
+            adjustment.setPaymentMethod(PaymentMethod.CASH);
+            // Tạo trạng thái UNPAID để lễ tân xác nhận đã thu thêm / đã hoàn tiền tại quầy
+            adjustment.setStatus(InvoiceStatus.UNPAID);
+            adjustment.setNote(diff.signum() > 0
+                    ? "Thu thêm chênh lệch khi đổi ngày lưu trú tại quầy"
+                    : "Hoàn lại chênh lệch khi đổi ngày lưu trú tại quầy");
+            if (adjustment.getCreateAt() == null) {
+                adjustment.setCreateAt(LocalDateTime.now());
+            }
+            invoiceRepository.save(adjustment);
         }
     }
 }

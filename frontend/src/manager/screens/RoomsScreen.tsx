@@ -6,7 +6,7 @@ import { BookingDTO, RoomDTO } from '../types';
 import { RoomDrawer } from '../components/RoomDrawer';
 import { CreateRoomModal } from '../components/CreateRoomModal';
 import { RoomCalendar } from '../components/RoomCalendar';
-import { API_URL, DEFAULT_ROOM_TYPE_GROUPS, fetchRoomTypeGroups } from '../utils/managerAuth';
+import { API_URL, DEFAULT_ROOM_TYPE_GROUPS, fetchRoomTypeGroups, removeAccents } from '../utils/managerAuth';
 import axios from 'axios';
 
 export const DEFAULT_ROOM_IMAGES: Record<string, string> = {
@@ -86,16 +86,10 @@ export function RoomsScreen({
     fetchRoomTypeGroups().then(setRoomTypeGroups);
   }, []);
 
-  // Hàm tiện ích: Bỏ dấu tiếng Việt để người dùng gõ "vuon" vẫn tìm ra "vườn"
-  const removeAccents = (str: string) => {
-    if (!str) return '';
-    return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().trim();
-  };
-
   // TÍNH TOÁN filteredRooms:
   const filteredRooms = rooms.filter(r => {
     if (searchQuery.trim() !== '') {
-      const fullText = `${r.roomNumber || ''} ${r.roomName || ''} ${r.roomTypeName || ''} ${r.zoneName || ''}`;
+      const fullText = `${r.roomID || ''} #${r.roomID || ''} ${r.roomNumber || ''} ${r.roomName || ''} ${r.roomTypeName || ''} ${r.zoneName || ''}`;
       if (!removeAccents(fullText).includes(removeAccents(searchQuery))) {
         return false;
       }

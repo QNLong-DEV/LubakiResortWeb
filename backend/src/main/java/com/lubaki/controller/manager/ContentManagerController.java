@@ -72,7 +72,11 @@ public class ContentManagerController {
         zone.setCapacityInfo(strOrNull(body.get("capacityInfo")));
         zone.setGalleryCaption(strOrNull(body.get("galleryCaption")));
         if (body.get("status") != null) {
-            zone.setStatus(ZoneStatus.valueOf(body.get("status").toString().toUpperCase()));
+            try {
+                zone.setStatus(ZoneStatus.valueOf(body.get("status").toString().toUpperCase()));
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái phân khu không hợp lệ.");
+            }
         }
 
         Zone saved = zoneRepository.save(zone);
@@ -151,7 +155,12 @@ public class ContentManagerController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn voucher cho banner.");
         }
 
-        Integer voucherId = Integer.valueOf(rawVoucherId.toString());
+        Integer voucherId;
+        try {
+            voucherId = Integer.valueOf(rawVoucherId.toString());
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã voucher không hợp lệ.");
+        }
         Voucher voucher = voucherRepository.findById(voucherId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy voucher #" + voucherId));
 

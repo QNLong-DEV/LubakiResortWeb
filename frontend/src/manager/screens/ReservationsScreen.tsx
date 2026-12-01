@@ -4,7 +4,7 @@ import { Search, Badge, ListPage, Pagination, Button } from '../components/UI';
 import { BookingDTO } from '../types';
 import { BOOKING_STATUS, statusMeta, statusOptions } from '../statuses';
 import { CreateBookingModal } from '../components/CreateBookingModal';
-import { API_URL, DEFAULT_ROOM_TYPE_GROUPS, fetchRoomTypeGroups } from '../utils/managerAuth';
+import { API_URL, DEFAULT_ROOM_TYPE_GROUPS, fetchRoomTypeGroups, removeAccents } from '../utils/managerAuth';
 import axios from 'axios';
 
 function getStatusTone(status?: string) {
@@ -155,17 +155,6 @@ export function ReservationsScreen({
     fetchRoomTypeGroups().then(setRoomTypeGroups);
   }, []);
 
-  const removeAccents = (str: string) => {
-    if (!str) return '';
-    return str
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/đ/g, 'd')
-      .replace(/Đ/g, 'd')
-      .toLowerCase()
-      .trim();
-  };
-
   const handleResetFilters = () => {
     setQuery('');
     setStatusFilter('ALL');
@@ -200,12 +189,12 @@ export function ReservationsScreen({
     }
 
     // 3. Lọc theo ngày check-in từ ngày
-    if (dateFrom && b.checkInDate && b.checkInDate < dateFrom) {
+    if (dateFrom && (!b.checkInDate || b.checkInDate < dateFrom)) {
       return false;
     }
 
     // 4. Lọc theo ngày check-out đến ngày
-    if (dateTo && b.checkOutDate && b.checkOutDate > dateTo) {
+    if (dateTo && (!b.checkOutDate || b.checkOutDate > dateTo)) {
       return false;
     }
 
@@ -217,8 +206,9 @@ export function ReservationsScreen({
       if (priceRange === 'OVER_8M' && total <= 8000000) return false;
     }
 
-    // 6. Lọc từ khóa tìm kiếm
-    const searchText = `${b.bookingID || ''} ${b.nameOfCustomer || ''} ${b.phoneOfCustomer || ''} ${b.emailOfCustomer || ''} ${b.roomNumber || ''}`;
+    // 6. Lọc từ khóa tìm kiếm (gồm cả mã khách hàng KH-...)
+    const accountCode = b.accountID ? `kh-${b.accountID} ${b.accountID}` : '';
+    const searchText = `${b.bookingID || ''} ${accountCode} ${b.nameOfCustomer || ''} ${b.phoneOfCustomer || ''} ${b.emailOfCustomer || ''} ${b.roomNumber || ''}`;
     return removeAccents(searchText).includes(removeAccents(query));
   });
 

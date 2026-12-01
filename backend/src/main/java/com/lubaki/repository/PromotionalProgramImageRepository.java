@@ -9,4 +9,6 @@ import java.util.List;
 public interface PromotionalProgramImageRepository extends JpaRepository<PromotionalProgramImage, Integer> {
     @EntityGraph(attributePaths = "voucher")
     List<PromotionalProgramImage> findAllByOrderByIdDesc();
+
+    boolean existsByVoucher_Id(Integer voucherId);
 }

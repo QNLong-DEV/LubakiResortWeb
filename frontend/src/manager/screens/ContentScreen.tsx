@@ -350,8 +350,8 @@ export function ContentScreen({ toast }: { toast: (msg: string) => void }) {
                   <td>{z.capacityInfo || '—'}</td>
                   <td>{z.images?.length || 0} ảnh</td>
                   <td>
-                    <Badge tone={z.status === 'ACTIVE' ? 'active' : 'gray'}>
-                      {z.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm ngưng'}
+                    <Badge tone={z.status === 'ACTIVE' ? 'active' : z.status === 'OUT_OF_SERVICE' ? 'pending' : 'gray'}>
+                      {z.status === 'ACTIVE' ? 'Đang hoạt động' : z.status === 'OUT_OF_SERVICE' ? 'Tạm ngưng phục vụ' : 'Ngừng hoạt động'}
                     </Badge>
                   </td>
                   <td>
@@ -386,7 +386,8 @@ export function ContentScreen({ toast }: { toast: (msg: string) => void }) {
                   Trạng thái
                   <select value={zoneForm.status} onChange={e => setZoneForm(f => ({ ...f, status: e.target.value }))}>
                     <option value="ACTIVE">Đang hoạt động</option>
-                    <option value="INACTIVE">Tạm ngưng</option>
+                    <option value="OUT_OF_SERVICE">Tạm ngưng phục vụ</option>
+                    <option value="INACTIVE">Ngừng hoạt động</option>
                   </select>
                 </label>
 

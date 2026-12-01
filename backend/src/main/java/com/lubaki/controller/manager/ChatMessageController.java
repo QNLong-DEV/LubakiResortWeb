@@ -42,11 +42,11 @@ public class ChatMessageController {
             @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
-        String content = body.getOrDefault("content", "").toString();
-        // Ưu tiên lấy ID từ người dùng đang đăng nhập (JWT) nếu client không gửi senderId
-        Integer senderId = body.get("senderId") != null
-                ? Integer.valueOf(body.get("senderId").toString())
-                : (principal != null ? principal.getAccountId() : null);
+        String content = body.get("content") != null ? body.get("content").toString() : "";
+        // Luôn ưu tiên ID từ người dùng đang đăng nhập (JWT) để tránh giả mạo senderId
+        Integer senderId = principal != null
+                ? principal.getAccountId()
+                : (body.get("senderId") != null ? Integer.valueOf(body.get("senderId").toString()) : null);
 
         ChatMessage saved = chatMessageService.sendMessage(conversationId, senderId, content);
         return ResponseEntity.ok(Map.of(
