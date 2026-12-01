@@ -53,3 +53,8 @@ database/backups/
 
 # File khóa tạm của Microsoft Office khi đang mở tài liệu
 ~$*
+
+# Thông tin bí mật (mật khẩu database, khóa API) - mỗi máy tự tạo từ file .example
+backend/src/main/resources/application-secret.properties
+.env
+.env.local

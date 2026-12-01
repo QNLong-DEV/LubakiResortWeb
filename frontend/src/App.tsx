@@ -12,6 +12,7 @@ import PaymentPage from './guest/screens/PaymentPage';
 import BookingHistoryPage from './guest/screens/BookingHistoryPage';
 import BookingCartPage from './guest/screens/BookingCartPage';
 import BookingDetailPage from './guest/screens/BookingDetailPage';
+import PaymentResultPage from './guest/screens/PaymentResultPage';
 import BookingConfirmationPage from './guest/screens/BookingConfirmationPage';
 import CancelBookingPage from './guest/screens/CancelBookingPage';
 import EditBookingPage from './guest/screens/EditBookingPage';
@@ -101,6 +102,7 @@ export default function App() {
         <Route path="/bookingcart" element={<BookingCartPage />} />
         <Route path="/profile" element={<RequireLogin><ProfilePage /></RequireLogin>} />
         <Route path="/bookingform" element={<RequireLogin><BookingPage /></RequireLogin>} />
+        <Route path="/payment/vnpay-return" element={<RequireLogin><PaymentResultPage /></RequireLogin>} />
         <Route path="/payment/:id" element={<RequireLogin><PaymentPage /></RequireLogin>} />
         <Route path="/bookinghistory" element={<RequireLogin><BookingHistoryPage /></RequireLogin>} />
         <Route path="/reviews" element={<RequireLogin><ReviewHistoryPage /></RequireLogin>} />

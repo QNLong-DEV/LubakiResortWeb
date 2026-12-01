@@ -49,7 +49,10 @@ const BookingConfirmationPage = () => {
                     <span className="payment-kicker">XÁC NHẬN ĐẶT PHÒNG</span>
                     <h1 className="payment-title">Cảm ơn bạn, đơn đã được ghi nhận</h1>
                     <p className="payment-subtitle">
-                        Nhân viên sẽ kiểm tra giao dịch chuyển khoản và xác nhận đơn. Thông tin sẽ được gửi tới {order.contact.email}.
+                        {/* Đơn đã CONFIRMED (trả qua VNPay hoặc nhân viên đã đối soát) thì không còn phải chờ */}
+                        {order.status === 'CONFIRMED'
+                            ? `Đơn đã được xác nhận thanh toán. Thông tin sẽ được gửi tới ${order.contact.email}.`
+                            : `Nhân viên sẽ kiểm tra giao dịch chuyển khoản và xác nhận đơn. Thông tin sẽ được gửi tới ${order.contact.email}.`}
                     </p>
                 </div>
 

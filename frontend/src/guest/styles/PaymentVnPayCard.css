@@ -1,0 +1,136 @@
+/* Ô thanh toán VNPay trên trang thanh toán */
+.vnpay-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+    border-color: rgba(212, 175, 55, 0.55) !important;
+    background: linear-gradient(135deg, #1d1a12 0%, #161616 100%) !important;
+}
+
+.vnpay-card-text {
+    min-width: 0;
+}
+
+.vnpay-badge {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(212, 175, 55, 0.15);
+    color: #e6c665;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.vnpay-title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    color: #f6f2e9;
+}
+
+.vnpay-sub {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #a8a296;
+}
+
+.vnpay-error {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: #ef9a9a;
+}
+
+.vnpay-btn {
+    flex-shrink: 0;
+    padding: 14px 26px;
+    border: none;
+    border-radius: 8px;
+    background: #d4af37;
+    color: #141414;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.vnpay-btn:hover {
+    background: #e6c665;
+}
+
+.vnpay-btn:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+.payment-or-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 20px;
+    color: #8c8c8c;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.payment-or-divider::before,
+.payment-or-divider::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid #2b2b2b;
+}
+
+/* Trang kết quả VNPay */
+.vnpay-result-card {
+    max-width: 560px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.vnpay-result-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.vnpay-result-icon.success { background: rgba(95, 196, 138, 0.15); color: #5fc48a; }
+.vnpay-result-icon.failed  { background: rgba(239, 107, 107, 0.15); color: #ef6b6b; }
+.vnpay-result-icon.pending { background: rgba(240, 161, 74, 0.15); color: #f0a14a; }
+
+.vnpay-result-facts {
+    display: grid;
+    gap: 8px;
+    margin: 18px 0 22px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #141414;
+    text-align: left;
+}
+
+.vnpay-result-facts div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 13px;
+}
+
+.vnpay-result-facts span { color: #8c8c8c; }
+.vnpay-result-facts strong { color: #f0ece2; }
+
+@media (max-width: 700px) {
+    .vnpay-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
