@@ -86,6 +86,7 @@ export interface ExtraFeeItem {
   typeName: string;
   /** Hóa đơn phụ thu chứa khoản này; null = chưa lập hóa đơn */
   invoiceID?: number | null;
+  evidenceImgUrl?: string | null;
 }
 
 export interface BookingCancellationInfo {
@@ -190,6 +191,7 @@ export interface ConversationDTO {
   conversationID: number;
   status: 'WAITING_FOR_REPLY' | 'PROCESSING' | 'COMPLETED' | string;
   createdAt: string;
+  bookingID?: number | null;
   customerID: number;
   managerID?: number | null;
   customerName: string;
@@ -260,6 +262,8 @@ export interface ActivityLogsDTO {
   performedBy: string;
   status: "SUCCESS" | string;
   createdAt: string;
+  beforeData?: string | null;
+  afterData?: string | null;
 }
 export interface DashBoardDTO {
   availableRoom: number;

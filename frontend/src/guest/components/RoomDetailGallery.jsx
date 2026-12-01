@@ -2,6 +2,11 @@ import React from 'react';
 import '../styles/RoomDetailGallery.css';
 
 const RoomDetailGallery = ({ room }) => {
+    // Nếu phòng có ít hơn 3 ảnh thì dùng ảnh chính làm dự phòng để không bị vỡ khung ảnh
+    const mainImg = room.images?.[0];
+    const sideImg1 = room.images?.[1] || mainImg;
+    const sideImg2 = room.images?.[2] || sideImg1;
+
     return (
         <section className="room-detail-gallery">
             <div className="gallery-header">
@@ -14,20 +19,20 @@ const RoomDetailGallery = ({ room }) => {
             <div className="gallery-bento-grid">
                 <div className="gallery-main-item">
                     <img
-                        src={room.images[0]}
+                        src={mainImg}
                         alt="Góc nhìn chính căn phòng"
                     />
                 </div>
                 <div className="gallery-side-col">
                     <div className="gallery-side-item">
                         <img
-                            src={room.images[1]}
+                            src={sideImg1}
                             alt="Góc nhìn giường ngủ"
                         />
                     </div>
                     <div className="gallery-side-item">
                         <img
-                            src={room.images[2]}
+                            src={sideImg2}
                             alt="Góc nhìn cửa sổ và rèm"
                         />
                     </div>

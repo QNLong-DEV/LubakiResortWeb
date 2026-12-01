@@ -3,9 +3,12 @@ package com.lubaki.controller;
 import com.lubaki.dto.PaymentDtos.CreateVnPayRequest;
 import com.lubaki.dto.PaymentDtos.CreateVnPayResponse;
 import com.lubaki.dto.PaymentDtos.PaymentResultResponse;
+import com.lubaki.security.CustomUserDetails;
+import com.lubaki.security.SecurityUtils;
 import com.lubaki.service.PaymentService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -28,11 +31,13 @@ public class PaymentController {
     }
 
     @PostMapping("/create")
-    public CreateVnPayResponse create(@Valid @RequestBody CreateVnPayRequest request, HttpServletRequest http) {
+    public CreateVnPayResponse create(@Valid @RequestBody CreateVnPayRequest request,
+                                      HttpServletRequest http,
+                                      @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, request.accountId());
         return paymentService.createVnPayPayment(request.bookingId(), request.accountId(), clientIp(http));
     }
 
-    // VNPay gọi kèm các tham số vnp_* trên query string; phải trả JSON {RspCode, Message}
     @GetMapping("/ipn")
     public Map<String, String> ipn(@RequestParam Map<String, String> params) {
         return paymentService.handleVnPayIpn(params);
@@ -40,7 +45,9 @@ public class PaymentController {
 
     @GetMapping("/return")
     public PaymentResultResponse handleReturn(@RequestParam Map<String, String> params,
-                                              @RequestParam("accountId") Integer accountId) {
+                                              @RequestParam("accountId") Integer accountId,
+                                              @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
         return paymentService.handleVnPayReturn(params, accountId);
     }
 

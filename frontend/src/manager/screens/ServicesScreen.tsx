@@ -3,8 +3,9 @@ import axios from 'axios';
 import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
 import { ServiceDTO } from '../types';
 import { SERVICE_STATUS, statusMeta, statusOptions } from '../statuses';
+import { API_URL as BASE_API_URL } from '../utils/managerAuth';
 
-const API_URL = 'http://localhost:8080/api/manager/services';
+const API_URL = `${BASE_API_URL}/manager/services`;
 
 // Danh sách nhóm dịch vụ khớp với bảng TypeOfService trong DB
 const SERVICE_TYPES = [

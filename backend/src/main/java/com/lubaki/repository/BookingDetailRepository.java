@@ -34,6 +34,18 @@ public interface BookingDetailRepository extends JpaRepository<BookingDetail, In
                           @Param("checkIn") LocalDate checkIn,
                           @Param("checkOut") LocalDate checkOut);
 
+    // QTG-03, QTH-01: kiểm tra phòng có đơn chưa hoàn tất (từ hôm nay trở đi) để chặn sửa/bảo trì
+    @Query("""
+            SELECT COUNT(d) > 0 FROM BookingDetail d
+            WHERE d.room.id = :roomId
+              AND d.booking.status IN (com.lubaki.enums.BookingStatus.PENDING,
+                                       com.lubaki.enums.BookingStatus.CONFIRMED,
+                                       com.lubaki.enums.BookingStatus.CHECKED_IN)
+              AND d.checkOutDate >= :today
+            """)
+    boolean hasActiveOrUpcomingBookings(@Param("roomId") Integer roomId,
+                                        @Param("today") LocalDate today);
+
     // UC13: xóa các dòng phòng cũ trước khi lưu danh sách phòng mới của đơn
     @Modifying
     @Query("DELETE FROM BookingDetail d WHERE d.booking.id = :bookingId")
@@ -90,16 +102,20 @@ public interface BookingDetailRepository extends JpaRepository<BookingDetail, In
     b.accountID AS customerID,
     COALESCE(b.emailOfCustomer, a.email) AS customerEmail,
     COALESCE(b.phoneOfCustomer, a.phone) AS customerPhone,
-    r.roomNumber AS roomNumber,
-    rt.typeName AS roomTypeName,
+    (SELECT GROUP_CONCAT(r2.roomNumber ORDER BY r2.roomNumber SEPARATOR ', ')
+     FROM BookingDetails d2 JOIN Rooms r2 ON d2.roomID = r2.roomID
+     WHERE d2.bookingID = b.bookingID) AS roomNumber,
+    (SELECT GROUP_CONCAT(DISTINCT rt2.typeName ORDER BY rt2.typeName SEPARATOR ', ')
+     FROM BookingDetails d2 JOIN Rooms r2 ON d2.roomID = r2.roomID JOIN RoomTypes rt2 ON r2.roomTypeID = rt2.roomTypeID
+     WHERE d2.bookingID = b.bookingID) AS roomTypeName,
     (SELECT ri.imgUrl FROM RoomImages ri WHERE ri.roomID = r.roomID LIMIT 1) AS roomImageUrl,
     bd.numberOfNight AS numberOfNight,
     (SELECT MIN(d.checkInDate) FROM BookingDetails d WHERE d.bookingID = b.bookingID) AS checkInDate,
     (SELECT MAX(d.checkOutDate) FROM BookingDetails d WHERE d.bookingID = b.bookingID) AS checkOutDate,
     bd.checkInTime AS checkInTime,
     bd.checkOutTime AS checkOutTime,
-    bd.pricePerNight AS pricePerNight,
-    (bd.pricePerNight * bd.numberOfNight) AS roomTotalAmount,
+    COALESCE((SELECT SUM(d2.pricePerNight) FROM BookingDetails d2 WHERE d2.bookingID = b.bookingID), bd.pricePerNight) AS pricePerNight,
+    COALESCE((SELECT SUM(d2.pricePerNight * d2.numberOfNight) FROM BookingDetails d2 WHERE d2.bookingID = b.bookingID), 0) AS roomTotalAmount,
     COALESCE((SELECT SUM(bs.quantity * bs.unitPrice) FROM BookingServices bs WHERE bs.bookingID = b.bookingID), 0) AS serviceTotalAmount,
     COALESCE((SELECT SUM(ef.amountOfFee) FROM ExtraFees ef WHERE ef.bookingID = b.bookingID), 0) AS extraFeeTotalAmount,
     b.discountAmount AS discountAmount,

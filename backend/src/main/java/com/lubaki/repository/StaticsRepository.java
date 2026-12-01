@@ -79,58 +79,51 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
             + ") s CROSS JOIN (" + PENALTY_REVENUE + " AND YEAR(c.cancelledAt) = :year ) p", nativeQuery = true)
     StaticsDTO getThongKeByYear(@Param("year") Integer year);
 
-    @Query(value = "SELECT \n" +
-            "    CASE \n" +
-            "        WHEN rt.roomTypeID BETWEEN 1 AND 3 THEN 'Standard'\n" +
-            "        WHEN rt.roomTypeID BETWEEN 4 AND 6 THEN 'VIP'\n" +
-            "        WHEN rt.roomTypeID BETWEEN 7 AND 9 THEN 'Luxury'\n" +
-            "        WHEN rt.roomTypeID BETWEEN 10 AND 12 THEN 'President'\n" +
-            "        ELSE 'Khác'\n" +
-            "    END AS nhomPhong,\n" +
-            "    COUNT(bd.roomID) AS soLuongRoom\n" +
-            "FROM RoomTypes rt \n" +
-            "LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID\n" +
-            "LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID\n" +
-            "AND bd.checkOutDate = :date\n" +
-            "GROUP BY nhomPhong\n" +
-            "ORDER BY MIN(rt.roomTypeID)\n", nativeQuery = true)
-    List<RoomTypeDTO> getRoomTypeStaticsByDay(@Param("date")LocalDate date);  
+    // Đặt phòng theo nhóm hạng phòng: chỉ tính đơn đã trả phòng (CHECKED_OUT) và nhóm theo tiền tố tên loại phòng
+    @Query(value = """
+            SELECT
+                TRIM(SUBSTRING_INDEX(rt.typeName, ' - ', 1)) AS nhomPhong,
+                COUNT(b.bookingID) AS soLuongRoom
+            FROM RoomTypes rt
+            LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID
+            LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID
+                AND bd.checkOutDate = :date
+            LEFT JOIN Bookings b ON bd.bookingID = b.bookingID
+                AND b.status = 'CHECKED_OUT'
+            GROUP BY nhomPhong
+            ORDER BY MIN(rt.roomTypeID)
+            """, nativeQuery = true)
+    List<RoomTypeDTO> getRoomTypeStaticsByDay(@Param("date")LocalDate date);
 
-
-    @Query(value = "SELECT \n" +
-            "    CASE \n" +
-            "        WHEN rt.roomTypeID BETWEEN 1 AND 3 THEN 'Standard'\n" +
-            "        WHEN rt.roomTypeID BETWEEN 4 AND 6 THEN 'VIP'\n" +
-            "        WHEN rt.roomTypeID BETWEEN 7 AND 9 THEN 'Luxury'\n" +
-            "        WHEN rt.roomTypeID BETWEEN 10 AND 12 THEN 'President'\n" +
-            "        ELSE 'Khác'\n" +
-            "    END AS nhomPhong,\n" +
-            "    COUNT(bd.roomID) AS soLuongRoom\n" +
-            "FROM RoomTypes rt \n" +
-            "LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID\n" +
-            "LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID\n" +
-            "AND MONTH(bd.checkOutDate) = :month\n" +
-            "AND YEAR(bd.checkOutDate) = :year\n" +
-            "GROUP BY nhomPhong\n" +
-            "ORDER BY MIN(rt.roomTypeID)\n", nativeQuery = true)
+    @Query(value = """
+            SELECT
+                TRIM(SUBSTRING_INDEX(rt.typeName, ' - ', 1)) AS nhomPhong,
+                COUNT(b.bookingID) AS soLuongRoom
+            FROM RoomTypes rt
+            LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID
+            LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID
+                AND MONTH(bd.checkOutDate) = :month
+                AND YEAR(bd.checkOutDate) = :year
+            LEFT JOIN Bookings b ON bd.bookingID = b.bookingID
+                AND b.status = 'CHECKED_OUT'
+            GROUP BY nhomPhong
+            ORDER BY MIN(rt.roomTypeID)
+            """, nativeQuery = true)
     List<RoomTypeDTO> getRoomTypeStaticsByMonth(@Param("month")Integer month,@Param("year")Integer year);
 
-
-    @Query(value = "\tSELECT \n" +
-            "\t    CASE \n" +
-            "\t        WHEN rt.roomTypeID BETWEEN 1 AND 3 THEN 'Standard'\n" +
-            "\t        WHEN rt.roomTypeID BETWEEN 4 AND 6 THEN 'VIP'\n" +
-            "\t        WHEN rt.roomTypeID BETWEEN 7 AND 9 THEN 'Luxury'\n" +
-            "\t        WHEN rt.roomTypeID BETWEEN 10 AND 12 THEN 'President'\n" +
-            "\t        ELSE 'Khác'\n" +
-            "\t    END AS nhomPhong,\n" +
-            "\t    COUNT(bd.roomID) AS soLuongRoom\n" +
-            "\tFROM RoomTypes rt \n" +
-            "\tLEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID\n" +
-            "\tLEFT JOIN BookingDetails bd ON r.roomID = bd.roomID\n" +
-            "\tAND YEAR(bd.checkOutDate) = :year\n" +
-            "\tGROUP BY nhomPhong\n" +
-            "\tORDER BY MIN(rt.roomTypeID)\n", nativeQuery = true)
+    @Query(value = """
+            SELECT
+                TRIM(SUBSTRING_INDEX(rt.typeName, ' - ', 1)) AS nhomPhong,
+                COUNT(b.bookingID) AS soLuongRoom
+            FROM RoomTypes rt
+            LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID
+            LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID
+                AND YEAR(bd.checkOutDate) = :year
+            LEFT JOIN Bookings b ON bd.bookingID = b.bookingID
+                AND b.status = 'CHECKED_OUT'
+            GROUP BY nhomPhong
+            ORDER BY MIN(rt.roomTypeID)
+            """, nativeQuery = true)
     List<RoomTypeDTO> getRoomTypeStaticsByYear(@Param("year")Integer year);
 
     // Lọc doanh thu theo Quý (UC54)
@@ -144,19 +137,15 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
     // Lọc tần suất đặt phòng theo Quý (UC55)
     @Query(value = """
             SELECT
-                CASE
-                    WHEN rt.roomTypeID BETWEEN 1 AND 3 THEN 'Standard'
-                    WHEN rt.roomTypeID BETWEEN 4 AND 6 THEN 'VIP'
-                    WHEN rt.roomTypeID BETWEEN 7 AND 9 THEN 'Luxury'
-                    WHEN rt.roomTypeID BETWEEN 10 AND 12 THEN 'President'
-                    ELSE 'Khác'
-                END AS nhomPhong,
-                COUNT(bd.roomID) AS soLuongRoom
+                TRIM(SUBSTRING_INDEX(rt.typeName, ' - ', 1)) AS nhomPhong,
+                COUNT(b.bookingID) AS soLuongRoom
             FROM RoomTypes rt
             LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID
             LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID
                 AND QUARTER(bd.checkOutDate) = :quarter
                 AND YEAR(bd.checkOutDate) = :year
+            LEFT JOIN Bookings b ON bd.bookingID = b.bookingID
+                AND b.status = 'CHECKED_OUT'
             GROUP BY nhomPhong
             ORDER BY MIN(rt.roomTypeID)
             """, nativeQuery = true)

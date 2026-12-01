@@ -1,9 +1,11 @@
+import { API_URL } from '../utils/managerAuth';
+
 export type RevenuePeriod = 'Ngày' | 'Tháng' | 'Quý' | 'Năm';
 export type RevenueApiPeriod = 'DAY' | 'MONTH' | 'QUARTER' | 'YEAR';
 
 export const REVENUE_PERIODS: RevenuePeriod[] = ['Ngày', 'Tháng', 'Quý', 'Năm'];
 
-const STATICS_BASE_URL = 'http://localhost:8080/api/manager/statics';
+const STATICS_BASE_URL = `${API_URL}/manager/statics`;
 
 export function toRevenueApiPeriod(period: RevenuePeriod): RevenueApiPeriod {
   switch (period) {

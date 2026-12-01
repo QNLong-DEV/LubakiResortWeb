@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
 import { VoucherDTO } from '../types';
 import { VOUCHER_STATUS, statusMeta, statusOptions } from '../statuses';
+import { API_URL } from '../utils/managerAuth';
 
 export function VouchersScreen({ openForm }: { openForm?: (title: string) => void }) {
   const [vouchers, setVouchers] = useState<VoucherDTO[]>([]);
@@ -43,7 +44,7 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
   // 3. Tải danh sách voucher từ Backend
   const loadVouchers = () => {
     setLoading(true);
-    axios.get('http://localhost:8080/api/manager/vouchers')
+    axios.get(`${API_URL}/manager/vouchers`)
       .then(res => {
         setVouchers(Array.isArray(res.data) ? res.data : []);
       })
@@ -86,7 +87,7 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
     };
 
     const voucherId = editingVoucher.id ?? editingVoucher.voucherId;
-    axios.put(`http://localhost:8080/api/manager/vouchers/${voucherId}`, payload)
+    axios.put(`${API_URL}/manager/vouchers/${voucherId}`, payload)
       .then(() => {
         alert('Cập nhật voucher thành công!');
         setEditingVoucher(null);
@@ -106,7 +107,7 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
       return;
     }
 
-    axios.delete(`http://localhost:8080/api/manager/vouchers/${voucherId}`)
+    axios.delete(`${API_URL}/manager/vouchers/${voucherId}`)
       .then(res => {
         if (res.data) {
           alert('Đã vô hiệu hóa voucher!');
@@ -149,7 +150,7 @@ export function VouchersScreen({ openForm }: { openForm?: (title: string) => voi
       status: createForm.status
     };
 
-    axios.post('http://localhost:8080/api/manager/vouchers', payload)
+    axios.post(`${API_URL}/manager/vouchers`, payload)
       .then(() => {
         alert('Tạo voucher mới thành công!');
         setIsCreating(false);

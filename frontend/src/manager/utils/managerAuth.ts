@@ -54,6 +54,14 @@ export function getErrorMessage(error: any, fallback: string): string {
   return error?.response?.data?.message || fallback;
 }
 
+/** Trả về ngày dạng yyyy-MM-dd theo giờ máy hiện tại (tránh lệch múi giờ UTC của toISOString) */
+export function toLocalDateString(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function readManagerSession(): ManagerAccount | null {
   try {
     const raw = localStorage.getItem(SESSION_STORAGE_KEY);

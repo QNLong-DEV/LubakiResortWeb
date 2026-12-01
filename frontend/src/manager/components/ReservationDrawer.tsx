@@ -7,11 +7,13 @@ import { NoShowModal } from './NoShowModal';
 import { InvoicePrintModal } from './InvoicePrintModal';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
 import { BOOKING_STATUS, INVOICE_STATUS, statusMeta } from '../statuses';
+import { API_URL, getErrorMessage, toLocalDateString } from '../utils/managerAuth';
 
 const invoiceTypeLabels: Record<string, string> = { BOOKING: 'Hóa đơn đặt phòng', EXTRA_FEE: 'Hóa đơn phụ thu', ADJUSTMENT: 'Chênh lệch cập nhật đơn' };
 const paymentMethodLabels: Record<string, string> = {
   CASH: 'Tiền mặt',
   BANK_TRANSFER: 'Chuyển khoản',
+  VNPAY: 'VNPay',
   MOCK_CARD: 'Thẻ (mô phỏng)',
   MOCK_MOMO: 'MoMo (mô phỏng)',
 };
@@ -24,14 +26,6 @@ const refundStatusLabels: Record<string, string> = {
   NOT_REQUIRED: 'Không có khoản hoàn',
   REFUNDED: 'Đã hoàn tiền'
 };
-
-// Không dùng toISOString vì nó đổi sang UTC, có thể lùi về hôm trước theo giờ Việt Nam
-function getTodayValue() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
 
 function getStatusTone(status?: string) {
   return statusMeta(BOOKING_STATUS, status?.toUpperCase()).tone;
@@ -60,6 +54,8 @@ export function ReservationDrawer({
   const [error, setError] = useState<string>('');
   const [showExtraFeeModal, setShowExtraFeeModal] = useState<boolean>(false);
   const [showNoShowModal, setShowNoShowModal] = useState<boolean>(false);
+  const [showRejectModal, setShowRejectModal] = useState<boolean>(false);
+  const [rejectReason, setRejectReason] = useState<string>('');
   const [showPrintPreview, setShowPrintPreview] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [cancellation, setCancellation] = useState<BookingCancellationInfo | null>(null);
@@ -76,11 +72,11 @@ export function ReservationDrawer({
     setError('');
 
     Promise.all([
-      axios.get<BookingDetailDTO>(`http://localhost:8080/api/manager/bookingdetail/${bookingId}`),
-      axios.get<ExtraFeeItem[]>(`http://localhost:8080/api/manager/bookings/${bookingId}/extra-fees`).catch(() => ({ data: [] })),
+      axios.get<BookingDetailDTO>(`${API_URL}/manager/bookingdetail/${bookingId}`),
+      axios.get<ExtraFeeItem[]>(`${API_URL}/manager/bookings/${bookingId}/extra-fees`).catch(() => ({ data: [] })),
       // Đơn chưa hủy trả về 404
-      axios.get<BookingCancellationInfo>(`http://localhost:8080/api/manager/bookings/${bookingId}/cancellation`).catch(() => ({ data: null })),
-      axios.get<InvoiceItem[]>(`http://localhost:8080/api/manager/bookings/${bookingId}/invoices`).catch(() => ({ data: [] }))
+      axios.get<BookingCancellationInfo>(`${API_URL}/manager/bookings/${bookingId}/cancellation`).catch(() => ({ data: null })),
+      axios.get<InvoiceItem[]>(`${API_URL}/manager/bookings/${bookingId}/invoices`).catch(() => ({ data: [] }))
     ])
       .then(([resDetail, resFees, resCancellation, resInvoices]) => {
         setDetail(resDetail.data);
@@ -107,19 +103,21 @@ export function ReservationDrawer({
     fetchDetail();
   }, [bookingId]);
 
-  const handleUpdateStatus = (newStatus: string, msg: string) => {
+  const handleUpdateStatus = (newStatus: string, msg: string, reason?: string) => {
     setActionLoading(true);
-    axios.put(`http://localhost:8080/api/manager/bookings/${bookingId}/status`, null, {
-      params: { status: newStatus }
+    axios.put(`${API_URL}/manager/bookings/${bookingId}/status`, null, {
+      params: reason ? { status: newStatus, reason } : { status: newStatus }
     })
       .then(() => {
         toast(msg);
+        setShowRejectModal(false);
+        setRejectReason('');
         fetchDetail();
         onRefresh?.();
       })
       .catch(err => {
         console.error('Lỗi cập nhật trạng thái:', err);
-        toast('Cập nhật trạng thái thất bại, vui lòng thử lại.');
+        toast(getErrorMessage(err, 'Cập nhật trạng thái thất bại, vui lòng thử lại.'));
       })
       .finally(() => {
         setActionLoading(false);
@@ -133,7 +131,7 @@ export function ReservationDrawer({
       return;
     }
     setActionLoading(true);
-    axios.put('http://localhost:8080/api/manager/bookingdetail', null, {
+    axios.put(`${API_URL}/manager/bookingdetail`, null, {
       params: {
         CheckInDate: timeForm.checkInDate,
         CheckInTime: timeForm.checkInTime.length === 5 ? `${timeForm.checkInTime}:00` : timeForm.checkInTime,
@@ -150,7 +148,7 @@ export function ReservationDrawer({
       })
       .catch(err => {
         console.error('Lỗi cập nhật giờ check-in/out:', err);
-        toast('Không thể cập nhật thời gian lưu trú.');
+        toast(getErrorMessage(err, 'Không thể cập nhật thời gian lưu trú.'));
       })
       .finally(() => {
         setActionLoading(false);
@@ -313,18 +311,20 @@ export function ReservationDrawer({
                 )}
               </section>
 
-              {/* Chi tiết phụ phí phát sinh */}
+              {/* Chi tiết phụ phí phát sinh (QTI-01: chỉ thêm khi đang lưu trú hoặc đã trả phòng) */}
               <section>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                   <h3 style={{ margin: 0 }}>Chi phí phát sinh ({extraFees.length})</h3>
-                  <button 
-                    type="button" 
-                    className="add-charge" 
-                    style={{ margin: 0, padding: '4px 10px', fontSize: 12 }}
-                    onClick={() => setShowExtraFeeModal(true)}
-                  >
-                    <Icon name="plus"/> Thêm phụ phí
-                  </button>
+                  {(detail.bookingStatus === 'CHECKED_IN' || detail.bookingStatus === 'CHECKED_OUT') && (
+                    <button 
+                      type="button" 
+                      className="add-charge" 
+                      style={{ margin: 0, padding: '4px 10px', fontSize: 12 }}
+                      onClick={() => setShowExtraFeeModal(true)}
+                    >
+                      <Icon name="plus"/> Thêm phụ phí
+                    </button>
+                  )}
                 </div>
 
                 {extraFees.length === 0 ? (
@@ -333,18 +333,31 @@ export function ReservationDrawer({
                   </p>
                 ) : (
                   <div className="invoice-lines" style={{ background: '#f8faf9', padding: '10px 14px', borderRadius: 8, border: '1px solid #e2e8f0' }}>
-                    {extraFees.map(ef => (
-                      <p key={ef.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                        <span>
-                          <b>{getFeeTypeLabel(ef.typeName)}</b>
-                          {ef.note && <small style={{ display: 'block', color: '#64748b' }}>{ef.note}</small>}
-                          <small style={{ display: 'block', color: ef.invoiceID ? '#059669' : '#b45309' }}>
-                            {ef.invoiceID ? `Đã lập hóa đơn #${ef.invoiceID}` : 'Chưa lập hóa đơn · thu khi trả phòng'}
-                          </small>
-                        </span>
-                        <b style={{ color: '#e53e3e' }}>+{formatVND(ef.amount)}</b>
-                      </p>
-                    ))}
+                    {extraFees.map(ef => {
+                      const imgHref = ef.evidenceImgUrl ? new URL(ef.evidenceImgUrl, API_URL).href : null;
+                      return (
+                        <p key={ef.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                          <span>
+                            <b>{getFeeTypeLabel(ef.typeName)}</b>
+                            {ef.note && <small style={{ display: 'block', color: '#64748b' }}>{ef.note}</small>}
+                            {imgHref && (
+                              <a
+                                href={imgHref}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{ display: 'inline-block', fontSize: 11.5, color: '#2563eb', marginTop: 2 }}
+                              >
+                                Xem ảnh minh chứng
+                              </a>
+                            )}
+                            <small style={{ display: 'block', color: ef.invoiceID ? '#059669' : '#b45309' }}>
+                              {ef.invoiceID ? `Đã lập hóa đơn #${ef.invoiceID}` : 'Chưa lập hóa đơn · thu khi trả phòng'}
+                            </small>
+                          </span>
+                          <b style={{ color: '#e53e3e' }}>+{formatVND(ef.amount)}</b>
+                        </p>
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -486,7 +499,7 @@ export function ReservationDrawer({
 
             {/* Từ ngày check-in, nhân viên mới ghi nhận được khách không đến */}
             {(detail?.bookingStatus === 'PENDING' || detail?.bookingStatus === 'CONFIRMED') &&
-              Boolean(detail.checkInDate) && detail.checkInDate <= getTodayValue() && (
+              Boolean(detail.checkInDate) && detail.checkInDate <= toLocalDateString() && (
               <Button tone="danger" onClick={() => setShowNoShowModal(true)} disabled={actionLoading}>
                 Khách không đến
               </Button>
@@ -497,7 +510,10 @@ export function ReservationDrawer({
               <>
                 <Button 
                   tone="danger" 
-                  onClick={() => handleUpdateStatus('REJECTED', 'Đã từ chối đơn đặt phòng')}
+                  onClick={() => {
+                    setRejectReason('');
+                    setShowRejectModal(true);
+                  }}
                   disabled={actionLoading}
                 >
                   Từ chối
@@ -571,6 +587,56 @@ export function ReservationDrawer({
           extraFees={extraFees}
           close={() => setShowPrintPreview(false)}
         />
+      )}
+
+      {showRejectModal && (
+        <div
+          className="overlay"
+          style={{ zIndex: 40 }}
+          onMouseDown={e => !actionLoading && e.target === e.currentTarget && setShowRejectModal(false)}
+        >
+          <div className="modal" style={{ maxWidth: 440 }}>
+            <header>
+              <div>
+                <p>ĐƠN ĐẶT PHÒNG #{detail?.bookingID || bookingId}</p>
+                <h2>Từ chối đặt phòng</h2>
+              </div>
+              <button className="close" type="button" onClick={() => setShowRejectModal(false)} disabled={actionLoading}>×</button>
+            </header>
+            <form
+              onSubmit={e => {
+                e.preventDefault();
+                if (!rejectReason.trim()) {
+                  toast('Vui lòng nhập lý do từ chối đơn đặt phòng.');
+                  return;
+                }
+                handleUpdateStatus('REJECTED', 'Đã từ chối đơn đặt phòng', rejectReason.trim());
+              }}
+            >
+              <div className="form-grid">
+                <label className="wide">
+                  Lý do từ chối *
+                  <textarea
+                    required
+                    rows={3}
+                    value={rejectReason}
+                    onChange={e => setRejectReason(e.target.value)}
+                    placeholder="VD: Phòng đang bảo trì đột xuất / Không xác minh được thanh toán..."
+                    autoFocus
+                  />
+                </label>
+              </div>
+              <footer>
+                <Button tone="secondary" type="button" onClick={() => setShowRejectModal(false)} disabled={actionLoading}>
+                  Quay lại
+                </Button>
+                <Button tone="danger" type="submit" disabled={actionLoading}>
+                  {actionLoading ? 'Đang xử lý...' : 'Xác nhận từ chối'}
+                </Button>
+              </footer>
+            </form>
+          </div>
+        </div>
       )}
     </>
   );

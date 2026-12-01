@@ -5,7 +5,10 @@ import com.lubaki.dto.RoomDTO;
 import com.lubaki.dto.RoomDetailDTO;
 import com.lubaki.entity.Floor;
 import com.lubaki.entity.Room;
+import com.lubaki.entity.RoomImage;
 import com.lubaki.entity.RoomType;
+import com.lubaki.repository.BookingDetailRepository;
+import com.lubaki.repository.RoomImageRepository;
 import com.lubaki.repository.RoomRepository;
 import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.RoomService;
@@ -13,16 +16,22 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 public class RoomManagerServiceImpl implements RoomService {
 
     private final RoomRepository roomRepository;
+    private final RoomImageRepository roomImageRepository;
+    private final BookingDetailRepository bookingDetailRepository;
     private final ActivityLogManagerService activityLogManagerService;
     @PersistenceContext
     private EntityManager entityManager;
@@ -49,6 +58,25 @@ public class RoomManagerServiceImpl implements RoomService {
     public Room updateRoom(Integer roomId, Room room) {
         Room r = roomRepository.findById(roomId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng với ID: " + roomId));
+
+        // QTG-03, QTH-01: nếu phòng đang có đơn chưa hoàn tất thì không được ngưng phục vụ hoặc đổi số phòng/giá/loại phòng
+        boolean hasBookings = bookingDetailRepository.hasActiveOrUpcomingBookings(roomId, LocalDate.now());
+        if (hasBookings) {
+            if (room.getStatus() != null && room.getStatus() != RoomStatus.ACTIVE && r.getStatus() == RoomStatus.ACTIVE) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Phòng đang có đơn đặt phòng chưa hoàn tất, không thể chuyển sang bảo trì hoặc tạm ngưng.");
+            }
+            boolean priceChanged = room.getBasePrice() != null && r.getBasePrice() != null
+                    && room.getBasePrice().compareTo(r.getBasePrice()) != 0;
+            boolean numberChanged = room.getRoomNumber() != null && !Objects.equals(room.getRoomNumber(), r.getRoomNumber());
+            boolean typeChanged = room.getRoomType() != null && room.getRoomType().getId() != null
+                    && r.getRoomType() != null && !Objects.equals(room.getRoomType().getId(), r.getRoomType().getId());
+            if (priceChanged || numberChanged || typeChanged) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Phòng đang có đơn đặt phòng chưa hoàn tất, chỉ được sửa mô tả, tên phòng hoặc hình ảnh.");
+            }
+        }
+
         String beforeData = describe(r);   // dữ liệu trước khi thay đổi, cho nhật ký thao tác
         r.setRoomNumber(room.getRoomNumber());
         r.setRoomName(room.getRoomName());
@@ -65,9 +93,18 @@ public class RoomManagerServiceImpl implements RoomService {
         }
         Room updated = roomRepository.save(r);
         if (room.getImageUrl() != null && !room.getImageUrl().trim().isEmpty()) {
-            int rows = roomRepository.updateRoomImage(room.getImageUrl().trim(), r.getId());
-            if (rows == 0) {
-                roomRepository.insertRoomImage(room.getImageUrl().trim(), r.getId());
+            // Chỉ cập nhật ảnh đầu tiên của phòng, không ghi đè các ảnh còn lại trong gallery
+            String nextUrl = room.getImageUrl().trim();
+            List<RoomImage> existingImages = roomImageRepository.findByRoom_IdInOrderByIdAsc(List.of(r.getId()));
+            if (existingImages.isEmpty()) {
+                RoomImage newImage = new RoomImage();
+                newImage.setRoom(updated);
+                newImage.setImgUrl(nextUrl);
+                roomImageRepository.save(newImage);
+            } else {
+                RoomImage primary = existingImages.get(0);
+                primary.setImgUrl(nextUrl);
+                roomImageRepository.save(primary);
             }
         }
         activityLogManagerService.record(actionNameOf(r.getStatus()), "Phòng #" + roomId,

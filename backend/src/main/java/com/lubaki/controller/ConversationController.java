@@ -5,10 +5,13 @@ import com.lubaki.dto.CustomerChatMessageResponse;
 import com.lubaki.dto.CustomerConversationResponse;
 import com.lubaki.dto.SendChatMessageRequest;
 import com.lubaki.dto.TimeChangeRequestBody;
+import com.lubaki.security.CustomUserDetails;
+import com.lubaki.security.SecurityUtils;
 import com.lubaki.service.CustomerChatService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,34 +29,44 @@ public class ConversationController {
     private final CustomerChatService customerChatService;
 
     @GetMapping
-    public List<CustomerConversationResponse> getConversations(@RequestParam("accountId") Integer accountId) {
+    public List<CustomerConversationResponse> getConversations(@RequestParam("accountId") Integer accountId,
+                                                               @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
         return customerChatService.getConversations(accountId);
     }
 
     @GetMapping("/{id}/messages")
     public ChatMessagePage getMessages(@PathVariable("id") Integer conversationId,
                                        @RequestParam("accountId") Integer accountId,
-                                       @RequestParam(value = "beforeId", required = false) Integer beforeId) {
+                                       @RequestParam(value = "beforeId", required = false) Integer beforeId,
+                                       @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
         return customerChatService.getMessages(conversationId, accountId, beforeId);
     }
 
     @PostMapping("/{id}/messages")
     @ResponseStatus(HttpStatus.CREATED)
     public CustomerChatMessageResponse sendMessage(@PathVariable("id") Integer conversationId,
-                                                   @Valid @RequestBody SendChatMessageRequest request) {
+                                                   @Valid @RequestBody SendChatMessageRequest request,
+                                                   @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, request.accountId());
         return customerChatService.sendMessage(conversationId, request);
     }
 
     @PutMapping("/{id}/read")
     public CustomerConversationResponse markAsRead(@PathVariable("id") Integer conversationId,
-                                                   @RequestParam("accountId") Integer accountId) {
+                                                   @RequestParam("accountId") Integer accountId,
+                                                   @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
         return customerChatService.markAsRead(conversationId, accountId);
     }
 
     @PostMapping("/{id}/time-change-requests")
     @ResponseStatus(HttpStatus.CREATED)
     public CustomerChatMessageResponse createTimeChangeRequest(@PathVariable("id") Integer conversationId,
-                                                               @Valid @RequestBody TimeChangeRequestBody body) {
+                                                               @Valid @RequestBody TimeChangeRequestBody body,
+                                                               @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, body.accountId());
         return customerChatService.createTimeChangeRequest(conversationId, body);
     }
 }

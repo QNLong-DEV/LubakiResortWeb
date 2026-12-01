@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { ROOM_STATUS, statusMeta, statusOptions } from '../statuses';
 import { Icon } from '../components/Icon';
 import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
-import { RoomDTO } from '../types';
+import { BookingDTO, RoomDTO } from '../types';
 import { RoomDrawer } from '../components/RoomDrawer';
 import { CreateRoomModal } from '../components/CreateRoomModal';
 import { RoomCalendar } from '../components/RoomCalendar';
+import { API_URL } from '../utils/managerAuth';
 import axios from 'axios';
 
 export const DEFAULT_ROOM_IMAGES: Record<string, string> = {
@@ -28,11 +29,15 @@ export function getRoomThumbnail(imageUrl?: string | null, roomTypeName?: string
 }
 
 export function RoomsScreen({ 
-  openForm,
-  toast 
+  openForm: _openForm,
+  openReservation,
+  toast,
+  refreshKey = 0,
 }: { 
-  openForm: (type: string) => void;
+  openForm?: (type: string) => void;
+  openReservation?: (booking: BookingDTO) => void;
   toast?: (msg: string) => void;
+  refreshKey?: number;
 }) {
   const [view, setView] = useState<'table' | 'calendar'>('table');  
   const [rooms, setRooms] = useState<RoomDTO[]>([]);
@@ -54,7 +59,7 @@ export function RoomsScreen({
   
   const fetchRooms = () => {
     setLoading(true);
-    axios.get('http://localhost:8080/api/manager/rooms')
+    axios.get(`${API_URL}/manager/rooms`)
       .then(res => {
         setRooms(Array.isArray(res.data) ? res.data : []);
       })
@@ -66,7 +71,7 @@ export function RoomsScreen({
 
   useEffect(() => {
     fetchRooms();
-  }, []);
+  }, [refreshKey]);
 
   // Hàm tiện ích: Bỏ dấu tiếng Việt để người dùng gõ "vuon" vẫn tìm ra "vườn"
   const removeAccents = (str: string) => {
@@ -84,7 +89,8 @@ export function RoomsScreen({
     }
 
     if (typeFilter !== 'ALL') {
-      if (r.roomTypeName?.toLowerCase() !== typeFilter.toLowerCase()) {
+      // roomTypeName trong DB có dạng "Standard - Phòng đơn", dùng includes để khớp theo hạng phòng
+      if (!r.roomTypeName?.toLowerCase().includes(typeFilter.toLowerCase())) {
         return false;
       }
     }
@@ -141,10 +147,9 @@ export function RoomsScreen({
           >
             <option value="ALL">Tất cả loại phòng</option>
             <option value="Standard">Standard</option>
-            <option value="Deluxe">Deluxe</option>
-            <option value="Suite">Suite</option>
-            <option value="Family">Family</option>
-            <option value="Villa">Villa hồ bơi</option>
+            <option value="VIP">VIP</option>
+            <option value="Luxury">Luxury</option>
+            <option value="President">President</option>
           </select>
 
           {/* Dropdown trạng thái */}
@@ -290,7 +295,9 @@ export function RoomsScreen({
         ) : (
           <RoomCalendar
             rooms={filteredRooms}
+            refreshKey={refreshKey}
             onSelectRoom={(roomId) => setSelectedRoomId(roomId)}
+            onSelectBooking={openReservation}
             toast={showToast}
           />
         )}

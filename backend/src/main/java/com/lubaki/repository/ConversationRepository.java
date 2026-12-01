@@ -18,6 +18,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Inte
             c.conversationID AS conversationID,
             c.status AS status,
             c.createdAt AS createdAt,
+            c.bookingID AS bookingID,
             c.customerID AS customerID,
             c.managerID AS managerID,
             CONCAT(cust.firstName, ' ', cust.lastName) AS customerName,

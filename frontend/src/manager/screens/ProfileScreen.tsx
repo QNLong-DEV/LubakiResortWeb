@@ -292,7 +292,7 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
     setSaveNote(null);
     try {
       const { data } = await axios.put<ManagerAccount>(
-        `${API_URL}/auth/profile/${account.accountID}`,
+        `${API_URL}/manager/profile/${account.accountID}`,
         {
           firstName: formData.firstName.trim(),
           lastName: formData.lastName.trim(),
@@ -328,7 +328,7 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
     setSavingPwd(true);
     setPwdError('');
     try {
-      await axios.post(`${API_URL}/auth/change-password/${account.accountID}`, {
+      await axios.post(`${API_URL}/manager/profile/${account.accountID}/change-password`, {
         oldPassword: pwdForm.currentPassword,
         newPassword: pwdForm.newPassword,
       });

@@ -21,6 +21,7 @@ import {
   extractPeriodTotals,
   formatMoneyVnd,
 } from '../utils/revenueStats';
+import { API_URL, toLocalDateString } from '../utils/managerAuth';
 import axios from 'axios';
 
 export function ReportsScreen() {
@@ -33,7 +34,7 @@ export function ReportsScreen() {
   const [voucherStats, setVoucherStats] = useState<VoucherStatDTO[]>([]);
   const [exportMode, setExportMode] = useState<'excel' | 'pdf' | null>(null);
   const [period, setPeriod] = useState<RevenuePeriod>('Tháng');
-  const [selectedDate, setSelectedDate] = useState('2026-11-08');
+  const [selectedDate, setSelectedDate] = useState<string>(() => toLocalDateString());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,17 +45,17 @@ export function ReportsScreen() {
       setSeriesError('');
 
       const url = getStaticsRevenueUrl(period, selectedDate);
-      let roomTypeUrl = `http://localhost:8080/api/manager/statics/roomTypeByMonth?date=${selectedDate}`;
+      let roomTypeUrl = `${API_URL}/manager/statics/roomTypeByMonth?date=${selectedDate}`;
       let code = 'MONTH';
 
       if (period === 'Ngày') {
-        roomTypeUrl = `http://localhost:8080/api/manager/statics/roomType?date=${selectedDate}`;
+        roomTypeUrl = `${API_URL}/manager/statics/roomType?date=${selectedDate}`;
         code = 'DAY';
       } else if (period === 'Quý') {
-        roomTypeUrl = `http://localhost:8080/api/manager/statics/roomTypeByQuarter?date=${selectedDate}`;
+        roomTypeUrl = `${API_URL}/manager/statics/roomTypeByQuarter?date=${selectedDate}`;
         code = 'QUARTER';
       } else if (period === 'Năm') {
-        roomTypeUrl = `http://localhost:8080/api/manager/statics/roomTypeByYear?date=${selectedDate}`;
+        roomTypeUrl = `${API_URL}/manager/statics/roomTypeByYear?date=${selectedDate}`;
         code = 'YEAR';
       }
 
@@ -65,11 +66,11 @@ export function ReportsScreen() {
         }),
         axios.get<RoomTypeStatDTO[]>(roomTypeUrl, { signal: controller.signal }),
         axios.get<RoomRatingStatDTO[]>(
-          `http://localhost:8080/api/manager/statics/ratings?period=${code}&date=${selectedDate}`,
+          `${API_URL}/manager/statics/ratings?period=${code}&date=${selectedDate}`,
           { signal: controller.signal },
         ),
         axios.get<VoucherStatDTO[]>(
-          `http://localhost:8080/api/manager/statics/vouchers?period=${code}&date=${selectedDate}`,
+          `${API_URL}/manager/statics/vouchers?period=${code}&date=${selectedDate}`,
           { signal: controller.signal },
         ),
       ]);

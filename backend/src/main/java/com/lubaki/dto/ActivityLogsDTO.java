@@ -10,6 +10,8 @@ public record ActivityLogsDTO(
         String description,
         String performedBy,
         String status,
-        String target
+        String target,
+        String beforeData,
+        String afterData
 ) {
 }

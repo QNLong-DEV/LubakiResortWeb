@@ -14,12 +14,18 @@ import java.util.Map;
 
 public interface BookingService {
     List<BookingDTO> getAll();
-    void updateStatus(Integer bookingId, BookingStatus status);
+    default void updateStatus(Integer bookingId, BookingStatus status) {
+        updateStatus(bookingId, status, null);
+    }
+    void updateStatus(Integer bookingId, BookingStatus status, String reason);
     // Mọi hóa đơn của đơn: BOOKING (có thuế) và EXTRA_FEE (phụ thu)
     List<CustomerOrderResponse.InvoiceLine> getInvoices(Integer bookingId);
     List<Map<String, Object>> getTypeOfFees();
     List<Map<String, Object>> getExtraFeesByBookingId(Integer bookingId);
-    void addExtraFee(Integer bookingId, Integer typeOfFeeId, BigDecimal amount, String note);
+    default void addExtraFee(Integer bookingId, Integer typeOfFeeId, BigDecimal amount, String note) {
+        addExtraFee(bookingId, typeOfFeeId, amount, note, null);
+    }
+    void addExtraFee(Integer bookingId, Integer typeOfFeeId, BigDecimal amount, String note, String evidenceImgUrl);
     Integer createBooking(
         String nameOfCustomer,
         String phone,

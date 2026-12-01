@@ -4,6 +4,7 @@ import { Search, Badge, ListPage, Pagination, Button } from '../components/UI';
 import { BookingDTO } from '../types';
 import { BOOKING_STATUS, statusMeta, statusOptions } from '../statuses';
 import { CreateBookingModal } from '../components/CreateBookingModal';
+import { API_URL } from '../utils/managerAuth';
 import axios from 'axios';
 
 function getStatusTone(status?: string) {
@@ -109,9 +110,13 @@ export function ReservationTable({
 }
 
 export function ReservationsScreen({ 
-  open 
+  open,
+  refreshKey = 0,
+  toast,
 }: { 
-  open: (r: BookingDTO | { new: boolean }) => void 
+  open: (r: BookingDTO | { new: boolean }) => void;
+  refreshKey?: number;
+  toast?: (msg: string) => void;
 }) {
   const [bookings, setBookings] = useState<BookingDTO[]>([]);
   const [loading, setLoading] = useState(false);
@@ -130,7 +135,7 @@ export function ReservationsScreen({
 
   const fetchBookings = () => {
     setLoading(true);
-    axios.get('http://localhost:8080/api/manager/bookings')
+    axios.get(`${API_URL}/manager/bookings`)
       .then(res => {
         setBookings(Array.isArray(res.data) ? res.data : []);
       })
@@ -143,7 +148,7 @@ export function ReservationsScreen({
 
   useEffect(() => {
     fetchBookings();
-  }, []);
+  }, [refreshKey]);
 
   const removeAccents = (str: string) => {
     if (!str) return '';
@@ -238,10 +243,9 @@ export function ReservationsScreen({
           >
             <option value="ALL">Tất cả loại phòng</option>
             <option value="Standard">Standard</option>
-            <option value="Deluxe">Deluxe</option>
-            <option value="Suite">Suite</option>
-            <option value="Family">Family</option>
-            <option value="Villa">Villa hồ bơi</option>
+            <option value="VIP">VIP</option>
+            <option value="Luxury">Luxury</option>
+            <option value="President">President</option>
           </select>
 
           {/* Lọc trạng thái */}
@@ -418,7 +422,7 @@ export function ReservationsScreen({
         <CreateBookingModal
           close={() => setIsCreateOpen(false)}
           onSuccess={() => fetchBookings()}
-          toast={(msg) => alert(msg)}
+          toast={toast || ((msg) => alert(msg))}
         />
       )}
     </>

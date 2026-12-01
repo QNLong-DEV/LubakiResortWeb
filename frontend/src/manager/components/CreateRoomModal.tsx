@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Button } from './UI';
 import { DEFAULT_ROOM_IMAGES } from '../screens/RoomsScreen';
 import { ROOM_STATUS, statusOptions } from '../statuses';
+import { API_URL } from '../utils/managerAuth';
 
 interface RoomTypeOption {
   id: number;
@@ -61,7 +62,7 @@ export function CreateRoomModal({
 
   // Tải danh mục loại phòng và tầng/khu vực từ backend
   useEffect(() => {
-    axios.get('http://localhost:8080/api/manager/rooms/room-types')
+    axios.get(`${API_URL}/manager/rooms/room-types`)
       .then(res => {
         if (Array.isArray(res.data) && res.data.length > 0) {
           const mapped = res.data.map((item: any) => ({
@@ -81,7 +82,7 @@ export function CreateRoomModal({
         console.warn('Không tải được danh mục room-types từ server, dùng danh mục mặc định.', err);
       });
 
-    axios.get('http://localhost:8080/api/manager/rooms/floors')
+    axios.get(`${API_URL}/manager/rooms/floors`)
       .then(res => {
         if (Array.isArray(res.data) && res.data.length > 0) {
           const mapped = res.data.map((item: any) => ({
@@ -147,7 +148,7 @@ export function CreateRoomModal({
       imageUrl: imageUrl.trim() || undefined
     };
 
-    axios.post('http://localhost:8080/api/manager/rooms', payload)
+    axios.post(`${API_URL}/manager/rooms`, payload)
       .then(() => {
         toast(`Đã thêm phòng ${roomNumber.trim().toUpperCase()} thành công!`);
         onSuccess();

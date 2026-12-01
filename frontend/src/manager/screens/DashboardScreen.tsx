@@ -18,10 +18,12 @@ import {
 import { ReservationTable } from './ReservationsScreen';
 import { ACTIVITY_LOG_STATUS, statusMeta } from '../statuses';
 import { BookingDTO, DashBoardDTO2, RevenueSeriesDTO, StaticsDTO } from '../types';
+import { API_URL } from '../utils/managerAuth';
 
 interface DashboardScreenProps {
   openReservation: (r: BookingDTO) => void;
   managerName?: string;
+  refreshKey?: number;
 }
 
 function formatDateTime(value?: string) {
@@ -48,7 +50,7 @@ function toLocalIsoDate(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-export function DashboardScreen({ openReservation, managerName }: DashboardScreenProps) {
+export function DashboardScreen({ openReservation, managerName, refreshKey = 0 }: DashboardScreenProps) {
   const [data, setData] = useState<DashBoardDTO2 | null>(null);
   const [month, setMonth] = useState<number>(new Date().getMonth() + 1);
   const [loading, setLoading] = useState(false);
@@ -66,7 +68,7 @@ export function DashboardScreen({ openReservation, managerName }: DashboardScree
     setError('');
 
     axios
-      .get<DashBoardDTO2>(`http://localhost:8080/api/manager/dashboard/month?month=${month}&year=${new Date().getFullYear()}`)
+      .get<DashBoardDTO2>(`${API_URL}/manager/dashboard/month?month=${month}&year=${new Date().getFullYear()}`)
       .then((res) => {
         setData(res.data);
       })
@@ -77,7 +79,7 @@ export function DashboardScreen({ openReservation, managerName }: DashboardScree
       .finally(() => {
         setLoading(false);
       });
-  }, [month]);
+  }, [month, refreshKey]);
 
   // Gọi API chuỗi thời gian & thống kê tổng theo Ngày / Tháng / Quý / Năm và ngày đã chọn
   useEffect(() => {
@@ -115,7 +117,7 @@ export function DashboardScreen({ openReservation, managerName }: DashboardScree
       active = false;
       controller.abort();
     };
-  }, [period, selectedDate]);
+  }, [period, selectedDate, refreshKey]);
 
   const handleTopMonthChange = (nextMonth: number) => {
     setMonth(nextMonth);

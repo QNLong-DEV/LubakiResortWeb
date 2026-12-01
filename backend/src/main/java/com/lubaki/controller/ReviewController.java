@@ -4,10 +4,13 @@ import com.lubaki.dto.CreateReviewRequest;
 import com.lubaki.dto.PendingReviewResponse;
 import com.lubaki.dto.ReviewResponse;
 import com.lubaki.dto.UpdateReviewRequest;
+import com.lubaki.security.CustomUserDetails;
+import com.lubaki.security.SecurityUtils;
 import com.lubaki.service.ReviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,29 +28,33 @@ public class ReviewController {
 
     private final ReviewService reviewService;
 
-    // UC25 - lịch sử đánh giá của tôi
     @GetMapping("/me")
-    public List<ReviewResponse> getMyReviews(@RequestParam("accountId") Integer accountId) {
+    public List<ReviewResponse> getMyReviews(@RequestParam("accountId") Integer accountId,
+                                             @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
         return reviewService.getMyReviews(accountId);
     }
 
-    // Phòng đã trả phòng nhưng chưa đánh giá
     @GetMapping("/pending")
-    public List<PendingReviewResponse> getPendingReviews(@RequestParam("accountId") Integer accountId) {
+    public List<PendingReviewResponse> getPendingReviews(@RequestParam("accountId") Integer accountId,
+                                                         @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
         return reviewService.getPendingReviews(accountId);
     }
 
-    // UC24 - viết đánh giá
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ReviewResponse create(@Valid @RequestBody CreateReviewRequest request) {
+    public ReviewResponse create(@Valid @RequestBody CreateReviewRequest request,
+                                 @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, request.accountId());
         return reviewService.create(request);
     }
 
-    // UC26 - sửa đánh giá (mỗi lần sửa lưu lịch sử trong ReviewEditLogs)
     @PutMapping("/{id}")
     public ReviewResponse update(@PathVariable("id") Integer reviewId,
-                                 @Valid @RequestBody UpdateReviewRequest request) {
+                                 @Valid @RequestBody UpdateReviewRequest request,
+                                 @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, request.accountId());
         return reviewService.update(reviewId, request);
     }
 }

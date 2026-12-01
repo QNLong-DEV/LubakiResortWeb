@@ -21,7 +21,9 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, Intege
             a.description,
             a.performedBy,
             CAST(a.status AS string),
-            a.target
+            a.target,
+            a.beforeData,
+            a.afterData
         )
         FROM ActivityLog a
         ORDER BY a.createdAt DESC

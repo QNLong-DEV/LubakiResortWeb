@@ -7,6 +7,8 @@ public interface ConversationDTO {
     String getStatus();
     LocalDateTime getCreatedAt();
 
+    // Đơn đặt phòng gắn với cuộc hội thoại (null nếu là Trao đổi chung)
+    Integer getBookingID();
     // Thông tin khách hàng
     Integer getCustomerID();
     // Quản lý phụ trách cuộc hội thoại (có thể null nếu chưa có người nhận)

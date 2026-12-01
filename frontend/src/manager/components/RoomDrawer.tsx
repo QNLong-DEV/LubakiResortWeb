@@ -4,6 +4,7 @@ import { RoomDetailDTO } from '../types';
 import { Button, Badge } from './UI';
 import { getRoomThumbnail } from '../screens/RoomsScreen';
 import { ROOM_STATUS, statusMeta, statusOptions } from '../statuses';
+import { API_URL, getErrorMessage } from '../utils/managerAuth';
 
 function getRoomStatusBadge(status?: string) {
   return statusMeta(ROOM_STATUS, status?.toUpperCase());
@@ -30,6 +31,7 @@ export function RoomDrawer({
   const [roomName, setRoomName] = useState('');
   const [basePrice, setBasePrice] = useState<number>(0);
   const [status, setStatus] = useState('ACTIVE');
+  const [imageUrl, setImageUrl] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -37,7 +39,7 @@ export function RoomDrawer({
   const fetchDetail = () => {
     setLoading(true);
     setError('');
-    axios.get<RoomDetailDTO>(`http://localhost:8080/api/manager/rooms/${roomId}`)
+    axios.get<RoomDetailDTO>(`${API_URL}/manager/rooms/${roomId}`)
       .then(res => {
         setDetail(res.data);
         // Nạp sẵn dữ liệu vào form chỉnh sửa
@@ -45,6 +47,7 @@ export function RoomDrawer({
         setRoomName(res.data.roomName || '');
         setBasePrice(res.data.basePrice || 0);
         setStatus(res.data.status || 'ACTIVE');
+        setImageUrl(res.data.imageUrl || '');
         setDescription(res.data.description || '');
       })
       .catch(err => {
@@ -73,11 +76,12 @@ export function RoomDrawer({
     }
 
     setSubmitting(true);
-    axios.put(`http://localhost:8080/api/manager/rooms/${roomId}`, {
+    axios.put(`${API_URL}/manager/rooms/${roomId}`, {
       roomNumber: roomNumber.trim(),
       roomName: roomName.trim(),
       basePrice: Number(basePrice),
       status: status,
+      imageUrl: imageUrl.trim() || null,
       description: description.trim(),
       floorId: detail?.floorID,
       roomTypeId: detail?.roomTypeID
@@ -90,7 +94,7 @@ export function RoomDrawer({
       })
       .catch(err => {
         console.error('Lỗi cập nhật phòng:', err);
-        toast('Cập nhật thất bại, vui lòng kiểm tra lại!');
+        toast(getErrorMessage(err, 'Cập nhật thất bại, vui lòng kiểm tra lại!'));
       })
       .finally(() => setSubmitting(false));
   };
@@ -99,7 +103,7 @@ export function RoomDrawer({
   const handleQuickStatus = (newStatus: string, msg: string) => {
     if (!detail) return;
     setSubmitting(true);
-    axios.put(`http://localhost:8080/api/manager/rooms/${roomId}`, {
+    axios.put(`${API_URL}/manager/rooms/${roomId}`, {
       roomNumber: detail.roomNumber,
       roomName: detail.roomName,
       basePrice: detail.basePrice,
@@ -115,7 +119,7 @@ export function RoomDrawer({
       })
       .catch(err => {
         console.error('Lỗi đổi trạng thái:', err);
-        toast('Không thể đổi trạng thái, vui lòng thử lại!');
+        toast(getErrorMessage(err, 'Không thể đổi trạng thái, vui lòng thử lại!'));
       })
       .finally(() => setSubmitting(false));
   };
@@ -311,6 +315,16 @@ export function RoomDrawer({
                     step="50000"
                     value={basePrice}
                     onChange={e => setBasePrice(Number(e.target.value))}
+                  />
+                </label>
+
+                <label className="wide">
+                  Hình ảnh phòng (URL)
+                  <input
+                    type="url"
+                    value={imageUrl}
+                    onChange={e => setImageUrl(e.target.value)}
+                    placeholder="Dán link ảnh phòng (để trống nếu giữ nguyên)"
                   />
                 </label>
 

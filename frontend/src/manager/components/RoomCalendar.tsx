@@ -2,16 +2,21 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { RoomDTO, BookingDTO } from '../types';
 import { Button } from './UI';
+import { API_URL, toLocalDateString } from '../utils/managerAuth';
 
 const DAY_NAMES = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 export function RoomCalendar({
   rooms,
+  refreshKey = 0,
   onSelectRoom,
+  onSelectBooking,
   toast
 }: {
   rooms: RoomDTO[];
+  refreshKey?: number;
   onSelectRoom: (id: number) => void;
+  onSelectBooking?: (booking: BookingDTO) => void;
   toast?: (msg: string) => void;
 }) {
   // 1. Quản lý tuần: 0 = tuần hiện tại, -1 = tuần trước, +1 = tuần sau
@@ -20,10 +25,10 @@ export function RoomCalendar({
 
   // 2. Tải danh sách đơn đặt phòng từ Backend
   useEffect(() => {
-    axios.get('http://localhost:8080/api/manager/bookings')
+    axios.get(`${API_URL}/manager/bookings`)
       .then(res => setBookings(Array.isArray(res.data) ? res.data : []))
       .catch(console.error);
-  }, []);
+  }, [refreshKey]);
 
   // 3. Tính toán 7 ngày trong tuần (bắt đầu từ Thứ 2)
   const today = new Date();
@@ -38,20 +43,23 @@ export function RoomCalendar({
     return d;
   });
 
-  // 4. Kiểm tra phòng có đơn đặt trong ngày không
+  // 4. Kiểm tra phòng có đơn đặt trong ngày không (hỗ trợ đơn nhiều phòng dạng "305, 306")
   const getBooking = (roomNumber: string, day: Date) => {
-    const dateStr = day.toISOString().split('T')[0];
-    return bookings.find(b => 
-      b.roomNumber === roomNumber &&
-      !['CANCELLED', 'REJECTED', 'EXPIRED'].includes(b.status) &&
-      b.checkInDate && b.checkOutDate &&
-      dateStr >= b.checkInDate && dateStr < b.checkOutDate
-    );
+    const dateStr = toLocalDateString(day);
+    return bookings.find(b => {
+      const bookingRooms = (b.roomNumber || '').split(',').map(s => s.trim());
+      return (
+        bookingRooms.includes(roomNumber) &&
+        !['CANCELLED', 'REJECTED', 'EXPIRED'].includes(b.status) &&
+        b.checkInDate && b.checkOutDate &&
+        dateStr >= b.checkInDate && dateStr < b.checkOutDate
+      );
+    });
   };
 
   // Định dạng ngày hiển thị ngắn dd/MM
   const formatShort = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`;
-  const todayISO = today.toISOString().split('T')[0];
+  const todayISO = toLocalDateString(today);
 
   return (
     <div className="card calendar-card">
@@ -78,7 +86,7 @@ export function RoomCalendar({
         <div className="tl-head" style={{ gridTemplateColumns: '180px repeat(7, 1fr)' }}>
           <b>Phòng ({rooms.length})</b>
           {days.map((d, i) => {
-            const isToday = d.toISOString().split('T')[0] === todayISO;
+            const isToday = toLocalDateString(d) === todayISO;
             return (
               <span key={i} style={{ textAlign: 'center', background: isToday ? '#e8f5e9' : 'transparent', fontWeight: isToday ? 'bold' : 'normal' }}>
                 {DAY_NAMES[i]} {formatShort(d)} {isToday && '(Nay)'}
@@ -109,7 +117,7 @@ export function RoomCalendar({
                   <span 
                     key={i} 
                     className="booked" 
-                    onClick={() => toast?.(`Đơn #${b.bookingID}: ${b.nameOfCustomer} (${b.status})`)}
+                    onClick={() => onSelectBooking ? onSelectBooking(b) : toast?.(`Đơn #${b.bookingID}: ${b.nameOfCustomer} (${b.status})`)}
                     style={{ cursor: 'pointer' }}
                     title={`Đơn #${b.bookingID}: ${b.nameOfCustomer} (${b.checkInDate} -> ${b.checkOutDate})`}
                   >

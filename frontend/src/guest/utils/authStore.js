@@ -1,15 +1,20 @@
 import axios from 'axios';
 import { API_URL } from '../api/client';
+import { setAccessToken, setUnauthorizedHandler } from '../../shared/httpAuth';
 import { createLocalStore } from './localStore';
 
 // Giữ export cũ để các file đang import API_URL từ authStore vẫn chạy
 export { API_URL };
 
-// Backend chưa có JWT nên chỉ lưu thông tin tài khoản trả về khi đăng nhập, chưa có token
 const sessionStore = createLocalStore('lubaki_session', null);
 
 export const useCurrentUser = sessionStore.useValue;
-export const logout = () => sessionStore.set(null);
+export const logout = () => {
+    setAccessToken(null);
+    sessionStore.set(null);
+};
+
+setUnauthorizedHandler(() => sessionStore.set(null));
 
 // Dữ liệu mẫu lưu họ ở firstName và tên ở lastName
 export const getDisplayName = (user) =>
@@ -18,16 +23,21 @@ export const getDisplayName = (user) =>
 // Token reCAPTCHA gửi trong header, backend (RecaptchaService) kiểm tra với Google trước khi xử lý
 const captchaHeaders = (captchaToken) => ({ headers: { 'X-Recaptcha-Token': captchaToken ?? '' } });
 
+const saveAuthSession = (data) => {
+    const { accessToken, tokenType, expiresIn, ...user } = data;
+    setAccessToken(accessToken);
+    sessionStore.set(user);
+    return user;
+};
+
 export const login = async (userName, passWord, captchaToken) => {
     const { data } = await axios.post(`${API_URL}/auth/login`, { userName, passWord }, captchaHeaders(captchaToken));
-    sessionStore.set(data);
-    return data;
+    return saveAuthSession(data);
 };
 
 export const register = async (account, captchaToken) => {
     const { data } = await axios.post(`${API_URL}/auth/register`, account, captchaHeaders(captchaToken));
-    sessionStore.set(data);
-    return data;
+    return saveAuthSession(data);
 };
 
 // Đường dẫn ảnh đại diện backend trả về là "/uploads/avatars/...", ghép với địa chỉ server của API_URL

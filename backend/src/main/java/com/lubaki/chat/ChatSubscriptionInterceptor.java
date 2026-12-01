@@ -5,6 +5,8 @@ import com.lubaki.enums.AccountRole;
 import com.lubaki.enums.AccountStatus;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.ConversationRepository;
+import com.lubaki.security.JwtService;
+import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -33,7 +35,7 @@ public class ChatSubscriptionInterceptor implements ChannelInterceptor {
 
     private static final String ACCOUNT_ID = "accountId";
     private static final String ROLE = "role";
-
+    private final JwtService jwtService;
     private final AccountRepository accountRepository;
     private final ConversationRepository conversationRepository;
 
@@ -55,8 +57,20 @@ public class ChatSubscriptionInterceptor implements ChannelInterceptor {
 
     /** Lưu tài khoản vào phiên WebSocket để các lần SUBSCRIBE sau dùng lại */
     private void rememberAccount(StompHeaderAccessor accessor) {
-        Integer accountId = parseId(accessor.getFirstNativeHeader(ACCOUNT_ID));
-        Account account = accountId == null ? null : accountRepository.findById(accountId).orElse(null);
+        String authHeader = accessor.getFirstNativeHeader("Authorization");
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new MessagingException("Thiếu JWT token khi kết nối WebSocket.");
+        }
+
+        String token = authHeader.substring(7).trim();
+        String username;
+        try {
+            username = jwtService.extractUsername(token);
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new MessagingException("JWT token không hợp lệ hoặc đã hết hạn.");
+        }
+
+        Account account = accountRepository.findByUserName(username).orElse(null);
         if (account == null || account.getStatus() != AccountStatus.ACTIVE) {
             throw new MessagingException("Tài khoản không hợp lệ hoặc đang bị khóa.");
         }
