@@ -5,5 +5,7 @@ public enum PaymentMethod {
     CASH,
     BANK_TRANSFER,
     MOCK_CARD,
-    MOCK_MOMO
+    MOCK_MOMO,
+    /** Thanh toán online qua cổng VNPay (UC17) */
+    VNPAY
 }

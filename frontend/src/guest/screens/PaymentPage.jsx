@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar';
 import PaymentTopSection from '../components/PaymentTopSection';
 import PaymentBankInfo from '../components/PaymentBankInfo';
 import PaymentOrderSummary from '../components/PaymentOrderSummary';
+import PaymentVnPayCard from '../components/PaymentVnPayCard';
 import { useMyBooking } from '../hooks/useMyBookings';
 import { useCurrentUser } from '../utils/authStore';
 import { formatBookingCode, isHoldExpired } from '../utils/bookingFormat';
@@ -15,8 +16,10 @@ import '../styles/PaymentPage.css';
  * Luồng:
  *   1. Tải đơn từ API (GET /api/bookings/{id}); đơn của người khác -> backend trả 404 -> về lịch sử.
  *   2. Đơn đã báo chuyển khoản -> sang trang xác nhận.
- *   3. Đơn PENDING còn hạn giữ phòng -> hiện đồng hồ đếm ngược, mã QR, thông tin chuyển khoản, tóm tắt đơn.
- *   4. Khách bấm "Tôi đã chuyển khoản" -> ghi nhớ cờ đã báo -> sang trang xác nhận.
+ *   3. Đơn PENDING còn hạn giữ phòng -> hiện đồng hồ đếm ngược và HAI cách trả tiền:
+ *        a. Thanh toán online qua VNPay (PaymentVnPayCard) -> sang trang VNPay -> quay về /payment/vnpay-return
+ *        b. Chuyển khoản tay: mã QR, thông tin ngân hàng, tóm tắt đơn
+ *   4. Chuyển khoản tay: khách bấm "Tôi đã chuyển khoản" -> ghi nhớ cờ đã báo -> sang trang xác nhận.
  *   5. Hết 15 phút hoặc đơn không còn PENDING -> hiện thông báo, mời đặt lại.
  */
 const PaymentPage = () => {
@@ -65,18 +68,22 @@ const PaymentPage = () => {
             <main className="payment-main-container">
                 <div className="payment-page-header">
                     <span className="payment-kicker">THANH TOÁN</span>
-                    <h1 className="payment-title">Thanh toán chuyển khoản ngân hàng</h1>
+                    <h1 className="payment-title">Thanh toán đơn đặt phòng</h1>
                     <p className="payment-subtitle">
-                        Vui lòng chuyển khoản theo thông tin dưới đây trong vòng 15 phút. Nhân viên sẽ kiểm tra giao dịch và xác nhận đơn đặt phòng của bạn.
+                        Vui lòng thanh toán trong vòng 15 phút: trả online qua VNPay (xác nhận ngay) hoặc chuyển khoản ngân hàng (nhân viên kiểm tra rồi xác nhận).
                     </p>
                 </div>
 
                 {canPay ? (
                     <>
-                        {/* (3a) Đồng hồ đếm ngược theo holdExpiresAt + mã QR */}
+                        {/* Đồng hồ đếm ngược theo holdExpiresAt + mã QR chuyển khoản */}
                         <PaymentTopSection orderCode={orderCode} expiresAt={order.holdExpiresAt} onExpire={handleExpire} />
 
-                        {/* (3b) Thông tin chuyển khoản + tóm tắt đơn */}
+                        {/* (3a) Cách 1: thanh toán online qua VNPay */}
+                        <PaymentVnPayCard bookingId={order.id} accountId={user.accountID} amount={order.total} />
+                        <div className="payment-or-divider">hoặc chuyển khoản ngân hàng</div>
+
+                        {/* (3b) Cách 2: thông tin chuyển khoản + tóm tắt đơn */}
                         <div className="payment-bottom-grid">
                             <PaymentBankInfo
                                 amount={order.total}
