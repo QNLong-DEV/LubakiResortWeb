@@ -1,0 +1,10 @@
+# Không đưa vào image: file build cũ, file IDE, ảnh tải lên lúc chạy thử
+target/
+uploads/
+.idea/
+*.iml
+.vscode/
+
+# QUAN TRỌNG: file bí mật (mật khẩu database Layerbase, khóa VNPay) không được đóng vào image.
+# Trong Docker, cấu hình được truyền bằng biến môi trường ở docker-compose.yml.
+src/main/resources/application-secret.properties
