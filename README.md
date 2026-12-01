@@ -39,6 +39,31 @@ docker compose down -v           # dừng và XÓA dữ liệu -> lần up sau d
 docker compose up -d --build     # build lại sau khi sửa code
 ```
 
+### Thử thanh toán VNPay khi chạy bằng Docker (không bắt buộc)
+
+Cần: tài khoản **VNPay sandbox** (đăng ký miễn phí, nhận `vnp_TmnCode`, `vnp_HashSecret` qua email) và **ngrok** để VNPay gọi được IPN vào máy.
+
+1. Điền khóa vào file `.env` (copy từ `.env.example` nếu chưa có):
+   ```properties
+   VNPAY_TMN_CODE=<mã website VNPay cấp>
+   VNPAY_HASH_SECRET=<chuỗi bí mật VNPay cấp>
+   ```
+   Container **không đọc** `application-secret.properties`; trong Docker, khóa chỉ lấy từ `.env`.
+2. Tạo lại container backend để nhận khóa (không cần build lại), rồi kiểm tra:
+   ```bash
+   docker compose up -d
+   docker compose exec backend printenv VNPAY_TMN_CODE
+   ```
+3. Mở đường hầm ngrok tới cổng 8080 (cổng này đang trỏ vào container backend):
+   ```bash
+   ngrok http --url=<tên-miền-ngrok-của-bạn> 8080
+   ```
+   IPN URL khai với VNPay: `https://<tên-miền-ngrok>/api/payments/vnpay/ipn`. Return URL: `http://localhost:5173/payment/vnpay-return` (đã gửi sẵn trong từng giao dịch).
+4. Mở http://localhost:5173, đăng nhập `customer1 / 123456`, **đặt một phòng mới**, bấm **Thanh toán qua VNPay**, chọn ngân hàng **NCB**, nhập thẻ test sandbox (số thẻ `9704198526191432198`, tên `NGUYEN VAN A`, ngày phát hành `07/15`, OTP `123456`).
+5. Kiểm tra: trang kết quả báo **Thanh toán thành công**; http://127.0.0.1:4040 có request `/api/payments/vnpay/ipn` trả `RspCode 00`; trong database (`localhost:3307`) bảng `PaymentTransactions` có dòng `SUCCESS`, hóa đơn `PAID / VNPAY`, đơn `CONFIRMED`.
+
+Không chạy ngrok thì thanh toán vẫn được xác nhận qua Return URL, chỉ không có IPN. Muốn đưa database về dữ liệu mẫu: `docker compose down -v` rồi `docker compose up -d`.
+
 ---
 
 ## Cách 2: Chạy thủ công (phát triển hằng ngày)
@@ -58,6 +83,28 @@ Khi đã có database mà cần cập nhật cấu trúc, chạy các file trong
 
 Copy `backend/src/main/resources/application-secret.properties.example` thành `application-secret.properties` (cùng thư mục) rồi điền `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`.
 File này nằm trong `.gitignore` nên mật khẩu không bị đẩy lên Git. Không có file này, backend mặc định dùng `jdbc:mariadb://localhost:3306/ResortBookingMockDB`.
+
+#### Dùng database chung trên Layerbase (MariaDB trên mạng)
+
+Nhóm dùng chung một database MariaDB đặt trên **Layerbase** khi phát triển. Database đó **đã có đủ bảng và dữ liệu**, không chạy lại `schema.sql` / `data.sql`.
+
+1. Điền vào `application-secret.properties` (thông tin kết nối lấy từ trang quản lý Layerbase, hỏi trưởng nhóm):
+   ```properties
+   DB_URL=jdbc:mariadb://<host-layerbase>:<port>/resortbooking?sslMode=trust
+   DB_USERNAME=<user>
+   DB_PASSWORD=<mật khẩu>
+   ```
+2. Chạy backend như mục 2.3 (trước đó `docker compose down` nếu đang chạy Docker, vì trùng cổng 8080).
+3. Khi cập nhật cấu trúc bảng: viết file mới trong `database/migrations/`, **sao lưu trước**, rồi chạy file đó lên Layerbase:
+   ```bash
+   mariadb-dump -h <host> -P <port> -u <user> -p --ssl --ssl-verify-server-cert=0 --single-transaction --result-file=backup.sql resortbooking
+   mariadb -h <host> -P <port> -u <user> -p --ssl --ssl-verify-server-cert=0 resortbooking -e "source database/migrations/<file>.sql"
+   ```
+
+Lưu ý khi dùng Layerbase:
+- MariaDB trên Layerbase **phân biệt chữ hoa thường** tên bảng: viết đúng `Bookings`, `Invoices`... trong SQL.
+- Gói miễn phí giới hạn số kết nối: backend đã giới hạn `hikari.maximum-pool-size=3`; chỉ chạy **một** backend nối Layerbase, đóng DBeaver / HeidiSQL khi không dùng.
+- Không commit `application-secret.properties`, không dán mật khẩu vào README hay chat nhóm.
 
 ### 2.3 Chạy
 
