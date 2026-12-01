@@ -1,8 +1,6 @@
 package com.lubaki.repository;
 
-import com.lubaki.dto.RoomTypeDTO;
-import com.lubaki.dto.StaticsDTO;
-import com.lubaki.dto.StaticsDTO2;
+import com.lubaki.dto.*;
 import com.lubaki.entity.Invoice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -134,5 +132,110 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
             "\tGROUP BY nhomPhong\n" +
             "\tORDER BY MIN(rt.roomTypeID)\n", nativeQuery = true)
     List<RoomTypeDTO> getRoomTypeStaticsByYear(@Param("year")Integer year);
+
+    // Lọc doanh thu theo Quý (UC54)
+    @Query(value = SELECT_TOTALS + STAY_REVENUE
+            + " AND QUARTER(d.checkOutDate) = :quarter AND YEAR(d.checkOutDate) = :year "
+            + ") s CROSS JOIN (" + PENALTY_REVENUE
+            + " AND QUARTER(c.cancelledAt) = :quarter AND YEAR(c.cancelledAt) = :year "
+            + ") p", nativeQuery = true)
+    StaticsDTO getThongKeByQuarterAndYear(@Param("quarter") Integer quarter, @Param("year") Integer year);
+
+    // Lọc tần suất đặt phòng theo Quý (UC55)
+    @Query(value = """
+            SELECT
+                CASE
+                    WHEN rt.roomTypeID BETWEEN 1 AND 3 THEN 'Standard'
+                    WHEN rt.roomTypeID BETWEEN 4 AND 6 THEN 'VIP'
+                    WHEN rt.roomTypeID BETWEEN 7 AND 9 THEN 'Luxury'
+                    WHEN rt.roomTypeID BETWEEN 10 AND 12 THEN 'President'
+                    ELSE 'Khác'
+                END AS nhomPhong,
+                COUNT(bd.roomID) AS soLuongRoom
+            FROM RoomTypes rt
+            LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID
+            LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID
+                AND QUARTER(bd.checkOutDate) = :quarter
+                AND YEAR(bd.checkOutDate) = :year
+            GROUP BY nhomPhong
+            ORDER BY MIN(rt.roomTypeID)
+            """, nativeQuery = true)
+    List<RoomTypeDTO> getRoomTypeStaticsByQuarter(@Param("quarter") Integer quarter, @Param("year") Integer year);
+
+    // UC56: Điểm đánh giá trung bình theo loại phòng (đơn đã trả phòng)
+    @Query(value = """
+            SELECT
+                rt.typeName AS typeName,
+                ROUND(AVG(rv.rating), 2) AS avgRating,
+                COUNT(rv.reviewID) AS reviewCount
+            FROM RoomTypes rt
+            JOIN Rooms r ON r.roomTypeID = rt.roomTypeID
+            JOIN BookingDetails bd ON bd.roomID = r.roomID
+            JOIN Bookings b ON b.bookingID = bd.bookingID AND b.status = 'CHECKED_OUT'
+            JOIN Reviews rv ON rv.bookingDetailID = bd.detailID
+            WHERE DATE(rv.createAt) BETWEEN :startDate AND :endDate
+            GROUP BY rt.roomTypeID, rt.typeName
+            ORDER BY avgRating DESC, reviewCount DESC
+            """, nativeQuery = true)
+    List<RoomRatingStatDTO> getRoomTypeRatings(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    // UC57 + QTK-01: Hiệu quả voucher (chỉ tính đơn đã thu tiền; voucher chưa dùng hiện 0)
+    @Query(value = """
+            SELECT
+                v.voucherCode AS voucherCode,
+                v.discountPercent AS discountPercent,
+                COUNT(b.bookingID) AS usedCount,
+                COALESCE(SUM(b.totalOfBooking), 0) AS totalRevenue,
+                COALESCE(SUM(b.discountAmount), 0) AS totalDiscount
+            FROM Vouchers v
+            LEFT JOIN Bookings b ON b.voucherID = v.voucherID
+                AND b.status IN ('CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT')
+                AND DATE(b.createdAt) BETWEEN :startDate AND :endDate
+            GROUP BY v.voucherID, v.voucherCode, v.discountPercent
+            ORDER BY usedCount DESC, totalRevenue DESC
+            """, nativeQuery = true)
+    List<VoucherStatDTO> getVoucherStats(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+
+    // 1. Doanh thu Lưu trú + Phụ thu gom theo ngày check-out trong khoảng [startDate, endDate]
+    @Query(value = """
+            SELECT
+                DATE_FORMAT(d.checkOutDate, '%Y-%m-%d') AS ngay,
+                COALESCE(SUM(CASE WHEN i.invoiceType IN ('BOOKING', 'ADJUSTMENT') THEN i.amount ELSE 0 END), 0) AS doanhThuBooking,
+                COALESCE(SUM(CASE WHEN i.invoiceType = 'EXTRA_FEE' THEN i.amount ELSE 0 END), 0) AS doanhThuPhuThu
+            FROM Invoices i
+            JOIN Bookings b ON b.bookingID = i.bookingID
+            JOIN (
+                SELECT bookingID, MAX(checkOutDate) AS checkOutDate
+                FROM BookingDetails
+                GROUP BY bookingID
+            ) d ON d.bookingID = i.bookingID
+            WHERE i.status = 'PAID'
+              AND i.invoiceType IN ('BOOKING', 'ADJUSTMENT', 'EXTRA_FEE')
+              AND b.status = 'CHECKED_OUT'
+              AND d.checkOutDate BETWEEN :startDate AND :endDate
+            GROUP BY d.checkOutDate
+            """, nativeQuery = true)
+    List<DailyStayRow> getDailyStayAndExtraRevenue(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    // 2. Doanh thu Phí phạt hủy gom theo ngày hủy trong khoảng [startDate, endDate]
+    @Query(value = """
+            SELECT
+                DATE_FORMAT(DATE(c.cancelledAt), '%Y-%m-%d') AS ngay,
+                COALESCE(SUM(GREATEST(c.paidAmount - c.refundAmount, 0)), 0) AS doanhThuPhiPhat
+            FROM BookingCancellations c
+            WHERE DATE(c.cancelledAt) BETWEEN :startDate AND :endDate
+            GROUP BY DATE(c.cancelledAt)
+            """, nativeQuery = true)
+    List<DailyPenaltyRow> getDailyPenaltyRevenue(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
 
 }
