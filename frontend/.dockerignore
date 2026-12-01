@@ -1,0 +1,7 @@
+# Không đưa vào image: thư viện cài sẵn ở máy (image tự npm ci), bản build cũ, file cấu hình cá nhân
+node_modules/
+dist/
+.env
+.env.local
+*.tsbuildinfo
+.vscode/

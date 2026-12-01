@@ -1,0 +1,73 @@
+# =====================================================================================
+# Chạy toàn bộ Lubaki Resort bằng một lệnh:   docker compose up -d --build
+#   db        MariaDB 11.8, lần đầu tự tạo 27 bảng + dữ liệu mẫu từ database/schema.sql, data.sql
+#   backend   Spring Boot (cổng 8080), chờ db sẵn sàng rồi mới chạy
+#   frontend  React build sẵn, nginx phục vụ ở cổng 5173
+# Database ở đây là database RIÊNG trong Docker, không liên quan database Layerbase của nhóm.
+# Cấu hình (mật khẩu DB, khóa VNPay...) đọc từ file .env cùng thư mục (copy từ .env.example).
+# =====================================================================================
+
+services:
+  db:
+    image: mariadb:11.8
+    container_name: lubaki-db
+    environment:
+      TZ: Asia/Ho_Chi_Minh   # giờ Việt Nam (mặc định container dùng UTC, lệch 7 tiếng)
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-lubaki_root}
+      MARIADB_DATABASE: ResortBookingMockDB
+    # utf8mb4 để lưu tiếng Việt và emoji đúng
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - db-data:/var/lib/mysql
+      # Image MariaDB tự chạy các file trong thư mục này theo thứ tự tên, CHỈ LẦN ĐẦU (khi db-data còn trống)
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+    ports:
+      - "3307:3306"   # máy thật dùng cổng 3307 để không trùng MariaDB cài sẵn ở cổng 3306
+    healthcheck:
+      # Script có sẵn trong image MariaDB: kiểm tra kết nối được và InnoDB đã khởi tạo xong
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    container_name: lubaki-backend
+    depends_on:
+      db:
+        condition: service_healthy   # chờ db sẵn sàng mới khởi động backend
+    environment:
+      TZ: Asia/Ho_Chi_Minh   # hạn giữ phòng 15 phút, quy tắc 72 giờ... tính theo giờ Việt Nam
+      # Trong mạng Docker, backend gọi database bằng TÊN DỊCH VỤ "db", không phải localhost
+      DB_URL: jdbc:mariadb://db:3306/ResortBookingMockDB
+      DB_SERVER_URL: jdbc:mariadb://db:3306/
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_ROOT_PASSWORD:-lubaki_root}
+      # Không bắt buộc: thanh toán VNPay sandbox, email SMTP. Để trống thì các chức năng khác vẫn chạy
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    volumes:
+      - uploads:/app/uploads         # ảnh đại diện khách tải lên, giữ lại khi container bị xóa
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Trình duyệt (trên máy thật) gọi API qua cổng 8080 đã mở ra máy thật
+        VITE_API_URL: http://localhost:8080/api
+    container_name: lubaki-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  db-data:
+  uploads:
