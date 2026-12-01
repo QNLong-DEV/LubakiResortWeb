@@ -1,6 +1,9 @@
 package com.lubaki.config;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -21,6 +24,8 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class ValidationErrorHandler {
 
+    private static final Logger log = LoggerFactory.getLogger(ValidationErrorHandler.class);
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex,
                                                                 HttpServletRequest request) {
@@ -38,6 +43,23 @@ public class ValidationErrorHandler {
         body.put("message", message);
         body.put("path", request.getRequestURI());
         return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Database từ chối dữ liệu (vi phạm UNIQUE / CHECK / khóa ngoại).
+     * Không trả nguyên câu SQL cho trình duyệt (khó hiểu và lộ cấu trúc bảng); chi tiết chỉ ghi vào log backend.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex,
+                                                                   HttpServletRequest request) {
+        log.error("Database từ chối dữ liệu tại {}: {}", request.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", OffsetDateTime.now().toString());
+        body.put("status", HttpStatus.CONFLICT.value());
+        body.put("error", HttpStatus.CONFLICT.getReasonPhrase());
+        body.put("message", "Không lưu được dữ liệu vào hệ thống. Vui lòng thử lại hoặc liên hệ Lubaki.");
+        body.put("path", request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
     /** File tải lên vượt spring.servlet.multipart.max-file-size (2MB) */
