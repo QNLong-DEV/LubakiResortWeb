@@ -30,11 +30,10 @@ const PaymentVnPayCard = ({ bookingId, accountId, amount }) => {
     return (
         <section className="payment-card vnpay-card">
             <div className="vnpay-card-text">
-                <span className="vnpay-badge">Khuyên dùng</span>
+                <span className="vnpay-badge">Cổng thanh toán VNPay</span>
                 <h2 className="vnpay-title">Thanh toán online qua VNPay</h2>
                 <p className="vnpay-sub">
-                    Thẻ ATM nội địa, thẻ quốc tế hoặc quét mã VNPAY-QR. Đơn được xác nhận ngay khi thanh toán thành công,
-                    không cần chờ nhân viên đối soát.
+                    Thẻ ATM nội địa, thẻ quốc tế hoặc quét mã VNPAY-QR. Đơn được xác nhận ngay khi thanh toán thành công.
                 </p>
                 {error && <p className="vnpay-error" role="alert">{error}</p>}
             </div>

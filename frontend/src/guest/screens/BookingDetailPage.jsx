@@ -203,7 +203,7 @@ const BookingDetailPage = () => {
 
                 {/* Cụm nút hành động dưới cùng */}
                 <OrderActionFooter
-                    canPay={order.status === 'PENDING' && !order.paymentReported}
+                    canPay={order.status === 'PENDING'}
                     // UC13: chỉ hiện nút khi đơn còn được sửa (trạng thái, trước 72 giờ, chưa sửa lần nào)
                     canEdit={checkEditEligibility(order).eligible}
                     canCancel={canCancelOrder(order)}
