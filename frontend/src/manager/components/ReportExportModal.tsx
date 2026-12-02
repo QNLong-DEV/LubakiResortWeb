@@ -1,5 +1,8 @@
+import { useState } from 'react';
+import axios from 'axios';
 import * as XLSX from 'xlsx';
 import { Button } from './UI';
+import { API_URL, getErrorMessage, readManagerSession } from '../utils/managerAuth';
 import {
   StaticsDTO,
   RoomTypeStatDTO,
@@ -15,6 +18,7 @@ export function ReportExportModal({
   roomTypeStats,
   ratingStats,
   voucherStats,
+  toast,
   close,
 }: {
   mode: 'excel' | 'pdf';
@@ -24,11 +28,16 @@ export function ReportExportModal({
   roomTypeStats: RoomTypeStatDTO[];
   ratingStats: RoomRatingStatDTO[];
   voucherStats: VoucherStatDTO[];
+  toast?: (msg: string) => void;
   close: () => void;
 }) {
+  const [recipientEmail, setRecipientEmail] = useState<string>(() => readManagerSession()?.email || '');
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [emailNote, setEmailNote] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
   const money = (n?: number) => `${Number(n || 0).toLocaleString('vi-VN')} ₫`;
 
-  const downloadExcel = () => {
+  const buildWorkbook = () => {
     const wb = XLSX.utils.book_new();
 
     const revenueSheet = XLSX.utils.aoa_to_sheet([
@@ -43,8 +52,8 @@ export function ReportExportModal({
     XLSX.utils.book_append_sheet(wb, revenueSheet, 'Doanh thu');
 
     const roomTypeSheet = XLSX.utils.aoa_to_sheet([
-      ['Nhóm loại phòng', 'Số lượt đặt'],
-      ...roomTypeStats.map((r) => [r.nhomPhong, Number(r.soLuongRoom || 0)]),
+      ['Nhóm loại phòng', 'Số lượt đặt', 'Doanh thu phòng (VNĐ)'],
+      ...roomTypeStats.map((r) => [r.nhomPhong, Number(r.soLuongRoom || 0), Number(r.doanhThuRoom || 0)]),
     ]);
     XLSX.utils.book_append_sheet(wb, roomTypeSheet, 'Loại phòng');
 
@@ -66,8 +75,69 @@ export function ReportExportModal({
     ]);
     XLSX.utils.book_append_sheet(wb, voucherSheet, 'Voucher');
 
+    return wb;
+  };
+
+  const downloadExcel = () => {
+    const wb = buildWorkbook();
     XLSX.writeFile(wb, `Bao-cao-Lubaki-${selectedDate}.xlsx`);
     close();
+  };
+
+  const buildEmailSummary = () => {
+    const lines = [
+      '1. TỔNG HỢP DOANH THU',
+      `- Doanh thu lưu trú: ${money(data?.doanhThuBooking)}`,
+      `- Dịch vụ & phụ thu: ${money(data?.doanhThuPhuThu)}`,
+      `- Phí phạt hủy: ${money(data?.doanhThuPhiPhat)}`,
+      `- TỔNG DOANH THU: ${money(data?.totalDoanhThu)}`,
+      '',
+      '2. ĐẶT PHÒNG THEO LOẠI',
+      ...(roomTypeStats.length > 0
+        ? roomTypeStats.map((r) => `- ${r.nhomPhong}: ${r.soLuongRoom} lượt (${money(r.doanhThuRoom)})`)
+        : ['- Chưa có dữ liệu']),
+    ];
+    return lines.join('\n');
+  };
+
+  const sendByEmail = async () => {
+    const email = recipientEmail.trim();
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+      setEmailNote({ type: 'error', text: 'Vui lòng nhập địa chỉ email nhận báo cáo hợp lệ.' });
+      return;
+    }
+
+    setSendingEmail(true);
+    setEmailNote(null);
+    try {
+      const wb = buildWorkbook();
+      const arrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const fileBlob = new Blob([arrayBuffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const fileName = `Bao-cao-Lubaki-${selectedDate}.xlsx`;
+
+      const formData = new FormData();
+      formData.append('period', period);
+      formData.append('selectedDate', selectedDate);
+      formData.append('recipientEmail', email);
+      formData.append('summary', buildEmailSummary());
+      formData.append('file', fileBlob, fileName);
+
+      const res = await axios.post<{ message?: string; email?: string }>(
+        `${API_URL}/manager/statics/export-email`,
+        formData
+      );
+      const msg = res.data?.message || 'Đã gửi báo cáo tới email quản lý!';
+      setEmailNote({ type: 'success', text: msg });
+      toast?.(msg);
+    } catch (err) {
+      const msg = getErrorMessage(err, 'Không thể gửi báo cáo qua email. Vui lòng thử lại.');
+      setEmailNote({ type: 'error', text: msg });
+      toast?.(msg);
+    } finally {
+      setSendingEmail(false);
+    }
   };
 
   return (
@@ -111,10 +181,10 @@ export function ReportExportModal({
 
           <h4 style={{ margin: '10px 0 6px', color: '#16382d' }}>2. Tần suất đặt phòng theo loại</h4>
           <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 12 }}>
-            <thead><tr style={{ background: '#f1f5f9' }}><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'left' }}>Nhóm phòng</th><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Số lượt</th></tr></thead>
+            <thead><tr style={{ background: '#f1f5f9' }}><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'left' }}>Nhóm phòng</th><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Số lượt</th><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Doanh thu phòng</th></tr></thead>
             <tbody>
               {roomTypeStats.map((r) => (
-                <tr key={r.nhomPhong}><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1' }}>{r.nhomPhong}</td><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>{r.soLuongRoom}</td></tr>
+                <tr key={r.nhomPhong}><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1' }}>{r.nhomPhong}</td><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>{r.soLuongRoom}</td><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>{money(r.doanhThuRoom)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -144,16 +214,71 @@ export function ReportExportModal({
           </table>
         </div>
 
+        <div
+          className="no-print"
+          style={{
+            margin: '0 24px 12px',
+            padding: '10px 12px',
+            borderRadius: 8,
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
+          <label htmlFor="report-email-input" style={{ fontSize: 12.5, fontWeight: 600, color: '#334155', whiteSpace: 'nowrap' }}>
+            Email nhận báo cáo:
+          </label>
+          <input
+            id="report-email-input"
+            type="email"
+            value={recipientEmail}
+            onChange={(e) => setRecipientEmail(e.target.value)}
+            placeholder="Nhập email quản lý nhận báo cáo..."
+            style={{
+              flex: 1,
+              minWidth: 220,
+              padding: '6px 10px',
+              borderRadius: 6,
+              border: '1px solid #cbd5e1',
+              fontSize: 13,
+            }}
+          />
+        </div>
+
+        {emailNote && (
+          <div
+            className="no-print"
+            style={{
+              margin: '0 24px 12px',
+              padding: '10px 12px',
+              borderRadius: 8,
+              fontSize: 13,
+              background: emailNote.type === 'success' ? '#ecfdf5' : '#fef2f2',
+              color: emailNote.type === 'success' ? '#065f46' : '#b91c1c',
+              border: `1px solid ${emailNote.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
+            }}
+          >
+            {emailNote.text}
+          </div>
+        )}
+
         <footer className="no-print">
-          <Button tone="secondary" type="button" onClick={close}>
+          <Button tone="secondary" type="button" onClick={close} disabled={sendingEmail}>
             Đóng
           </Button>
+          <div className="spacer" />
+          <Button tone="secondary" type="button" icon="mail" onClick={sendByEmail} disabled={sendingEmail}>
+            {sendingEmail ? 'Đang gửi email...' : 'Xuất qua Email'}
+          </Button>
           {mode === 'excel' ? (
-            <Button type="button" icon="download" onClick={downloadExcel}>
+            <Button type="button" icon="download" onClick={downloadExcel} disabled={sendingEmail}>
               Tải Excel (.xlsx)
             </Button>
           ) : (
-            <Button type="button" icon="print" onClick={() => window.print()}>
+            <Button type="button" icon="print" onClick={() => window.print()} disabled={sendingEmail}>
               In / Lưu PDF
             </Button>
           )}

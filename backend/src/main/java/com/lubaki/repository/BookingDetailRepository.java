@@ -34,14 +34,14 @@ public interface BookingDetailRepository extends JpaRepository<BookingDetail, In
                           @Param("checkIn") LocalDate checkIn,
                           @Param("checkOut") LocalDate checkOut);
 
-    // QTG-03, QTH-01: kiểm tra phòng có đơn chưa hoàn tất (từ hôm nay trở đi) để chặn sửa/bảo trì
+    // QTG-03, QTH-01: kiểm tra phòng có khách đang ở (CHECKED_IN, kể cả quá hạn) hoặc đơn sắp tới (PENDING/CONFIRMED)
     @Query("""
             SELECT COUNT(d) > 0 FROM BookingDetail d
             WHERE d.room.id = :roomId
-              AND d.booking.status IN (com.lubaki.enums.BookingStatus.PENDING,
-                                       com.lubaki.enums.BookingStatus.CONFIRMED,
-                                       com.lubaki.enums.BookingStatus.CHECKED_IN)
-              AND d.checkOutDate >= :today
+              AND (d.booking.status = com.lubaki.enums.BookingStatus.CHECKED_IN
+                   OR (d.booking.status IN (com.lubaki.enums.BookingStatus.PENDING,
+                                            com.lubaki.enums.BookingStatus.CONFIRMED)
+                       AND d.checkOutDate >= :today))
             """)
     boolean hasActiveOrUpcomingBookings(@Param("roomId") Integer roomId,
                                         @Param("today") LocalDate today);
@@ -50,10 +50,10 @@ public interface BookingDetailRepository extends JpaRepository<BookingDetail, In
     @Query("""
             SELECT DISTINCT d.booking.id FROM BookingDetail d
             WHERE d.room.id = :roomId
-              AND d.booking.status IN (com.lubaki.enums.BookingStatus.PENDING,
-                                       com.lubaki.enums.BookingStatus.CONFIRMED,
-                                       com.lubaki.enums.BookingStatus.CHECKED_IN)
-              AND d.checkOutDate >= :today
+              AND (d.booking.status = com.lubaki.enums.BookingStatus.CHECKED_IN
+                   OR (d.booking.status IN (com.lubaki.enums.BookingStatus.PENDING,
+                                            com.lubaki.enums.BookingStatus.CONFIRMED)
+                       AND d.checkOutDate >= :today))
             ORDER BY d.booking.id
             """)
     List<Integer> findActiveOrUpcomingBookingIds(@Param("roomId") Integer roomId,
@@ -164,5 +164,21 @@ LIMIT 1;
             "    b.numberOfNight = GREATEST(DATEDIFF(:checkOutDate, :checkInDate), 1)\n" +
             "WHERE b.bookingID = :bookingId",nativeQuery = true)
     int updateCheckInCheckOutTime(@Param("checkInDate")LocalDate checkInDate, @Param("checkInTime") LocalTime checkInTime, @Param("checkOutDate")LocalDate checkOutDate, @Param("checkOutTime")LocalTime checkOutTime, @Param("bookingId")Integer bookingId);
+
+    @Query("SELECT bd FROM BookingDetail bd JOIN FETCH bd.booking " +
+           "WHERE bd.room.id = :roomId AND bd.checkOutDate = :targetDate " +
+           "AND bd.id <> :excludeDetailId AND bd.booking.status IN :statuses")
+    List<BookingDetail> findSameDayDepartures(@Param("roomId") Integer roomId,
+                                              @Param("targetDate") LocalDate targetDate,
+                                              @Param("excludeDetailId") Integer excludeDetailId,
+                                              @Param("statuses") Collection<BookingStatus> statuses);
+
+    @Query("SELECT bd FROM BookingDetail bd JOIN FETCH bd.booking " +
+           "WHERE bd.room.id = :roomId AND bd.checkInDate = :targetDate " +
+           "AND bd.id <> :excludeDetailId AND bd.booking.status IN :statuses")
+    List<BookingDetail> findSameDayArrivals(@Param("roomId") Integer roomId,
+                                            @Param("targetDate") LocalDate targetDate,
+                                            @Param("excludeDetailId") Integer excludeDetailId,
+                                            @Param("statuses") Collection<BookingStatus> statuses);
 
 }

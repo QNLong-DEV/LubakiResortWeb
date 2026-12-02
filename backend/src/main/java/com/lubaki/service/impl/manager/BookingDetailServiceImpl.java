@@ -5,6 +5,7 @@ import com.lubaki.entity.Booking;
 import com.lubaki.entity.BookingDetail;
 import com.lubaki.entity.ExtraFee;
 import com.lubaki.entity.Invoice;
+import com.lubaki.entity.Voucher;
 import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.InvoiceStatus;
 import com.lubaki.enums.InvoiceType;
@@ -14,6 +15,7 @@ import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.BookingServiceRepository;
 import com.lubaki.repository.ExtraFeeRepository;
 import com.lubaki.repository.InvoiceRepository;
+import com.lubaki.repository.RoomRepository;
 import com.lubaki.service.BookingDetailService;
 import com.lubaki.service.impl.BookingQuoteServiceImpl;
 import com.lubaki.service.manager.ActivityLogManagerService;
@@ -48,6 +50,7 @@ public class BookingDetailServiceImpl implements BookingDetailService {
     private final BookingServiceRepository bookingServiceRepository;
     private final ExtraFeeRepository extraFeeRepository;
     private final InvoiceRepository invoiceRepository;
+    private final RoomRepository roomRepository;
     private final ActivityLogManagerService activityLogManagerService;
 
     @Override
@@ -66,7 +69,7 @@ public class BookingDetailServiceImpl implements BookingDetailService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày trả phòng phải sau ngày nhận phòng.");
         }
 
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng #" + bookingId));
 
         if (LOCKED_STATUSES.contains(booking.getStatus())) {
@@ -82,6 +85,19 @@ public class BookingDetailServiceImpl implements BookingDetailService {
         if (booking.getStatus() == BookingStatus.CHECKED_IN && !checkInDate.equals(first.getCheckInDate())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Khách đã nhận phòng, không thể thay đổi ngày nhận phòng.");
         }
+        if (booking.getStatus() != BookingStatus.CHECKED_IN
+                && !checkInDate.equals(first.getCheckInDate())
+                && checkInDate.isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày nhận phòng mới không được ở trong quá khứ.");
+        }
+
+        // Khóa phòng theo thứ tự ID để tránh race condition khi kiểm tra trùng lịch
+        List<Integer> roomIds = details.stream()
+                .map(d -> d.getRoom().getId())
+                .distinct()
+                .sorted()
+                .toList();
+        roomRepository.lockRoomsForBooking(roomIds);
 
         // Kiểm tra trùng lịch với các đơn khác (bỏ qua chính đơn này)
         for (BookingDetail detail : details) {
@@ -143,8 +159,22 @@ public class BookingDetailServiceImpl implements BookingDetailService {
                 .map(ExtraFee::getAmountOfFee)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal discount = booking.getDiscountAmount() != null ? booking.getDiscountAmount() : BigDecimal.ZERO;
-        BigDecimal stayAfterDiscount = roomTotal.add(serviceTotal).subtract(discount).max(BigDecimal.ZERO);
+        // QTE-04: kiểm tra lại điều kiện tối thiểu của voucher và tính lại giảm giá theo tiền phòng/dịch vụ mới
+        BigDecimal subtotal = roomTotal.add(serviceTotal);
+        Voucher voucher = booking.getVoucher();
+        BigDecimal discount;
+        if (voucher != null) {
+            BigDecimal minValue = voucher.getMinValueOfBooking() != null
+                    ? voucher.getMinValueOfBooking()
+                    : BigDecimal.ZERO;
+            discount = subtotal.compareTo(minValue) >= 0
+                    ? BookingQuoteServiceImpl.calculateDiscount(subtotal, voucher)
+                    : BigDecimal.ZERO;
+            booking.setDiscountAmount(discount);
+        } else {
+            discount = booking.getDiscountAmount() != null ? booking.getDiscountAmount() : BigDecimal.ZERO;
+        }
+        BigDecimal stayAfterDiscount = subtotal.subtract(discount).max(BigDecimal.ZERO);
 
         booking.setTotalOfBooking(stayAfterDiscount.add(extraFeeTotal));
         bookingRepository.save(booking);

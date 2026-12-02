@@ -83,7 +83,8 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
     @Query(value = """
             SELECT
                 TRIM(SUBSTRING_INDEX(rt.typeName, ' - ', 1)) AS nhomPhong,
-                COUNT(b.bookingID) AS soLuongRoom
+                COUNT(DISTINCT b.bookingID) AS soLuongRoom,
+                COALESCE(SUM(CASE WHEN b.bookingID IS NOT NULL THEN bd.pricePerNight * bd.numberOfNight ELSE 0 END), 0) AS doanhThuRoom
             FROM RoomTypes rt
             LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID
             LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID
@@ -98,7 +99,8 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
     @Query(value = """
             SELECT
                 TRIM(SUBSTRING_INDEX(rt.typeName, ' - ', 1)) AS nhomPhong,
-                COUNT(b.bookingID) AS soLuongRoom
+                COUNT(DISTINCT b.bookingID) AS soLuongRoom,
+                COALESCE(SUM(CASE WHEN b.bookingID IS NOT NULL THEN bd.pricePerNight * bd.numberOfNight ELSE 0 END), 0) AS doanhThuRoom
             FROM RoomTypes rt
             LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID
             LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID
@@ -114,7 +116,8 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
     @Query(value = """
             SELECT
                 TRIM(SUBSTRING_INDEX(rt.typeName, ' - ', 1)) AS nhomPhong,
-                COUNT(b.bookingID) AS soLuongRoom
+                COUNT(DISTINCT b.bookingID) AS soLuongRoom,
+                COALESCE(SUM(CASE WHEN b.bookingID IS NOT NULL THEN bd.pricePerNight * bd.numberOfNight ELSE 0 END), 0) AS doanhThuRoom
             FROM RoomTypes rt
             LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID
             LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID
@@ -138,7 +141,8 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
     @Query(value = """
             SELECT
                 TRIM(SUBSTRING_INDEX(rt.typeName, ' - ', 1)) AS nhomPhong,
-                COUNT(b.bookingID) AS soLuongRoom
+                COUNT(DISTINCT b.bookingID) AS soLuongRoom,
+                COALESCE(SUM(CASE WHEN b.bookingID IS NOT NULL THEN bd.pricePerNight * bd.numberOfNight ELSE 0 END), 0) AS doanhThuRoom
             FROM RoomTypes rt
             LEFT JOIN Rooms r ON r.roomTypeID = rt.roomTypeID
             LEFT JOIN BookingDetails bd ON r.roomID = bd.roomID
@@ -170,18 +174,24 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
 
-    // UC57 + QTK-01: Hiệu quả voucher (chỉ tính đơn đã thu tiền; voucher chưa dùng hiện 0)
+    // UC57 + QTK-01: Hiệu quả voucher (chỉ tính đơn đã thu tiền; doanh thu tính theo hóa đơn đã PAID; voucher chưa dùng hiện 0)
     @Query(value = """
             SELECT
                 v.voucherCode AS voucherCode,
                 v.discountPercent AS discountPercent,
                 COUNT(b.bookingID) AS usedCount,
-                COALESCE(SUM(b.totalOfBooking), 0) AS totalRevenue,
+                COALESCE(SUM(inv.paidTotal), 0) AS totalRevenue,
                 COALESCE(SUM(b.discountAmount), 0) AS totalDiscount
             FROM Vouchers v
             LEFT JOIN Bookings b ON b.voucherID = v.voucherID
                 AND b.status IN ('CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT')
                 AND DATE(b.createdAt) BETWEEN :startDate AND :endDate
+            LEFT JOIN (
+                SELECT bookingID, SUM(amount) AS paidTotal
+                FROM Invoices
+                WHERE status = 'PAID'
+                GROUP BY bookingID
+            ) inv ON inv.bookingID = b.bookingID
             GROUP BY v.voucherID, v.voucherCode, v.discountPercent
             ORDER BY usedCount DESC, totalRevenue DESC
             """, nativeQuery = true)

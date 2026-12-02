@@ -37,6 +37,8 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
 
     boolean existsByVoucher_Id(Integer voucherId);
 
+    boolean existsByVoucher_IdAndStatusIn(Integer voucherId, Collection<BookingStatus> statuses);
+
     @Query(value = """
         SELECT 
             b.bookingID AS bookingID,

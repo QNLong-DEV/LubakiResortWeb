@@ -2,13 +2,13 @@ import axios from 'axios';
 
 export const TOKEN_STORAGE_KEY = 'lubaki_token';
 
-export const getAccessToken = () => localStorage.getItem(TOKEN_STORAGE_KEY);
+export const getAccessToken = () => sessionStorage.getItem(TOKEN_STORAGE_KEY);
 
 export const setAccessToken = (token) => {
   if (token) {
-    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
   } else {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
   }
 };
 
@@ -34,7 +34,7 @@ export const attachAuthInterceptor = (axiosInstance) => {
       const url = error?.config?.url ?? '';
       if (error?.response?.status === 401 && !url.includes('/auth/login')) {
         setAccessToken(null);
-        localStorage.removeItem('lubaki_session');
+        sessionStorage.removeItem('lubaki_session');
         unauthorizedHandler?.();
       }
       return Promise.reject(error);
