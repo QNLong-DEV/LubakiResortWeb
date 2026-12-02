@@ -13,7 +13,6 @@ import BookingHistoryPage from './guest/screens/BookingHistoryPage';
 import BookingCartPage from './guest/screens/BookingCartPage';
 import BookingDetailPage from './guest/screens/BookingDetailPage';
 import PaymentResultPage from './guest/screens/PaymentResultPage';
-import BookingConfirmationPage from './guest/screens/BookingConfirmationPage';
 import CancelBookingPage from './guest/screens/CancelBookingPage';
 import EditBookingPage from './guest/screens/EditBookingPage';
 import ReviewHistoryPage from './guest/screens/ReviewHistoryPage';
@@ -107,7 +106,6 @@ export default function App() {
         <Route path="/bookinghistory" element={<RequireLogin><BookingHistoryPage /></RequireLogin>} />
         <Route path="/reviews" element={<RequireLogin><ReviewHistoryPage /></RequireLogin>} />
         <Route path="/bookings/:id" element={<RequireLogin><BookingDetailPage /></RequireLogin>} />
-        <Route path="/bookings/:id/confirmation" element={<RequireLogin><BookingConfirmationPage /></RequireLogin>} />
         <Route path="/bookings/:id/cancel" element={<RequireLogin><CancelBookingPage /></RequireLogin>} />
         <Route path="/bookings/:id/edit" element={<RequireLogin><EditBookingPage /></RequireLogin>} />
         <Route path="/mockup/chat" element={<ChatMockupPage />} />

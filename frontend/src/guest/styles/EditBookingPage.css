@@ -433,23 +433,6 @@
     cursor: not-allowed;
 }
 
-.edit-btn-swap {
-    background-color: transparent;
-    color: #d4af37;
-    border: 1px solid #d4af37;
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.edit-btn-swap:hover {
-    background-color: rgba(212, 175, 55, 0.12);
-}
-
 /* So sánh giá trị đơn */
 .edit-compare-grid {
     display: grid;
@@ -640,13 +623,12 @@
 
 .edit-btn-back:focus-visible,
 .edit-btn-confirm:focus-visible,
-.edit-btn-swap:focus-visible,
 .edit-input:focus-visible {
     outline: 2px solid #f2d675;
     outline-offset: 2px;
 }
 
-/* Hộp thoại đề xuất đổi phòng và xác nhận */
+/* Hộp thoại xác nhận */
 .edit-overlay {
     position: fixed;
     inset: 0;
@@ -671,39 +653,6 @@
 
 .edit-modal .edit-cost-list {
     margin-top: 4px;
-}
-
-.edit-swap-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 16px 0 4px;
-}
-
-.edit-swap-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    background-color: #131313;
-    border: 1px solid #262626;
-    border-radius: 10px;
-    padding: 12px 14px;
-}
-
-.edit-swap-item strong {
-    font-size: 14px;
-    color: #f0f0f0;
-}
-
-.edit-swap-item .edit-status {
-    margin-top: 8px;
-}
-
-.edit-swap-item .edit-btn-confirm {
-    padding: 9px 14px;
-    font-size: 12.5px;
-    flex-shrink: 0;
 }
 
 .edit-agree {
@@ -806,8 +755,7 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .edit-room,
-    .edit-swap-item {
+    .edit-room {
         flex-direction: column;
         align-items: stretch;
     }

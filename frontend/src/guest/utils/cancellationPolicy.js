@@ -45,11 +45,8 @@ export const getCheckOutDate = (order) => order.rooms.map((room) => room.checkOu
 export const canCancelOrder = (order, today = getToday()) =>
     ['PENDING', 'CONFIRMED'].includes(order.status) && getCheckInDate(order) >= today;
 
-// PAID: đã thu tiền. REPORTED: khách báo đã chuyển khoản, nhân viên chưa đối soát. UNPAID: chưa có giao dịch
-const getPaymentState = (order) => {
-    if (order.invoice?.status === 'PAID') return 'PAID';
-    return order.paymentReported ? 'REPORTED' : 'UNPAID';
-};
+// PAID: đã thu tiền (qua VNPay hoặc nhân viên xác nhận). UNPAID: chưa thanh toán
+const getPaymentState = (order) => (order.invoice?.status === 'PAID' ? 'PAID' : 'UNPAID');
 
 export const calculateCancellation = (order, today = getToday()) => {
     const daysBeforeCheckIn = countNights(today, getCheckInDate(order));

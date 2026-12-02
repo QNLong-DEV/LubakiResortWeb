@@ -31,7 +31,6 @@ const cancelReasons = [
 ];
 
 const noAccountMessages = {
-    REPORTED: 'Bạn đã báo chuyển khoản nhưng nhân viên chưa đối soát. Tiền sẽ được hoàn về đúng tài khoản đã chuyển sau khi giao dịch được xác nhận.',
     UNPAID: 'Đơn chưa có giao dịch thanh toán nên không có khoản cần hoàn về tài khoản.',
     PAID: 'Chưa ghi nhận tài khoản thanh toán của đơn này. Bộ phận kế toán sẽ liên hệ với bạn để hoàn tiền.',
 };
@@ -43,9 +42,7 @@ const getSummaryNote = ({ paymentState, daysBeforeCheckIn }) => {
     const timing = daysBeforeCheckIn === 0
         ? 'Hôm nay là ngày check-in.'
         : `Còn ${daysBeforeCheckIn} ngày đến ngày check-in.`;
-    return paymentState === 'REPORTED'
-        ? `${timing} Số tiền bên dưới là dự kiến, áp dụng sau khi nhân viên đối soát giao dịch.`
-        : timing;
+    return timing;
 };
 
 /*
@@ -320,7 +317,7 @@ const CancelBookingForm = ({ order, accountId }) => {
                             <dl className="cancel-cost-list cancel-cost-total">
                                 <div><dt>Tổng giá trị đơn</dt><dd>{formatPrice(order.total)}</dd></div>
                                 <div>
-                                    <dt>{paymentState === 'REPORTED' ? 'Đã báo chuyển khoản' : 'Đã thanh toán'}</dt>
+                                    <dt>Đã thanh toán</dt>
                                     <dd>{formatPrice(paidAmount)}</dd>
                                 </div>
                                 <div>
@@ -330,7 +327,7 @@ const CancelBookingForm = ({ order, accountId }) => {
                             </dl>
 
                             <div className="cancel-refund-amount">
-                                <span>{paymentState === 'REPORTED' ? 'Số tiền dự kiến hoàn lại' : 'Số tiền được hoàn lại'}</span>
+                                <span>Số tiền được hoàn lại</span>
                                 <strong>{formatPrice(refundAmount)}</strong>
                                 <small>Hệ thống tự tính, không chỉnh sửa.</small>
                             </div>

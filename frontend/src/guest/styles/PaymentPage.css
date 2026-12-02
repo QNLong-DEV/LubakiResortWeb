@@ -61,6 +61,18 @@
     align-items: start;
 }
 
+/* Cột trái: đồng hồ đếm ngược + nút thanh toán VNPay */
+.payment-main-column {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+
+.payment-main-column .vnpay-card {
+    margin-bottom: 0;
+}
+
 @media (max-width: 960px) {
     .payment-bottom-grid {
         grid-template-columns: 1fr;

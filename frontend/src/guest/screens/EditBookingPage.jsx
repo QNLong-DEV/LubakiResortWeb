@@ -117,7 +117,6 @@ const EditBookingForm = ({ order, accountId }) => {
 
     const [schedules, setSchedules] = useState({}); // roomId -> { status, ranges }
     const [isPickerOpen, setIsPickerOpen] = useState(false);
-    const [swapRoom, setSwapRoom] = useState(null); // phòng đang được đề xuất đổi (bước 9.2)
     const [step, setStep] = useState(0); // 0: chỉnh sửa, 1: xác nhận, 2: đã cập nhật
     const [agreed, setAgreed] = useState(false);
 
@@ -228,7 +227,7 @@ const EditBookingForm = ({ order, accountId }) => {
         peopleStatus.type === 'error' && peopleStatus.message,
         contactStatus.type === 'error' && contactStatus.message,
         rooms.length === 0 && 'Đơn cần có ít nhất một phòng.',
-        roomStatuses.some((status) => status?.conflict) && 'Có phòng không còn trống trong thời gian lưu trú mới. Vui lòng đổi phòng hoặc chọn ngày khác.',
+        roomStatuses.some((status) => status?.conflict) && 'Có phòng không còn trống trong thời gian lưu trú mới. Vui lòng bỏ phòng đó rồi thêm phòng khác, hoặc chọn ngày khác.',
     ].filter(Boolean);
     const canPreview = eligible && hasChanges && localProblems.length === 0;
 
@@ -282,23 +281,8 @@ const EditBookingForm = ({ order, accountId }) => {
     };
     const handleRemoveRoom = (roomId) => setRooms((prev) => prev.filter((room) => room.roomId !== roomId));
 
-    // Bước 9.4: phòng cùng loại, cùng tầng, chưa có trong đơn
-    const swapCandidates = swapRoom
-        ? catalog.filter((room) =>
-            room.typeName === swapRoom.typeName
-            && room.floorLabel === swapRoom.floorLabel
-            && !rooms.some((item) => item.roomId === room.id))
-        : [];
-    useEffect(() => {
-        swapCandidates.forEach((room) => loadSchedule(room.id));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [swapRoom]);
-
-    const handleSwap = (candidate) => {
-        // Bước 9.6: thêm phòng mới vào danh sách và xóa phòng cũ
-        setRooms((prev) => prev.map((room) => (room.roomId === swapRoom.roomId ? fromCatalogRoom(candidate) : room)));
-        setSwapRoom(null);
-    };
+    // Phòng bị trùng lịch: không tự đề xuất phòng thay thế, khách bỏ phòng đó rồi tự chọn phòng khác (nút "Thêm phòng")
+    // hoặc đổi ngày lưu trú.
 
     const goBack = () => navigate(`/bookings/${order.id}`);
 
@@ -484,11 +468,6 @@ const EditBookingForm = ({ order, accountId }) => {
                                         <span>{formatPrice(room.pricePerNight)} × {nights} đêm (QTA-05)</span>
                                         <strong>{formatPrice(calculateRoomStayTotal(room.pricePerNight, checkIn, checkOut).total)}</strong>
                                         <div className="edit-room-actions">
-                                            {status?.conflict && (
-                                                <button type="button" className="edit-btn-swap" onClick={() => setSwapRoom(room)}>
-                                                    Đổi phòng cùng loại
-                                                </button>
-                                            )}
                                             <button
                                                 type="button"
                                                 className="btn-cancel-orange"
@@ -588,41 +567,6 @@ const EditBookingForm = ({ order, accountId }) => {
                     onConfirm={handleAddRooms}
                     onClose={() => setIsPickerOpen(false)}
                 />
-            )}
-
-            {/* Bước 9.2 – 9.6: đề xuất phòng cùng loại, cùng tầng */}
-            {swapRoom && (
-                <div className="edit-overlay" onMouseDown={(e) => e.target === e.currentTarget && setSwapRoom(null)}>
-                    <div className="edit-modal" role="dialog" aria-modal="true" aria-labelledby="swap-title">
-                        <h2 id="swap-title" className="edit-card-title">Đổi {swapRoom.code}?</h2>
-                        <p className="edit-muted">
-                            {swapRoom.code} không còn trống từ {formatDate(stay.checkIn)} đến {formatDate(stay.checkOut)}.
-                            Bạn có muốn đổi sang phòng cùng loại <strong>{swapRoom.typeName}</strong>, cùng {swapRoom.floorLabel.toLowerCase()} không?
-                        </p>
-                        <div className="edit-swap-list">
-                            {swapCandidates.length === 0 && <p className="edit-muted">Không có phòng cùng loại, cùng tầng để đề xuất.</p>}
-                            {swapCandidates.map((candidate) => {
-                                const status = getRoomStatus({ roomId: candidate.id });
-                                const free = status?.type === 'success';
-                                return (
-                                    <div key={candidate.id} className="edit-swap-item">
-                                        <div>
-                                            <strong>{candidate.code} · {candidate.name}</strong>
-                                            <StatusNote status={status} />
-                                        </div>
-                                        <button type="button" className="edit-btn-confirm" disabled={!free} onClick={() => handleSwap(candidate)}>
-                                            Chọn phòng này
-                                        </button>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                        <p className="edit-hint">Không đổi phòng thì giữ nguyên phòng cũ và chọn lại thời gian lưu trú khác (luồng 9.3.b).</p>
-                        <div className="edit-footer-actions">
-                            <button type="button" className="edit-btn-back" onClick={() => setSwapRoom(null)}>Giữ phòng cũ</button>
-                        </div>
-                    </div>
-                </div>
             )}
 
             {/* Bước 19–21: xem chênh lệch và xác nhận */}

@@ -74,8 +74,8 @@ export const getOrderCosts = (order) => {
     return { roomTotal, serviceTotal, tax };
 };
 
-// Đơn PENDING đã quá hạn giữ phòng (15 phút) chưa? Backend chưa tự chuyển đơn sang EXPIRED,
-// nên trang thanh toán tự so với holdExpiresAt để báo khách và không cho báo chuyển khoản nữa
+// Đơn PENDING đã quá hạn giữ phòng (15 phút) chưa? BookingExpiryJob ở backend chạy mỗi 60 giây nên đơn có thể chuyển EXPIRED trễ,
+// nên trang thanh toán tự so với holdExpiresAt để báo khách và ẩn nút thanh toán VNPay
 export const isHoldExpired = (order, now = Date.now()) =>
     order.status === 'PENDING'
     && Boolean(order.holdExpiresAt)

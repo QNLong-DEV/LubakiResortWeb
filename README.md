@@ -59,7 +59,19 @@ Cần: tài khoản **VNPay sandbox** (đăng ký miễn phí, nhận `vnp_TmnCo
    ngrok http --url=<tên-miền-ngrok-của-bạn> 8080
    ```
    IPN URL khai với VNPay: `https://<tên-miền-ngrok>/api/payments/vnpay/ipn`. Return URL: `http://localhost:5173/payment/vnpay-return` (đã gửi sẵn trong từng giao dịch).
-4. Mở http://localhost:5173, đăng nhập `customer1 / 123456`, **đặt một phòng mới**, bấm **Thanh toán qua VNPay**, chọn ngân hàng **NCB**, nhập thẻ test sandbox (số thẻ `9704198526191432198`, tên `NGUYEN VAN A`, ngày phát hành `07/15`, OTP `123456`).
+4. Mở http://localhost:5173, đăng nhập `customer1 / 123456`, **đặt một phòng mới**, bấm **Thanh toán qua VNPay**, chọn **Thẻ nội địa và tài khoản ngân hàng → NCB**, nhập thẻ test bên dưới.
+
+   **Thẻ ATM nội địa test (VNPay sandbox, tiền giả)**
+
+   | Trường | Giá trị |
+   |---|---|
+   | Ngân hàng | NCB |
+   | Số thẻ | `9704198526191432198` |
+   | Tên chủ thẻ | `NGUYEN VAN A` |
+   | Ngày phát hành | `07/15` |
+   | Mật khẩu OTP | `123456` |
+
+   Nếu VNPay báo thẻ không hợp lệ, dùng bộ thẻ test ghi trong email đăng ký sandbox hoặc trang tài liệu của VNPay.
 5. Kiểm tra: trang kết quả báo **Thanh toán thành công**; http://127.0.0.1:4040 có request `/api/payments/vnpay/ipn` trả `RspCode 00`; trong database (`localhost:3307`) bảng `PaymentTransactions` có dòng `SUCCESS`, hóa đơn `PAID / VNPAY`, đơn `CONFIRMED`.
 
 Không chạy ngrok thì thanh toán vẫn được xác nhận qua Return URL, chỉ không có IPN. Muốn đưa database về dữ liệu mẫu: `docker compose down -v` rồi `docker compose up -d`.
@@ -134,7 +146,7 @@ npm run dev
 
 | Chức năng | Cần cấu hình | Không cấu hình thì |
 |---|---|---|
-| Thanh toán online VNPay (sandbox) | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | Nút VNPay báo chưa cấu hình; chuyển khoản tay vẫn dùng được |
+| Thanh toán online VNPay (sandbox) | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | Nút VNPay báo chưa cấu hình, khách không tự thanh toán được (VNPay là cách thanh toán duy nhất); nhân viên vẫn xác nhận đơn được ở trang quản lý |
 | Email khi hủy đơn | `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Bỏ qua bước gửi email |
 
 ## Kiểm thử
