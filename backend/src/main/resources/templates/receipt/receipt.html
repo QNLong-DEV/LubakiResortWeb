@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<!--
+  Phiếu PDF gửi kèm email (đã duyệt mẫu ở Đợt 2). Dữ liệu: biến "r" kiểu ReceiptView.
+  OpenHTMLtoPDF cần XHTML đúng chuẩn và chỉ hỗ trợ CSS 2.1 nên bố cục dùng bảng, không dùng flex / grid.
+-->
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${r.kind.title()}">PHIẾU</title>
+    <style>
+        @page { size: A4; margin: 14mm 12mm; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Be Vietnam Pro'; font-size: 10pt; color: #1c2230; margin: 0; }
+        .frame { border: 3px double #b3261e; padding: 14px 16px; }
+        table { border-collapse: collapse; width: 100%; }
+        .head td { vertical-align: middle; }
+        .logo { width: 54px; height: 54px; border-radius: 27px; background: #1f3b2d; color: #d4af37;
+                font-weight: 700; font-size: 20pt; text-align: center; line-height: 54px; }
+        .title { text-align: center; }
+        .title h1 { margin: 0; color: #b3261e; font-size: 17pt; font-weight: 700; letter-spacing: 1px; }
+        .title p { margin: 2px 0 0; color: #5b6170; font-size: 9pt; }
+        .serial { font-size: 9pt; line-height: 1.6; white-space: nowrap; }
+        .serial b { color: #b3261e; }
+        .rule { border-bottom: 1px solid #e2c9c6; height: 10px; }
+        .parties { margin-top: 6px; }
+        .parties .col { width: 50%; vertical-align: top; padding-right: 10px; }
+        .party { font-size: 9pt; }
+        .party td { padding: 1px 8px 1px 0; vertical-align: top; }
+        .party .who { color: #b3261e; font-weight: 700; font-size: 9pt; padding-top: 6px; }
+        .party .k { color: #5b6170; width: 72px; }
+        .party .v { font-weight: 600; }
+        .dash { border-bottom: 1px dashed #d8d3ca; height: 6px; }
+        .items { margin-top: 10px; font-size: 8.8pt; table-layout: fixed; }
+        .items .price { width: 74px; }
+        .items th.price { white-space: normal; text-align: center; }
+        .items th, .items td { border: 1px solid #cfc8bd; padding: 4px 5px; vertical-align: top; }
+        .items th { background: #fbf1ef; font-weight: 600; text-align: center; }
+        .items th.hol { background: #fde7d9; }
+        .items .n { text-align: right; white-space: nowrap; }
+        .items .c { text-align: center; white-space: nowrap; }
+        .items .tax { text-align: center; font-size: 8pt; }
+        .items .none { text-align: center; color: #a8a39a; }
+        .items small { display: block; color: #5b6170; font-size: 7.8pt; }
+        .items .group td { background: #faf8f4; font-weight: 600; color: #5b6170; }
+        .items .minus .n { color: #b3261e; }
+        .sums { width: 60%; margin: 10px 0 0 40%; font-size: 9.5pt; }
+        .sums td { padding: 2px 0; }
+        .sums .v { text-align: right; white-space: nowrap; }
+        .sums .sub td { color: #5b6170; font-size: 9pt; }
+        .sums .red td { color: #b3261e; }
+        .sums .total td { font-weight: 700; font-size: 11pt; border-top: 1px solid #1c2230; padding-top: 5px; }
+        .words { margin: 8px 0 0; font-size: 9.5pt; }
+        .words i { font-weight: 600; }
+        .confirm { margin-top: 14px; border-top: 1px dashed #d8d3ca; font-size: 9pt; page-break-inside: avoid; }
+        .confirm td { padding-top: 10px; vertical-align: middle; }
+        .stamp { border: 3px solid #b3261e; color: #b3261e; font-weight: 700; font-size: 10pt; padding: 6px 8px;
+                 text-align: center; width: 150px; }
+        .stamp small { display: block; font-weight: 500; font-size: 7.5pt; }
+        .paid { padding-left: 14px; }
+        .paid div { margin-bottom: 2px; }
+        .paid .auto { color: #5b6170; font-size: 8pt; margin-top: 4px; }
+        .foot { margin-top: 12px; border-top: 1px solid #e2c9c6; padding-top: 6px; font-size: 8pt; color: #5b6170; text-align: center; }
+    </style>
+</head>
+<body>
+<div class="frame">
+    <table class="head">
+        <tr>
+            <td style="width: 64px;"><div class="logo">L</div></td>
+            <td class="title">
+                <h1 th:text="${r.kind.title()}">PHIẾU THANH TOÁN</h1>
+                <p th:text="${r.kind.subtitle()}">Gửi kèm email</p>
+                <p th:text="'Lập lúc ' + ${r.issuedAt}">Lập lúc</p>
+            </td>
+            <td class="serial" style="width: 170px;">
+                Số phiếu: <b th:text="${r.receiptNo}">00000001</b><br/>
+                Mã đơn: <b th:text="${r.bookingCode}">#1</b><br/>
+                Lưu trú: <b th:text="${r.stay}">01/01 – 02/01</b>
+            </td>
+        </tr>
+    </table>
+    <div class="rule"></div>
+
+    <table class="parties">
+        <tr>
+            <td class="col">
+                <table class="party">
+                    <tr><td class="who" colspan="2">ĐƠN VỊ CUNG CẤP DỊCH VỤ</td></tr>
+                    <tr><td class="k">Tên đơn vị</td><td class="v" th:text="${r.resortLegalName}">Lubaki</td></tr>
+                    <tr><td class="k">Mã số thuế</td><td class="v" th:text="${r.resortTaxCode}">0</td></tr>
+                    <tr><td class="k">Địa chỉ</td><td class="v" th:text="${r.resortAddress}">Địa chỉ</td></tr>
+                    <tr><td class="k">Điện thoại</td><td class="v" th:text="${r.resortPhone}">0</td></tr>
+                </table>
+            </td>
+            <td class="col">
+                <table class="party">
+                    <tr><td class="who" colspan="2">KHÁCH HÀNG</td></tr>
+                    <tr><td class="k">Họ tên</td><td class="v" th:text="${r.customerName}">Khách</td></tr>
+                    <tr><td class="k">Điện thoại</td><td class="v" th:text="${r.customerPhone}">0</td></tr>
+                    <tr><td class="k">Email</td><td class="v" th:text="${r.customerEmail}">a@b.c</td></tr>
+                    <tr><td class="k">Số khách</td><td class="v" th:text="${r.people} + ' người'">2 người</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+    <div class="dash"></div>
+
+    <table class="items" th:with="cols=${#lists.size(r.priceHeads)}">
+        <thead>
+        <tr>
+            <th style="width: 24px;">STT</th>
+            <th>Nội dung</th>
+            <th style="width: 38px;">ĐVT</th>
+            <th class="n" style="width: 28px;">SL</th>
+            <th th:each="h, st : ${r.priceHeads}" th:class="${st.index == 2} ? 'n price hol' : 'n price'" th:text="${h}">Đơn giá</th>
+            <th class="n" style="width: 70px;">Thành tiền</th>
+            <th style="width: 52px;">Thuế suất</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr class="group"><td th:colspan="${6 + cols}">Tiền phòng</td></tr>
+        <tr th:each="room, st : ${r.rooms}">
+            <td class="c" th:text="${st.count}">1</td>
+            <td><span th:text="${room.name}">Phòng</span><small th:text="${room.note}">2 đêm</small></td>
+            <td class="c">đêm</td>
+            <td class="n" th:text="${room.nights}">2</td>
+            <td th:each="cell : ${room.priceCells}" th:class="${cell == null} ? 'none' : 'n'">
+                <th:block th:if="${cell == null}">—</th:block>
+                <th:block th:if="${cell != null}"><span th:text="${cell.price}">0</span><small th:text="${cell.nights}">× 1 đêm</small></th:block>
+            </td>
+            <td class="n" th:text="${room.amount}">0</td>
+            <td class="tax" th:text="${room.tax}">8%</td>
+        </tr>
+
+        <th:block th:if="${!#lists.isEmpty(r.services) or r.discount != null}">
+            <tr class="group"><td th:colspan="${6 + cols}">Dịch vụ và giảm giá</td></tr>
+        </th:block>
+        <tr th:each="row, st : ${r.services}">
+            <td class="c" th:text="${#lists.size(r.rooms) + st.count}">1</td>
+            <td th:text="${row.name}">Dịch vụ</td>
+            <td class="c" th:text="${row.unit}">lượt</td>
+            <td class="n" th:text="${row.qty}">1</td>
+            <td class="n" th:text="${row.price}">0</td>
+            <td class="none" th:each="i : ${#numbers.sequence(2, cols)}">—</td>
+            <td class="n" th:text="${row.amount}">0</td>
+            <td class="tax" th:text="${row.tax}">8%</td>
+        </tr>
+        <tr class="minus" th:if="${r.discount != null}">
+            <td class="c" th:text="${#lists.size(r.rooms) + #lists.size(r.services) + 1}">1</td>
+            <td><span th:text="${r.discount.name}">Giảm giá</span><small th:text="${r.discount.note}">10%</small></td>
+            <td class="c" th:text="${r.discount.unit}">lần</td>
+            <td class="n" th:text="${r.discount.qty}">1</td>
+            <td class="n" th:text="${r.discount.price}">0</td>
+            <td class="none" th:each="i : ${#numbers.sequence(2, cols)}">—</td>
+            <td class="n" th:text="${r.discount.amount}">0</td>
+            <td class="tax" th:text="${r.discount.tax}">8%</td>
+        </tr>
+
+        <th:block th:if="${!#lists.isEmpty(r.fees)}">
+            <tr class="group"><td th:colspan="${6 + cols}">Phí phát sinh trong thời gian lưu trú</td></tr>
+        </th:block>
+        <tr th:each="row, st : ${r.fees}">
+            <td class="c" th:text="${#lists.size(r.rooms) + #lists.size(r.services) + (r.discount != null ? 1 : 0) + st.count}">1</td>
+            <td><span th:text="${row.name}">Phí</span><small th:text="${row.note}">ghi chú</small></td>
+            <td class="c" th:text="${row.unit}">khoản</td>
+            <td class="n" th:text="${row.qty}">1</td>
+            <td class="n" th:text="${row.price}">0</td>
+            <td class="none" th:each="i : ${#numbers.sequence(2, cols)}">—</td>
+            <td class="n" th:text="${row.amount}">0</td>
+            <td class="tax" th:text="${row.tax}">Không áp thuế</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <table class="sums">
+        <tr th:each="s : ${r.sums}" th:class="${s.style}">
+            <td th:text="${s.label}">Tổng</td>
+            <td class="v" th:text="${s.value}">0</td>
+        </tr>
+    </table>
+    <p class="words"><span th:text="${r.wordsLabel}">Số tiền viết bằng chữ:</span> <i th:text="${r.words}">Không đồng.</i></p>
+
+    <table class="confirm">
+        <tr>
+            <td style="width: 170px;">
+                <div class="stamp"><span th:text="${r.stamp}">ĐÃ THANH TOÁN</span><small th:text="${r.stampSub}">qua VNPay</small></div>
+            </td>
+            <td class="paid">
+                <div th:each="p : ${r.payments}" th:text="${p}">Đã thanh toán</div>
+                <div class="auto">Phiếu được tạo tự động từ hệ thống, không cần chữ ký.</div>
+            </td>
+        </tr>
+    </table>
+
+    <p class="foot">Phiếu không thay thế hóa đơn giá trị gia tăng. Quý khách cần hóa đơn GTGT vui lòng liên hệ lễ tân.</p>
+</div>
+</body>
+</html>

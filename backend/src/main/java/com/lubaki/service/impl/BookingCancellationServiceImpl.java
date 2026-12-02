@@ -15,15 +15,16 @@ import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.InvoiceStatus;
 import com.lubaki.enums.InvoiceType;
 import com.lubaki.enums.RefundStatus;
+import com.lubaki.event.BookingChangedEvent;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.BookingCancellationRepository;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.BookingCancellationService;
-import com.lubaki.service.EmailService;
 import com.lubaki.service.manager.ActivityLogManagerService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +33,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
@@ -57,8 +57,8 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
     private final AccountRepository accountRepository;
     private final VoucherRepository voucherRepository;
     private final InvoiceRepository invoiceRepository;
-    private final EmailService emailService;
     private final ActivityLogManagerService activityLogManagerService;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * Tài khoản quản lý ghi nhận thao tác. Có truyền ID thì ID đó phải là tài khoản quản lý;
@@ -124,6 +124,8 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
         cancellation.setRefundStatus(calc.refundStatus());
 
         booking.setStatus(BookingStatus.CANCELLED);
+        eventPublisher.publishEvent(BookingChangedEvent.of(booking, oldStatus, BookingStatus.CANCELLED,
+                BookingChangedEvent.Type.CANCELLED, BookingChangedEvent.Actor.CUSTOMER));
 
         // QTB-01: đơn đã hủy không tính là đã dùng voucher nên trả lại một lượt.
         Voucher voucher = booking.getVoucher();
@@ -131,11 +133,8 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
             voucherRepository.releaseUsage(voucher.getId());
         }
 
+        // Email xác nhận hủy (kèm phiếu nếu đơn đã thanh toán) gửi sau khi commit, xem BookingMailListener
         BookingCancellation saved = cancellationRepository.save(cancellation);
-        if (emailService.sendCancellationEmail(booking, saved)) {
-            saved.setEmailSentAt(LocalDateTime.now());
-            saved = cancellationRepository.save(saved);
-        }
         return BookingCancellationResponse.from(saved);
     }
 
@@ -191,22 +190,9 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
                 .map(Invoice::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        boolean paymentReported = bookingInvoice != null
-                && bookingInvoice.getStatus() == InvoiceStatus.UNPAID
-                && bookingInvoice.getPayerBankName() != null;
-
-        String paymentState;
-        BigDecimal paidAmount;
-        if (paidSum.signum() > 0) {
-            paymentState = "PAID";
-            paidAmount = paidSum;
-        } else if (paymentReported) {
-            paymentState = "REPORTED";
-            paidAmount = bookingInvoice.getAmount();
-        } else {
-            paymentState = "UNPAID";
-            paidAmount = BigDecimal.ZERO;
-        }
+        // PAID: đã thu tiền (VNPay hoặc nhân viên xác nhận); UNPAID: chưa thanh toán nên không phạt, không hoàn
+        String paymentState = paidSum.signum() > 0 ? "PAID" : "UNPAID";
+        BigDecimal paidAmount = paidSum.signum() > 0 ? paidSum : BigDecimal.ZERO;
 
         boolean hasPayment = !"UNPAID".equals(paymentState);
         BigDecimal penaltyPercent = hasPayment ? tierPenaltyPercent : BigDecimal.ZERO;
@@ -215,14 +201,7 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
                 : BigDecimal.ZERO;
         BigDecimal refundAmount = paidAmount.subtract(penaltyAmount).max(BigDecimal.ZERO);
 
-        RefundStatus refundStatus;
-        if (refundAmount.signum() <= 0) {
-            refundStatus = RefundStatus.NOT_REQUIRED;
-        } else if ("PAID".equals(paymentState)) {
-            refundStatus = RefundStatus.PENDING;
-        } else {
-            refundStatus = RefundStatus.AWAITING_VERIFICATION;
-        }
+        RefundStatus refundStatus = refundAmount.signum() > 0 ? RefundStatus.PENDING : RefundStatus.NOT_REQUIRED;
 
         String payerBankName = "PAID".equals(paymentState) && bookingInvoice != null ? bookingInvoice.getPayerBankName() : null;
         String payerAccountLast4 = "PAID".equals(paymentState) && bookingInvoice != null ? bookingInvoice.getPayerAccountLast4() : null;
@@ -300,6 +279,8 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
                 : RefundStatus.NOT_REQUIRED);
 
         booking.setStatus(BookingStatus.CANCELLED);
+        eventPublisher.publishEvent(BookingChangedEvent.of(booking, oldStatus, BookingStatus.CANCELLED,
+                BookingChangedEvent.Type.CANCELLED, BookingChangedEvent.Actor.MANAGER));
 
         // QTB-01: đơn đã hủy không tính là đã dùng voucher nên trả lại một lượt.
         // Đặt sau mọi bước kiểm tra để chỉ trả lượt khi chắc chắn hủy được đơn

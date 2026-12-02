@@ -11,7 +11,8 @@ const getStayPeriod = (rooms) => {
     return `${formatDate(checkIn)} - ${formatDate(checkOut)}`;
 };
 
-const HistoryTable = ({ bookings }) => {
+// updatedIds: các đơn vừa đổi trạng thái mà khách chưa xem (tô nổi, yêu cầu 8)
+const HistoryTable = ({ bookings, updatedIds = [] }) => {
     const navigate = useNavigate();
 
     return (
@@ -32,7 +33,7 @@ const HistoryTable = ({ bookings }) => {
                     <tbody>
                         {bookings.length > 0 ? (
                             bookings.map((order) => (
-                                <tr key={order.id}>
+                                <tr key={order.id} className={updatedIds.includes(order.id) ? 'history-row-updated' : undefined}>
                                     <td className="order-id-cell">{formatBookingCode(order)}</td>
                                     <td>{new Date(order.createdAt).toLocaleDateString('vi-VN')}</td>
                                     <td className="room-count-cell">{order.rooms.length}</td>
@@ -61,6 +62,9 @@ const HistoryTable = ({ bookings }) => {
                                         >
                                             {bookingStatusLabels[order.status]}
                                         </span>
+                                        {updatedIds.includes(order.id) && (
+                                            <small className="history-updated-tag">Vừa cập nhật</small>
+                                        )}
                                         {order.cancellation && (
                                             <small className="history-cancel-reason">
                                                 Lý do: {order.cancellation.reason}

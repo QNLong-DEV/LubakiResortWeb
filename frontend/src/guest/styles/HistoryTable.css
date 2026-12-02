@@ -156,3 +156,17 @@
     border: 1px solid rgba(156, 163, 175, 0.4);
     color: #9ca3af;
 }
+
+/* Đơn vừa đổi trạng thái mà khách chưa xem (yêu cầu 8) */
+.history-table tbody tr.history-row-updated {
+    background-color: rgba(212, 175, 55, 0.12);
+    box-shadow: inset 3px 0 0 #d4af37;
+}
+
+.history-updated-tag {
+    display: block;
+    margin-top: 4px;
+    color: #d4af37;
+    font-size: 11.5px;
+    font-weight: 600;
+}

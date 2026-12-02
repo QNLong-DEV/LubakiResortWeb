@@ -7,6 +7,9 @@ import HistoryTable from '../components/HistoryTable';
 import { useCurrentUser } from '../utils/authStore';
 import { useMyBookings } from '../hooks/useMyBookings';
 import { parseBookingCode } from '../utils/bookingFormat';
+import { fetchUnreadNotifications } from '../api/notificationApi';
+import { markAllNotificationsRead, muteNotifications, NOTIFICATION_EVENT } from '../utils/notificationStore';
+import { chatTopics, subscribeTopic } from '../../shared/chatSocket';
 import '../styles/BookingHistoryPage.css';
 
 /*
@@ -16,6 +19,8 @@ import '../styles/BookingHistoryPage.css';
  *   2. Nếu trang trước gửi kèm thông báo (vd "Đã hủy đơn #16") thì hiện một lần rồi xóa khỏi history.
  *   3. Lọc theo mã đơn (ô tìm kiếm) và trạng thái (menu) ngay trên trình duyệt.
  *   4. Bảng đơn: bấm một đơn -> sang trang chi tiết /bookings/:id.
+ *   5. Yêu cầu 8: các đơn vừa đổi trạng thái mà khách chưa xem được tô nổi, rồi đánh dấu đã xem
+ *      (huy hiệu trên Navbar về 0). Có thông báo mới trong lúc đang mở trang thì tải lại danh sách.
  */
 const BookingHistoryPage = () => {
     const user = useCurrentUser();
@@ -26,6 +31,32 @@ const BookingHistoryPage = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const [notice] = useState(location.state?.notice ?? '');
+    const [updatedIds, setUpdatedIds] = useState([]);
+
+    // (5) Đơn vừa đổi trạng thái: lấy danh sách để tô nổi trước, sau đó mới đánh dấu đã xem
+    useEffect(() => {
+        const accountId = user.accountID;
+        let ignore = false;
+        muteNotifications(true);
+        fetchUnreadNotifications(accountId)
+            .then((data) => {
+                if (!ignore) setUpdatedIds(data.bookingIds);
+            })
+            .catch(() => {})
+            .finally(() => markAllNotificationsRead(accountId));
+
+        const unsubscribe = subscribeTopic(chatTopics.customer(accountId), (event) => {
+            if (event?.type !== NOTIFICATION_EVENT) return;
+            setUpdatedIds((prev) => (prev.includes(event.bookingId) ? prev : [event.bookingId, ...prev]));
+            reload();
+            markAllNotificationsRead(accountId);
+        });
+        return () => {
+            ignore = true;
+            unsubscribe();
+            muteNotifications(false);
+        };
+    }, [user.accountID, reload]);
 
     // Xóa thông báo khỏi lịch sử trình duyệt để tải lại trang không hiện lại
     useEffect(() => {
@@ -62,7 +93,7 @@ const BookingHistoryPage = () => {
                         <button type="button" className="btn-history-retry" onClick={reload}>Thử lại</button>
                     </p>
                 )}
-                {!loading && !error && <HistoryTable bookings={filteredBookings} />}
+                {!loading && !error && <HistoryTable bookings={filteredBookings} updatedIds={updatedIds} />}
             </main>
         </div>
     );

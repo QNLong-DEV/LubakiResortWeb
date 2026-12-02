@@ -158,10 +158,6 @@ public class CustomerBookingQueryServiceImpl implements CustomerBookingQueryServ
                         .divide(HUNDRED.add(i.getTaxPercent()), 0, RoundingMode.HALF_UP))
                 .toList());
 
-        boolean paymentReported = bookingInvoice != null
-                && bookingInvoice.getStatus() == InvoiceStatus.UNPAID
-                && bookingInvoice.getPayerBankName() != null;
-
         return new CustomerOrderResponse(
                 booking.getId(),
                 CustomerBookingServiceImpl.formatBookingCode(booking),
@@ -182,7 +178,6 @@ public class CustomerBookingQueryServiceImpl implements CustomerBookingQueryServ
                 taxAmount,
                 invoiceTotal.add(uninvoicedFees),
                 paidAmount,
-                paymentReported,
                 bookingInvoice != null ? toInvoiceLine(bookingInvoice) : null,
                 invoiceLines,
                 cancellation == null ? null : new Cancellation(

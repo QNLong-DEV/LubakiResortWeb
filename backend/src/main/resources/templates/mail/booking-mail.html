@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!--
+  Email gửi khách khi đơn thay đổi (thanh toán, sửa đơn, hủy đơn, trả phòng). Dữ liệu: biến "m" kiểu BookingMailComposer.MailView.
+  Viết bằng bảng và style nội dòng vì Gmail / Outlook bỏ qua phần lớn CSS trong thẻ <style>.
+-->
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${m.subject}">Lubaki Resort</title>
+</head>
+<body style="margin:0; padding:0; background:#efece6; font-family:Arial, Helvetica, sans-serif; color:#1c2230;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efece6; padding:24px 12px;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0"
+                   style="max-width:600px; width:100%; background:#ffffff; border-collapse:collapse;">
+                <tr>
+                    <td style="background:#1f3b2d; padding:22px 28px; color:#d4af37; font-size:20px; font-weight:bold; letter-spacing:2px;"
+                        th:text="${#strings.toUpperCase(m.resortName)}">LUBAKI RESORT</td>
+                </tr>
+                <tr>
+                    <td style="padding:28px 28px 8px;">
+                        <h1 style="margin:0 0 14px; font-size:22px; line-height:1.3; color:#1f3b2d;" th:text="${m.heading}">Tiêu đề</h1>
+                        <p style="margin:0 0 10px; font-size:15px; line-height:1.6;">Kính chào <strong th:text="${m.customerName}">Quý khách</strong>,</p>
+                        <p style="margin:0 0 18px; font-size:15px; line-height:1.6;" th:text="${m.intro}">Nội dung</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:0 28px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="border:1px solid #e4dfd3; border-collapse:collapse; font-size:14px;">
+                            <tr th:each="row, st : ${m.rows}" th:style="${st.odd} ? 'background:#faf8f4;' : 'background:#ffffff;'">
+                                <td style="padding:10px 14px; color:#5b6170; border-bottom:1px solid #eee7da; width:45%;" th:text="${row[0]}">Nhãn</td>
+                                <td style="padding:10px 14px; font-weight:bold; text-align:right; border-bottom:1px solid #eee7da;" th:text="${row[1]}">Giá trị</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr th:if="${m.note != null}">
+                    <td style="padding:16px 28px 0; font-size:14px; line-height:1.6; color:#3d4350;" th:text="${m.note}">Ghi chú</td>
+                </tr>
+                <tr th:if="${m.hasAttachment}">
+                    <td style="padding:12px 28px 0; font-size:14px; line-height:1.6; color:#3d4350;">
+                        Phiếu chi tiết (PDF) được đính kèm trong email này.
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:22px 28px 28px;">
+                        <a th:href="${m.buttonUrl}" th:text="${m.buttonLabel}"
+                           style="display:inline-block; background:#d4af37; color:#141414; text-decoration:none; font-weight:bold; font-size:14px; padding:12px 22px;">Xem chi tiết đơn</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:18px 28px; background:#faf8f4; border-top:1px solid #eee7da; font-size:12.5px; line-height:1.6; color:#5b6170;">
+                        <strong th:text="${m.resortName}">Lubaki Resort</strong><br/>
+                        <span th:text="${m.resortAddress}">Địa chỉ</span><br/>
+                        Điện thoại: <span th:text="${m.resortPhone}">0</span><br/>
+                        Email này được gửi tự động, vui lòng không trả lời trực tiếp.
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

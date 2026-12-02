@@ -1,6 +1,7 @@
 package com.lubaki;
 
 import com.lubaki.dto.BookingQuoteRequest;
+import com.lubaki.dto.CancelBookingRequest;
 import com.lubaki.dto.CreateBookingRequest;
 import com.lubaki.dto.CreateBookingResponse;
 import com.lubaki.entity.Account;
@@ -13,6 +14,7 @@ import com.lubaki.enums.RoomStatus;
 import com.lubaki.enums.ServiceStatus;
 import com.lubaki.enums.VoucherStatus;
 import com.lubaki.repository.AccountRepository;
+import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.RoomRepository;
 import com.lubaki.repository.ServiceRepository;
 import com.lubaki.repository.VoucherRepository;
@@ -21,11 +23,20 @@ import com.lubaki.enums.BookingStatus;
 import com.lubaki.service.CustomerBookingQueryService;
 import com.lubaki.service.CustomerBookingService;
 import com.lubaki.dto.CustomerOrderResponse;
+import com.lubaki.event.BookingChangedEvent;
+import com.lubaki.mail.BookingMail;
+import com.lubaki.mail.BookingMailComposer;
+import com.lubaki.receipt.ReceiptBuilder;
+import com.lubaki.receipt.ReceiptKind;
+import com.lubaki.receipt.ReceiptView;
+import com.lubaki.service.BookingCancellationService;
 import com.lubaki.util.RoomPriceCalculator;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,16 +58,22 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SpringBootTest
 @Transactional
+@RecordApplicationEvents
 class CustomerBookingFlowTest {
 
     @Autowired CustomerBookingService customerBookingService;
     @Autowired CustomerBookingQueryService customerBookingQueryService;
     @Autowired BookingService bookingManagerService;
     @Autowired AccountRepository accountRepository;
+    @Autowired BookingRepository bookingRepository;
     @Autowired RoomRepository roomRepository;
     @Autowired ServiceRepository serviceRepository;
     @Autowired VoucherRepository voucherRepository;
     @Autowired EntityManager em;
+    @Autowired BookingCancellationService bookingCancellationService;
+    @Autowired ApplicationEvents events;
+    @Autowired ReceiptBuilder receiptBuilder;
+    @Autowired BookingMailComposer mailComposer;
 
     private Account customer;
     private Room room;
@@ -76,16 +93,20 @@ class CustomerBookingFlowTest {
 
     @BeforeEach
     void setUp() {
-        customer = accountRepository.findAll().stream()
-                .filter(a -> a.getRole() == AccountRole.CUSTOMER && a.getStatus() == AccountStatus.ACTIVE)
-                .findFirst().orElseThrow();
-        room = roomRepository.findByStatusOrderByRoomNumberAsc(RoomStatus.ACTIVE).get(0);
-        service = serviceRepository.findAll().stream()
-                .filter(s -> s.getStatus() == ServiceStatus.ACTIVE).findFirst().orElseThrow();
         // Voucher đang hiệu lực, còn lượt, không giới hạn hoặc ngưỡng thấp
         voucher = voucherRepository.findAvailable(LocalDateTime.now()).stream()
                 .filter(v -> v.getStatus() == VoucherStatus.ACTIVE)
                 .findFirst().orElse(null);
+        // QTB-02: mỗi tài khoản chỉ dùng một mã một lần -> chọn khách chưa dùng mã này,
+        // để test không phụ thuộc dữ liệu đặt phòng đang có trên database dùng chung
+        customer = accountRepository.findAll().stream()
+                .filter(a -> a.getRole() == AccountRole.CUSTOMER && a.getStatus() == AccountStatus.ACTIVE)
+                .filter(a -> voucher == null || !bookingRepository.existsByAccount_IdAndVoucher_IdAndStatusIn(
+                        a.getId(), voucher.getId(), BookingStatus.VOUCHER_USED))
+                .findFirst().orElseThrow();
+        room = roomRepository.findByStatusOrderByRoomNumberAsc(RoomStatus.ACTIVE).get(0);
+        service = serviceRepository.findAll().stream()
+                .filter(s -> s.getStatus() == ServiceStatus.ACTIVE).findFirst().orElseThrow();
     }
 
     private CreateBookingRequest request(Integer accountId, int people, String voucherCode, LocalDate in, LocalDate out) {
@@ -258,5 +279,65 @@ class CustomerBookingFlowTest {
         assertEquals("BANK_TRANSFER", inv[1], "Giữ nguyên phương thức khách đã chọn");
         assertEquals(1, bookingManagerService.getInvoices(created.bookingId()).size());
         assertEquals("PAID", customerBookingQueryService.getMyBooking(created.bookingId(), customer.getId()).invoice().status());
+
+        // Tạo đơn không phát sự kiện; quản lý xác nhận phát đúng một sự kiện STATUS_CHANGED bởi MANAGER
+        List<BookingChangedEvent> changed = events.stream(BookingChangedEvent.class).toList();
+        assertEquals(1, changed.size());
+        BookingChangedEvent e = changed.get(0);
+        assertEquals(created.bookingId(), e.bookingId());
+        assertEquals(customer.getId(), e.accountId());
+        assertEquals(BookingStatus.PENDING, e.fromStatus());
+        assertEquals(BookingStatus.CONFIRMED, e.toStatus());
+        assertEquals(BookingChangedEvent.Type.STATUS_CHANGED, e.type());
+        assertEquals(BookingChangedEvent.Actor.MANAGER, e.actor());
+    }
+
+    @Test
+    void customerCancelPublishesCancelledEvent() {
+        CreateBookingResponse created = customerBookingService.createBooking(request(customer.getId(), 1, null, checkIn, checkOut));
+        em.flush();
+
+        bookingCancellationService.cancelByCustomer(created.bookingId(),
+                new CancelBookingRequest(customer.getId(), "Thay đổi kế hoạch", null));
+        em.flush();
+
+        List<BookingChangedEvent> changed = events.stream(BookingChangedEvent.class).toList();
+        assertEquals(1, changed.size());
+        assertEquals(BookingChangedEvent.Type.CANCELLED, changed.get(0).type());
+        assertEquals(BookingChangedEvent.Actor.CUSTOMER, changed.get(0).actor());
+        assertEquals(BookingStatus.PENDING, changed.get(0).fromStatus());
+        assertEquals(BookingStatus.CANCELLED, changed.get(0).toStatus());
+    }
+
+    @Test
+    void paymentReceiptAndMailAreBuiltFromRealBooking() {
+        CreateBookingResponse created = customerBookingService.createBooking(request(customer.getId(), 1, null, checkIn, checkOut));
+        em.flush();
+        bookingManagerService.updateStatus(created.bookingId(), BookingStatus.CONFIRMED);
+        em.flush();
+        em.clear();
+
+        // Phiếu thanh toán: tổng cuối khớp hóa đơn BOOKING trong database, tiền phòng tách đúng ngày thường
+        ReceiptView receipt = receiptBuilder.build(created.bookingId(), ReceiptKind.PAYMENT).orElseThrow();
+        Object amount = single("SELECT amount FROM Invoices WHERE bookingID = ?1 AND invoiceType = 'BOOKING'", created.bookingId());
+        String expectedTotal = String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,.0f", (BigDecimal) amount);
+        assertEquals(expectedTotal, receipt.sums().get(receipt.sums().size() - 1).value());
+        assertEquals(1, receipt.rooms().size());
+        assertEquals(2, receipt.rooms().get(0).nights());
+        assertEquals(2, receipt.priceHeads().size(), "đơn không có đêm lễ: không có cột ngày lễ");
+        assertTrue(receipt.words().endsWith("đồng."));
+
+        // Email: gửi tới email người đặt, kèm PDF phiếu thanh toán
+        BookingMail mail = mailComposer.compose(new BookingChangedEvent(created.bookingId(), customer.getId(),
+                BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingChangedEvent.Type.PAYMENT_CONFIRMED,
+                BookingChangedEvent.Actor.SYSTEM, java.time.LocalDateTime.now())).orElseThrow();
+        assertEquals("test@example.com", mail.to());
+        assertTrue(mail.subject().contains("#" + created.bookingId()));
+        assertEquals("PhieuThanhToan-" + created.bookingId() + ".pdf", mail.attachmentName());
+        assertEquals("%PDF", new String(java.util.Arrays.copyOf(mail.attachment(), 4)));
+        assertTrue(mail.html().contains(expectedTotal + "đ"));
+
+        // Hủy đơn chưa thanh toán thì không kèm phiếu
+        assertTrue(receiptBuilder.build(created.bookingId(), ReceiptKind.CANCELLATION).isEmpty());
     }
 }
