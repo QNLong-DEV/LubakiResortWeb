@@ -10,6 +10,7 @@ import {
   RoomTypeStatDTO,
   RoomRatingStatDTO,
   VoucherStatDTO,
+  AiReportInsightResponse,
 } from '../types';
 
 export function ReportExportModal({
@@ -20,6 +21,7 @@ export function ReportExportModal({
   roomTypeStats,
   ratingStats,
   voucherStats,
+  aiInsight,
   toast,
   close,
 }: {
@@ -30,6 +32,7 @@ export function ReportExportModal({
   roomTypeStats: RoomTypeStatDTO[];
   ratingStats: RoomRatingStatDTO[];
   voucherStats: VoucherStatDTO[];
+  aiInsight?: AiReportInsightResponse | null;
   toast?: (msg: string) => void;
   close: () => void;
 }) {
@@ -155,6 +158,19 @@ export function ReportExportModal({
         ? roomTypeStats.map((r) => `- ${r.nhomPhong}: ${r.soLuongRoom} lượt (${money(r.doanhThuRoom)})`)
         : ['- Chưa có dữ liệu']),
     ];
+    if (aiInsight) {
+      lines.push(
+        '',
+        '3. NHẬN XÉT & ĐỀ XUẤT TỪ AI',
+        `Nhận định: ${aiInsight.summary}`,
+        ...(aiInsight.anomalies.length > 0
+          ? ['Điểm bất thường:', ...aiInsight.anomalies.map((a) => `- ${a}`)]
+          : []),
+        ...(aiInsight.recommendations.length > 0
+          ? ['Đề xuất hành động:', ...aiInsight.recommendations.map((r) => `- ${r}`)]
+          : []),
+      );
+    }
     return lines.join('\n');
   };
 
@@ -316,6 +332,11 @@ export function ReportExportModal({
               fontSize: 13,
             }}
           />
+          {aiInsight && (
+            <small style={{ width: '100%', color: '#166534', fontWeight: 600 }}>
+              ✓ Nội dung email sẽ tự động kèm nhận xét &amp; đề xuất từ AI.
+            </small>
+          )}
         </div>
 
         {emailNote && (

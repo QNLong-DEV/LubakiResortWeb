@@ -1,5 +1,7 @@
 package com.lubaki.controller.manager;
 
+import com.lubaki.ai.AiChatSuggestResponse;
+import com.lubaki.ai.ChatAiService;
 import com.lubaki.enums.ConversationStatus;
 import com.lubaki.dto.ChatMessageDTO;
 import com.lubaki.dto.ConversationDTO;
@@ -24,6 +26,7 @@ import java.util.Map;
 public class ChatMessageController {
 
     private final ChatMessageService chatMessageService;
+    private final ChatAiService chatAiService;
 
     // 1. Lấy danh sách tất cả các cuộc trò chuyện (Cột 1)
     @GetMapping("/conversations")
@@ -93,5 +96,17 @@ public class ChatMessageController {
                 "status", updated.getStatus().name(),
                 "message", approved ? "Đã chấp nhận yêu cầu đổi giờ" : "Đã từ chối yêu cầu đổi giờ"
         ));
+    }
+
+    // 7. AI tóm tắt hội thoại & gợi ý câu trả lời nháp dựa trên dữ liệu thực từ DB
+    @PostMapping("/conversations/{id}/ai-suggest")
+    public AiChatSuggestResponse suggestReply(
+            @PathVariable("id") Integer conversationId,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        String extraInstruction = body != null && body.get("instruction") != null
+                ? body.get("instruction").toString()
+                : null;
+        return chatAiService.suggestReplies(conversationId, extraInstruction);
     }
 }

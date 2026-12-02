@@ -1,5 +1,7 @@
 package com.lubaki.controller.manager;
 
+import com.lubaki.ai.AiReportInsightResponse;
+import com.lubaki.ai.ReportAiService;
 import com.lubaki.dto.*;
 import com.lubaki.entity.Account;
 import com.lubaki.repository.AccountRepository;
@@ -7,7 +9,7 @@ import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.EmailService;
 import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.manager.StaticsManagerService;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,12 +27,34 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/manager/statics")
 @CrossOrigin(origins = "http://localhost:5173")
-@RequiredArgsConstructor
 public class StaticsManagerController {
     private final StaticsManagerService staticsManagerService;
+    private final ReportAiService reportAiService;
     private final EmailService emailService;
     private final AccountRepository accountRepository;
     private final ActivityLogManagerService activityLogManagerService;
+
+    @Autowired
+    public StaticsManagerController(
+            StaticsManagerService staticsManagerService,
+            ReportAiService reportAiService,
+            EmailService emailService,
+            AccountRepository accountRepository,
+            ActivityLogManagerService activityLogManagerService) {
+        this.staticsManagerService = staticsManagerService;
+        this.reportAiService = reportAiService;
+        this.emailService = emailService;
+        this.accountRepository = accountRepository;
+        this.activityLogManagerService = activityLogManagerService;
+    }
+
+    public StaticsManagerController(
+            StaticsManagerService staticsManagerService,
+            EmailService emailService,
+            AccountRepository accountRepository,
+            ActivityLogManagerService activityLogManagerService) {
+        this(staticsManagerService, null, emailService, accountRepository, activityLogManagerService);
+    }
 
     @GetMapping
     public StaticsDTO getThongKe() {
@@ -155,6 +179,15 @@ public class StaticsManagerController {
             @RequestParam(value = "date", required = false) String dateStr) {
         LocalDate d = parseDate(dateStr, true);
         return staticsManagerService.getRevenueSeries(period, d);
+    }
+
+    /** Nhận xét & gợi ý hành động bằng AI cho kỳ thống kê đang xem */
+    @PostMapping("/ai-insight")
+    public AiReportInsightResponse getAiInsight(
+            @RequestParam(value = "period", defaultValue = "MONTH") String period,
+            @RequestParam(value = "date", required = false) String dateStr) {
+        LocalDate d = parseDate(dateStr, true);
+        return reportAiService.analyzeReport(period, d, getStartDate(period, d), getEndDate(period, d));
     }
 
     /** Gửi file báo cáo thống kê về email của nhân viên quản lý đang đăng nhập (hoặc email chỉ định) */
