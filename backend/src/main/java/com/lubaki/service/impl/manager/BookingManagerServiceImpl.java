@@ -97,6 +97,18 @@ public class BookingManagerServiceImpl implements BookingService {
         if (status == BookingStatus.REJECTED && trimmedReason.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập lý do từ chối đơn đặt phòng.");
         }
+        // Chặn check-in trước ngày nhận phòng
+        if (status == BookingStatus.CHECKED_IN && oldStatus != BookingStatus.CHECKED_IN) {
+            LocalDate earliestCheckIn = bookingDetailRepository.findByBooking_IdInOrderByIdAsc(List.of(bookingId)).stream()
+                    .map(BookingDetail::getCheckInDate)
+                    .filter(java.util.Objects::nonNull)
+                    .min(LocalDate::compareTo)
+                    .orElse(null);
+            if (earliestCheckIn != null && LocalDate.now().isBefore(earliestCheckIn)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Chưa đến ngày nhận phòng (" + earliestCheckIn + "), chưa thể check-in.");
+            }
+        }
         // QTE-05: còn hóa đơn chênh lệch chưa thu/hoàn tiền thì yêu cầu xử lý trước khi Check-out
         if (status == BookingStatus.CHECKED_OUT && invoiceRepository.existsByBooking_IdAndInvoiceTypeAndStatus(
                 bookingId, InvoiceType.ADJUSTMENT, InvoiceStatus.UNPAID)) {

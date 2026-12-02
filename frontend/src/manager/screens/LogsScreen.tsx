@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Badge, Search, ListPage, Pagination } from '../components/UI';
 import { ActivityLogsDTO } from '../types';
 import { ACTIVITY_LOG_STATUS, statusMeta } from '../statuses';
-import { API_URL } from '../utils/managerAuth';
+import { API_URL, removeAccents } from '../utils/managerAuth';
 
 export function LogsScreen() {
   const [logs, setLogs] = useState<ActivityLogsDTO[]>([]);
@@ -34,18 +34,14 @@ export function LogsScreen() {
     fetchLogs();
   }, []);
 
-  // 2. Tìm kiếm theo từ khóa và khoảng thời gian (Từ ngày - Đến ngày)
+  // 2. Tìm kiếm theo từ khóa (không phân biệt dấu) và khoảng thời gian (Từ ngày - Đến ngày)
   const filteredLogs = logs.filter(r => {
-    // Lọc theo từ khóa tìm kiếm
-    const q = search.toLowerCase().trim();
+    const q = removeAccents(search);
     if (q) {
-      const matchAction = (r.action || '').toLowerCase().includes(q);
-      const matchTarget = (r.target || '').toLowerCase().includes(q);
-      const matchDesc = (r.description || '').toLowerCase().includes(q);
-      const matchUser = (r.performedBy || '').toLowerCase().includes(q);
-      const matchBefore = (r.beforeData || '').toLowerCase().includes(q);
-      const matchAfter = (r.afterData || '').toLowerCase().includes(q);
-      if (!matchAction && !matchTarget && !matchDesc && !matchUser && !matchBefore && !matchAfter) return false;
+      const target = removeAccents(
+        `${r.action || ''} ${r.target || ''} ${r.description || ''} ${r.performedBy || ''} ${r.beforeData || ''} ${r.afterData || ''}`
+      );
+      if (!target.includes(q)) return false;
     }
 
     // Lọc theo ngày

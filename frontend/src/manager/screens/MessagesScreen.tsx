@@ -26,7 +26,14 @@ function mapSocketMessage(raw: any, conv?: ConversationDTO): LocalMessage {
   };
 }
 
-export function MessagesScreen() {
+export function MessagesScreen({
+  onRefresh,
+  toast,
+}: {
+  onRefresh?: () => void;
+  toast?: (msg: string) => void;
+}) {
+  const notify = toast || ((msg: string) => alert(msg));
   const [conversations, setConversations] = useState<ConversationDTO[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [messages, setMessages] = useState<LocalMessage[]>([]);
@@ -73,16 +80,21 @@ export function MessagesScreen() {
         setConversations(prev => prev.map(c => 
           c.conversationID === convId ? { ...c, unreadCount: 0 } : c
         ));
+        onRefresh?.();
       })
+      .catch(console.error);
+  };
+
+  const loadBookings = () => {
+    axios.get(`${API_URL}/manager/bookings`)
+      .then(res => setBookings(Array.isArray(res.data) ? res.data : []))
       .catch(console.error);
   };
 
   // Khởi động: Lấy danh sách hội thoại và danh sách đặt phòng
   useEffect(() => {
     loadConversations();
-    axios.get(`${API_URL}/manager/bookings`)
-      .then(res => setBookings(Array.isArray(res.data) ? res.data : []))
-      .catch(console.error);
+    loadBookings();
   }, []);
 
   // Kết nối WebSocket dùng tài khoản quản lý; tự tải lại nếu bị rớt mạng và nối lại
@@ -142,9 +154,12 @@ export function MessagesScreen() {
     };
   }, []);
 
-  // Đổi cuộc hội thoại thì tải lại tin nhắn
+  // Đổi cuộc hội thoại thì tải lại tin nhắn và đồng bộ danh sách đơn liên quan
   useEffect(() => {
-    if (selectedId) loadMessages(selectedId);
+    if (selectedId) {
+      loadMessages(selectedId);
+      loadBookings();
+    }
   }, [selectedId]);
 
   // Tự cuộn bên trong khung tin nhắn xuống tin mới nhất (không cuộn cả trang)
@@ -224,6 +239,7 @@ export function MessagesScreen() {
         setConversations(prev => prev.map(c => 
           c.conversationID === selectedId ? { ...c, status } : c
         ));
+        onRefresh?.();
       })
       .catch(console.error);
   };
@@ -238,10 +254,12 @@ export function MessagesScreen() {
             : m
         ));
         if (selectedId) loadMessages(selectedId);
+        if (approved) loadBookings();
+        notify(approved ? 'Đã chấp nhận yêu cầu đổi giờ!' : 'Đã từ chối yêu cầu đổi giờ!');
       })
       .catch(err => {
         console.error('Lỗi xử lý yêu cầu đổi giờ:', err);
-        alert(err?.response?.data?.message || 'Không thể xử lý yêu cầu đổi giờ!');
+        notify(err?.response?.data?.message || 'Không thể xử lý yêu cầu đổi giờ!');
       });
   };
 
@@ -357,7 +375,7 @@ export function MessagesScreen() {
                               </Button>
                             </>
                           ) : (
-                            <Badge tone={m.timeChangeStatus === 'APPROVED' ? 'confirmed' : 'rejected'}>
+                            <Badge tone={m.timeChangeStatus === 'APPROVED' ? 'active' : 'danger'}>
                               {m.timeChangeStatus === 'APPROVED' ? 'Đã chấp nhận đổi giờ' : 'Đã từ chối đổi giờ'}
                             </Badge>
                           )}

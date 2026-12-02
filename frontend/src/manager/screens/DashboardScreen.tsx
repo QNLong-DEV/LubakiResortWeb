@@ -52,7 +52,10 @@ function toLocalIsoDate(date: Date) {
 
 export function DashboardScreen({ openReservation, managerName, refreshKey = 0 }: DashboardScreenProps) {
   const [data, setData] = useState<DashBoardDTO2 | null>(null);
+  const currentYear = new Date().getFullYear();
   const [month, setMonth] = useState<number>(new Date().getMonth() + 1);
+  const [year, setYear] = useState<number>(currentYear);
+  const yearOptions = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [period, setPeriod] = useState<RevenuePeriod>('Tháng');
@@ -68,7 +71,7 @@ export function DashboardScreen({ openReservation, managerName, refreshKey = 0 }
     setError('');
 
     axios
-      .get<DashBoardDTO2>(`${API_URL}/manager/dashboard/month?month=${month}&year=${new Date().getFullYear()}`)
+      .get<DashBoardDTO2>(`${API_URL}/manager/dashboard/month?month=${month}&year=${year}`)
       .then((res) => {
         setData(res.data);
       })
@@ -79,7 +82,7 @@ export function DashboardScreen({ openReservation, managerName, refreshKey = 0 }
       .finally(() => {
         setLoading(false);
       });
-  }, [month, refreshKey]);
+  }, [month, year, refreshKey]);
 
   // Gọi API chuỗi thời gian & thống kê tổng theo Ngày / Tháng / Quý / Năm và ngày đã chọn
   useEffect(() => {
@@ -119,15 +122,23 @@ export function DashboardScreen({ openReservation, managerName, refreshKey = 0 }
     };
   }, [period, selectedDate, refreshKey]);
 
+  const syncTopFilterToSelectedDate = (nextMonth: number, nextYear: number) => {
+    setSelectedDate((prev) => {
+      const [, , dayStr] = prev.split('-');
+      const maxDay = new Date(nextYear, nextMonth, 0).getDate();
+      const day = Math.min(Number(dayStr) || 1, maxDay);
+      return `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    });
+  };
+
   const handleTopMonthChange = (nextMonth: number) => {
     setMonth(nextMonth);
-    setSelectedDate((prev) => {
-      const [yearStr, , dayStr] = prev.split('-');
-      const year = Number(yearStr) || new Date().getFullYear();
-      const maxDay = new Date(year, nextMonth, 0).getDate();
-      const day = Math.min(Number(dayStr) || 1, maxDay);
-      return `${year}-${String(nextMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    });
+    syncTopFilterToSelectedDate(nextMonth, year);
+  };
+
+  const handleTopYearChange = (nextYear: number) => {
+    setYear(nextYear);
+    syncTopFilterToSelectedDate(month, nextYear);
   };
 
   // Tách 4 phần dữ liệu từ DashBoardDTO2 cho dễ đọc
@@ -216,25 +227,38 @@ export function DashboardScreen({ openReservation, managerName, refreshKey = 0 }
       <div className="welcome">
         <div>
           <p className="eyebrow">TỔNG QUAN VẬN HÀNH</p>
-          <h2>Chào buổi sáng, {managerName || 'Quốc Anh'}</h2>
+          <h2>Xin chào, {managerName || 'Quản lý'}</h2>
           <p>
             {loading
               ? 'Đang tải dữ liệu dashboard...'
-              : `Số liệu tổng hợp cho tháng ${month} của Lubaki Resort.`}
+              : `Doanh thu tháng ${month}/${year} · Công suất phòng tính tại thời điểm hiện tại.`}
           </p>
         </div>
 
-        <select
-          aria-label="Chọn tháng"
-          value={month}
-          onChange={(e) => handleTopMonthChange(Number(e.target.value))}
-        >
-          {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-            <option key={m} value={m}>
-              Tháng {m}
-            </option>
-          ))}
-        </select>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <select
+            aria-label="Chọn tháng"
+            value={month}
+            onChange={(e) => handleTopMonthChange(Number(e.target.value))}
+          >
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+              <option key={m} value={m}>
+                Tháng {m}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Chọn năm"
+            value={year}
+            onChange={(e) => handleTopYearChange(Number(e.target.value))}
+          >
+            {yearOptions.map((y) => (
+              <option key={y} value={y}>
+                Năm {y}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {error && (

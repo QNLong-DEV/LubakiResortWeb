@@ -115,11 +115,15 @@ public class RoomManagerServiceImpl implements RoomService {
             r.setRoomType(entityManager.getReference(RoomType.class, room.getRoomType().getId()));
         }
         Room updated = roomRepository.save(r);
-        if (room.getImageUrl() != null && !room.getImageUrl().trim().isEmpty()) {
-            // Chỉ cập nhật ảnh đầu tiên của phòng, không ghi đè các ảnh còn lại trong gallery
+        if (room.getImageUrl() != null) {
             String nextUrl = room.getImageUrl().trim();
             List<RoomImage> existingImages = roomImageRepository.findByRoom_IdInOrderByIdAsc(List.of(r.getId()));
-            if (existingImages.isEmpty()) {
+            if (nextUrl.isEmpty()) {
+                // Xóa trắng ô URL trong form sửa -> xóa ảnh đại diện đầu tiên nếu có
+                if (!existingImages.isEmpty()) {
+                    roomImageRepository.delete(existingImages.get(0));
+                }
+            } else if (existingImages.isEmpty()) {
                 RoomImage newImage = new RoomImage();
                 newImage.setRoom(updated);
                 newImage.setImgUrl(nextUrl);

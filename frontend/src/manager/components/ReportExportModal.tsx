@@ -96,35 +96,40 @@ export function ReportExportModal({
     close();
   };
 
-  // Chụp vùng xem trước (giữ nguyên font tiếng Việt) rồi lưu trực tiếp thành file PDF khổ A4
-  const downloadPdf = async () => {
-    if (!previewRef.current) return;
-    setExportingPdf(true);
-    try {
-      const canvas = await html2canvas(previewRef.current, {
-        scale: 2,
-        backgroundColor: '#ffffff',
-      });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 10;
-      const imgWidth = pageWidth - margin * 2;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+  const buildPdfDoc = async () => {
+    if (!previewRef.current) return null;
+    const canvas = await html2canvas(previewRef.current, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+    });
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 10;
+    const imgWidth = pageWidth - margin * 2;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-      let heightLeft = imgHeight;
-      let position = margin;
+    let heightLeft = imgHeight;
+    let position = margin;
+    pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+    heightLeft -= pageHeight - margin * 2;
+
+    while (heightLeft > 0) {
+      position = heightLeft - imgHeight + margin;
+      pdf.addPage();
       pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
       heightLeft -= pageHeight - margin * 2;
+    }
+    return pdf;
+  };
 
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight + margin;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight - margin * 2;
-      }
-
+  // Chụp vùng xem trước (giữ nguyên font tiếng Việt) rồi lưu trực tiếp thành file PDF khổ A4
+  const downloadPdf = async () => {
+    setExportingPdf(true);
+    try {
+      const pdf = await buildPdfDoc();
+      if (!pdf) return;
       pdf.save(`Bao-cao-Lubaki-${selectedDate}.pdf`);
       recordExportLog('PDF');
       toast?.('Đã tải file báo cáo PDF!');
@@ -163,12 +168,24 @@ export function ReportExportModal({
     setSendingEmail(true);
     setEmailNote(null);
     try {
-      const wb = buildWorkbook();
-      const arrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-      const fileBlob = new Blob([arrayBuffer], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      });
-      const fileName = `Bao-cao-Lubaki-${selectedDate}.xlsx`;
+      let fileBlob: Blob;
+      let fileName: string;
+
+      if (mode === 'pdf') {
+        const pdf = await buildPdfDoc();
+        if (!pdf) {
+          throw new Error('Không tạo được file PDF.');
+        }
+        fileBlob = pdf.output('blob');
+        fileName = `Bao-cao-Lubaki-${selectedDate}.pdf`;
+      } else {
+        const wb = buildWorkbook();
+        const arrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        fileBlob = new Blob([arrayBuffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+        fileName = `Bao-cao-Lubaki-${selectedDate}.xlsx`;
+      }
 
       const formData = new FormData();
       formData.append('period', period);

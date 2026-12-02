@@ -427,7 +427,7 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
           data={exportStaticsData}
           roomTypeStats={sortedRoomTypeStats}
           ratingStats={sortedRatingStats}
-          voucherStats={filteredVoucherStats}
+          voucherStats={voucherStats}
           toast={toast}
           close={() => setExportMode(null)}
         />

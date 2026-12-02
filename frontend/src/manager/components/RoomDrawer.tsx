@@ -169,7 +169,7 @@ export function RoomDrawer({
       roomName: roomName.trim(),
       basePrice: Number(basePrice),
       status: status,
-      imageUrl: imageUrl.trim() || null,
+      imageUrl: imageUrl.trim(),
       description: description.trim(),
       floorId: detail?.floorID,
       roomTypeId: roomTypeId ?? detail?.roomTypeID

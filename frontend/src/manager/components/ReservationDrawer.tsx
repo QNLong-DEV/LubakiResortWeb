@@ -7,6 +7,7 @@ import { NoShowModal } from './NoShowModal';
 import { InvoicePrintModal } from './InvoicePrintModal';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
 import { BOOKING_STATUS, INVOICE_STATUS, statusMeta } from '../statuses';
+import { getRoomThumbnail } from '../screens/RoomsScreen';
 import { API_URL, getErrorMessage, toLocalDateString } from '../utils/managerAuth';
 
 const invoiceTypeLabels: Record<string, string> = { BOOKING: 'Hóa đơn đặt phòng', EXTRA_FEE: 'Hóa đơn phụ thu', ADJUSTMENT: 'Chênh lệch cập nhật đơn' };
@@ -322,10 +323,10 @@ export function ReservationDrawer({
 
                 <div className="room-summary">
                   <img 
-                    src={detail.roomImageUrl || "https://images.unsplash.com/photo-1655265172896-8eeedaf38e32?auto=format&fit=crop&w=300&q=80"} 
+                    src={getRoomThumbnail(detail.roomImageUrl, detail.roomTypeName)} 
                     alt={detail.roomNumber || 'Phòng'}
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1655265172896-8eeedaf38e32?auto=format&fit=crop&w=300&q=80";
+                      (e.target as HTMLImageElement).src = getRoomThumbnail(null, detail.roomTypeName);
                     }}
                   />
                   <div>
@@ -649,31 +650,40 @@ export function ReservationDrawer({
               </>
             )}
 
-            {detail?.bookingStatus === 'CONFIRMED' && (
-              <>
-                <Button 
-                  tone="danger" 
-                  onClick={() => {
-                    setRejectReason('');
-                    setShowRejectModal(true);
-                  }}
-                  disabled={actionLoading}
-                >
-                  Từ chối
-                </Button>
-                <Button 
-                  onClick={() => handleUpdateStatus(
-                    'CHECKED_IN',
-                    'Khách đã nhận phòng thành công (Check-in)',
-                    undefined,
-                    `Xác nhận khách nhận phòng (Check-in) cho đơn #${bookingId}?`
-                  )}
-                  disabled={actionLoading}
-                >
-                  Nhận phòng (Check-in)
-                </Button>
-              </>
-            )}
+            {detail?.bookingStatus === 'CONFIRMED' && (() => {
+              const isBeforeCheckIn = Boolean(detail.checkInDate) && detail.checkInDate > toLocalDateString();
+              return (
+                <>
+                  <Button 
+                    tone="danger" 
+                    onClick={() => {
+                      setRejectReason('');
+                      setShowRejectModal(true);
+                    }}
+                    disabled={actionLoading}
+                  >
+                    Từ chối
+                  </Button>
+                  <Button 
+                    onClick={() => {
+                      if (isBeforeCheckIn) {
+                        toast(`Chỉ được nhận phòng từ ngày check-in (${detail.checkInDate}).`);
+                        return;
+                      }
+                      handleUpdateStatus(
+                        'CHECKED_IN',
+                        'Khách đã nhận phòng thành công (Check-in)',
+                        undefined,
+                        `Xác nhận khách nhận phòng (Check-in) cho đơn #${bookingId}?`
+                      );
+                    }}
+                    disabled={actionLoading}
+                  >
+                    Nhận phòng (Check-in)
+                  </Button>
+                </>
+              );
+            })()}
 
             {detail?.bookingStatus === 'CHECKED_IN' && (
               <Button 

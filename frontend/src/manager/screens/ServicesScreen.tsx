@@ -115,6 +115,7 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
   const [serviceTypes, setServiceTypes] = useState<{ id: number; name: string }[]>(DEFAULT_SERVICE_TYPES);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
+  const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [page, setPage] = useState<number>(1);
   const pageSize = 5;
@@ -250,6 +251,7 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
       if (!target.includes(q)) return false;
     }
 
+    if (typeFilter !== 'ALL' && String(s.serviceTypeId ?? '') !== typeFilter) return false;
     if (statusFilter !== 'ALL' && s.status !== statusFilter) return false;
     return true;
   });
@@ -270,6 +272,16 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
           onChange={v => { setSearch(v); setPage(1); }}
           placeholder="Tìm mã hoặc tên dịch vụ..."
         />
+        <select
+          value={typeFilter}
+          onChange={e => { setTypeFilter(e.target.value); setPage(1); }}
+          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
+        >
+          <option value="ALL">Tất cả nhóm dịch vụ</option>
+          {serviceTypes.map(t => (
+            <option key={t.id} value={String(t.id)}>{t.name}</option>
+          ))}
+        </select>
         <select 
           value={statusFilter} 
           onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
