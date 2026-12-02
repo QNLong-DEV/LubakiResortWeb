@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Button } from './UI';
-import { DEFAULT_ROOM_IMAGES } from '../screens/RoomsScreen';
+import { DEFAULT_ROOM_IMAGES, resolveRoomImageUrl } from '../screens/RoomsScreen';
 import { ROOM_STATUS, statusOptions } from '../statuses';
-import { API_URL } from '../utils/managerAuth';
+import { API_URL, getErrorMessage } from '../utils/managerAuth';
 
 interface RoomTypeOption {
   id: number;
@@ -57,6 +57,7 @@ export function CreateRoomModal({
   const [status, setStatus] = useState<string>('ACTIVE');
   const [imageUrl, setImageUrl] = useState<string>('');
   const [description, setDescription] = useState<string>('');
+  const [uploadingImg, setUploadingImg] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
 
@@ -120,7 +121,27 @@ export function CreateRoomModal({
       break;
     }
   }
-  const previewImg = (imageUrl && imageUrl.trim()) ? imageUrl.trim() : defaultPreviewUrl;
+  const previewImg = resolveRoomImageUrl(imageUrl.trim()) || defaultPreviewUrl;
+
+  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingImg(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await axios.post<{ imgUrl: string }>(`${API_URL}/manager/rooms/upload-image`, formData);
+      if (res.data?.imgUrl) {
+        setImageUrl(res.data.imgUrl);
+        toast('Đã tải ảnh phòng lên máy chủ.');
+      }
+    } catch (err) {
+      toast(getErrorMessage(err, 'Không thể tải ảnh phòng lên.'));
+    } finally {
+      setUploadingImg(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,11 +177,11 @@ export function CreateRoomModal({
       })
       .catch((err: any) => {
         console.error('Lỗi khi thêm phòng mới:', err);
-        const serverMsg = err?.response?.data?.message || err?.response?.data || '';
-        if (typeof serverMsg === 'string' && (serverMsg.includes('Duplicate') || serverMsg.includes('UQ_Rooms_roomNumber'))) {
+        const msg = getErrorMessage(err, 'Không thể lưu phòng mới. Vui lòng kiểm tra lại thông tin!');
+        if (typeof msg === 'string' && (msg.includes('Duplicate') || msg.includes('UQ_Rooms_roomNumber'))) {
           setErrorMessage(`Mã phòng "${roomNumber.trim().toUpperCase()}" đã tồn tại. Vui lòng chọn mã số khác!`);
         } else {
-          setErrorMessage('Không thể lưu phòng mới. Vui lòng kiểm tra lại thông tin!');
+          setErrorMessage(msg);
         }
       })
       .finally(() => {
@@ -280,15 +301,39 @@ export function CreateRoomModal({
               </select>
             </label>
 
-            {/* Link ảnh phòng */}
+            {/* Link ảnh phòng hoặc tải file từ máy */}
             <label className="wide">
-              Hình ảnh phòng (URL)
-              <input
-                type="url"
-                value={imageUrl}
-                onChange={e => setImageUrl(e.target.value)}
-                placeholder="Dán liên kết ảnh (để trống sẽ sử dụng ảnh mặc định của resort)"
-              />
+              Hình ảnh phòng (URL hoặc tải file)
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="text"
+                  value={imageUrl}
+                  onChange={e => setImageUrl(e.target.value)}
+                  placeholder="Dán link ảnh hoặc chọn file từ máy..."
+                  style={{ flex: 1 }}
+                />
+                <label
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    border: '1px solid #cbd5e1',
+                    background: '#f8fafc',
+                    fontSize: 12.5,
+                    cursor: uploadingImg ? 'not-allowed' : 'pointer',
+                    whiteSpace: 'nowrap',
+                    margin: 0,
+                  }}
+                >
+                  {uploadingImg ? 'Đang tải...' : 'Tải ảnh từ máy'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleUploadImage}
+                    disabled={uploadingImg}
+                    hidden
+                  />
+                </label>
+              </div>
             </label>
 
             {/* Ảnh xem trước preview */}

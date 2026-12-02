@@ -1,5 +1,6 @@
 package com.lubaki.service.impl.manager;
 
+import com.lubaki.enums.AccountRole;
 import com.lubaki.enums.AccountStatus;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.CustomerDTO;
@@ -10,7 +11,9 @@ import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.manager.CustomerManagerService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -29,6 +32,11 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
 
     @Override
     public CustomerDTO getCustomerById(Integer id) {
+        Account account = accountRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng #" + id));
+        if (account.getRole() != AccountRole.CUSTOMER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản này không phải khách hàng.");
+        }
         return accountRepository.findCustomerDetailById(id);
     }
 
@@ -43,9 +51,12 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
         if (status == null) {
             throw new IllegalArgumentException("Trạng thái không được để trống!");
         }
-        String beforeData = accountRepository.findById(id)
-                .map(account -> "status=" + account.getStatus())
-                .orElse(null);
+        Account account = accountRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng #" + id));
+        if (account.getRole() != AccountRole.CUSTOMER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ được đổi trạng thái tài khoản khách hàng.");
+        }
+        String beforeData = "status=" + account.getStatus();
 
         accountRepository.updateCustomerStatus(id, status.name());
         activityLogManagerService.record(actionNameOf(status), "Khách hàng #" + id,
@@ -64,7 +75,10 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
     @Transactional
     public CustomerDTO updateCustomer(Integer id, Account c) {
         Account account = accountRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy khách hàng với ID: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng #" + id));
+        if (account.getRole() != AccountRole.CUSTOMER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ được chỉnh sửa tài khoản khách hàng.");
+        }
 
         String beforeData = describeCustomer(account);
 
@@ -78,12 +92,18 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
             account.setPhone(c.getPhone().trim());
         }
         if (c.getEmail() != null && !c.getEmail().trim().isEmpty()) {
-            account.setEmail(c.getEmail().trim());
+            String nextEmail = c.getEmail().trim();
+            if (accountRepository.existsByEmailIgnoreCaseAndIdNot(nextEmail, id)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Email '" + nextEmail + "' đã được tài khoản khác sử dụng.");
+            }
+            account.setEmail(nextEmail);
         }
         if (c.getGender() != null) {
             account.setGender(c.getGender());
         }
-        account.setDateBorn(c.getDateBorn());
+        if (c.getDateBorn() != null) {
+            account.setDateBorn(c.getDateBorn());
+        }
         if (c.getStatus() != null) {
             account.setStatus(c.getStatus());
         }

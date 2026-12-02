@@ -140,4 +140,53 @@ public class SecurityJwtIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void loginLockedAfter5WrongAttempts_returns429() throws Exception {
+        Account victim = saveAccount("jwt_lock_victim", "Test@12345", AccountRole.CUSTOMER, AccountStatus.ACTIVE);
+        String wrongBody = objectMapper.writeValueAsString(Map.of(
+                "userName", victim.getUserName(),
+                "passWord", "Wrong@99999"
+        ));
+
+        for (int i = 0; i < 4; i++) {
+            mockMvc.perform(post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(wrongBody))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        // Lần sai thứ 5 kích hoạt khóa 5 phút -> 429
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(wrongBody))
+                .andExpect(status().isTooManyRequests());
+
+        // Đúng mật khẩu khi đang bị khóa vẫn bị chặn -> 429
+        String rightBody = objectMapper.writeValueAsString(Map.of(
+                "userName", victim.getUserName(),
+                "passWord", "Test@12345"
+        ));
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(rightBody))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void logoutRevokesToken_subsequentRequestsReturn401() throws Exception {
+        String token = loginAndGetToken(manager.getUserName(), "Test@12345");
+
+        mockMvc.perform(get("/api/manager/rooms")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/manager/rooms")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+    }
 }

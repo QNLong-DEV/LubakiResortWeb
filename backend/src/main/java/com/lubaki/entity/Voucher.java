@@ -61,6 +61,10 @@ public class Voucher {
     @Column(name = "createdAt", nullable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
 
+    // Cờ tính động khi trả API để frontend biết voucher đã từng gắn với đơn đặt phòng nào chưa
+    @Transient
+    private boolean used;
+
 
 
     @PrePersist

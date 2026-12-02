@@ -39,11 +39,11 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
               AND b.status = 'CHECKED_OUT'
             """;
 
-    /** Phí phạt thực thu; nối thêm điều kiện lọc theo c.cancelledAt. */
+    /** Phí phạt thực thu (loại bỏ yêu cầu chưa xác minh giao dịch); nối thêm điều kiện lọc theo c.cancelledAt. */
     String PENALTY_REVENUE = """
             SELECT COALESCE(SUM(GREATEST(c.paidAmount - c.refundAmount, 0)), 0) AS penaltyRevenue
             FROM BookingCancellations c
-            WHERE 1 = 1
+            WHERE c.refundStatus <> 'AWAITING_VERIFICATION'
             """;
 
     String SELECT_TOTALS = """
@@ -219,7 +219,8 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
                 DATE_FORMAT(DATE(c.cancelledAt), '%Y-%m-%d') AS ngay,
                 COALESCE(SUM(GREATEST(c.paidAmount - c.refundAmount, 0)), 0) AS doanhThuPhiPhat
             FROM BookingCancellations c
-            WHERE DATE(c.cancelledAt) BETWEEN :startDate AND :endDate
+            WHERE c.refundStatus <> 'AWAITING_VERIFICATION'
+              AND DATE(c.cancelledAt) BETWEEN :startDate AND :endDate
             GROUP BY DATE(c.cancelledAt)
             """, nativeQuery = true)
     List<DailyPenaltyRow> getDailyPenaltyRevenue(

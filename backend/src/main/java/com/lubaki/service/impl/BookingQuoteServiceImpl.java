@@ -11,6 +11,7 @@ import com.lubaki.entity.ServiceEntity;
 import com.lubaki.entity.Voucher;
 import com.lubaki.repository.*;
 import com.lubaki.service.BookingQuoteService;
+import com.lubaki.util.RoomPriceCalculator;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -137,9 +138,13 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
 
             String problem = findRoomProblem(room, item, items.subList(0, i), modifyingBookingId);
             long nights = ChronoUnit.DAYS.between(item.checkInDate(), item.checkOutDate());
+            // QTA-05: tính giá từng đêm theo ngày thường (100%), cuối tuần T6-CN (120%), lễ/Tết (150%)
             BigDecimal cost = problem == null
-                    ? room.getBasePrice().multiply(BigDecimal.valueOf(nights))
+                    ? RoomPriceCalculator.calculateRoomTotal(room.getBasePrice(), item.checkInDate(), item.checkOutDate())
                     : BigDecimal.ZERO;
+            BigDecimal displayPricePerNight = problem == null && nights > 0
+                    ? RoomPriceCalculator.averagePricePerNight(cost, nights)
+                    : room.getBasePrice();
 
             lines.add(new BookingQuoteResponse.RoomLine(
                     room.getId(),
@@ -148,7 +153,7 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
                     item.checkInDate(),
                     item.checkOutDate(),
                     Math.max(nights, 0),
-                    room.getBasePrice(),
+                    displayPricePerNight,
                     cost,
                     problem
             ));

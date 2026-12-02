@@ -33,6 +33,10 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
     @EntityGraph(attributePaths = {"roomType", "floor", "floor.zone"})
     Optional<Room> findWithDetailsById(Integer id);
 
+    boolean existsByRoomNumberIgnoreCase(String roomNumber);
+
+    boolean existsByRoomNumberIgnoreCaseAndIdNot(String roomNumber, Integer id);
+
     // Khóa các phòng đến hết transaction (SELECT ... FOR UPDATE) để 2 đơn tạo cùng lúc không đặt trùng phòng.
     // Sắp xếp theo id để mọi transaction khóa cùng thứ tự, tránh deadlock.
     @Lock(LockModeType.PESSIMISTIC_WRITE)

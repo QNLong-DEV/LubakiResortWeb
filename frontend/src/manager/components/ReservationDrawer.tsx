@@ -103,7 +103,10 @@ export function ReservationDrawer({
     fetchDetail();
   }, [bookingId]);
 
-  const handleUpdateStatus = (newStatus: string, msg: string, reason?: string) => {
+  const handleUpdateStatus = (newStatus: string, msg: string, reason?: string, confirmText?: string) => {
+    if (confirmText && !window.confirm(confirmText)) {
+      return;
+    }
     setActionLoading(true);
     axios.put(`${API_URL}/manager/bookings/${bookingId}/status`, null, {
       params: reason ? { status: newStatus, reason } : { status: newStatus }
@@ -118,6 +121,26 @@ export function ReservationDrawer({
       .catch(err => {
         console.error('Lỗi cập nhật trạng thái:', err);
         toast(getErrorMessage(err, 'Cập nhật trạng thái thất bại, vui lòng thử lại.'));
+      })
+      .finally(() => {
+        setActionLoading(false);
+      });
+  };
+
+  // Xác nhận đã thu thêm hoặc đã hoàn tiền cho hóa đơn chênh lệch (ADJUSTMENT) tại quầy
+  const handleSettleAdjustment = (inv: InvoiceItem) => {
+    const isRefund = Number(inv.amount || 0) < 0;
+    const msg = isRefund ? 'Đã xác nhận hoàn tiền chênh lệch cho khách' : 'Đã xác nhận thu thêm chênh lệch';
+    setActionLoading(true);
+    axios.put(`${API_URL}/manager/bookings/${bookingId}/invoices/${inv.id}/settle`)
+      .then(() => {
+        toast(msg);
+        fetchDetail();
+        onRefresh?.();
+      })
+      .catch(err => {
+        console.error('Lỗi xử lý hóa đơn chênh lệch:', err);
+        toast(getErrorMessage(err, 'Không thể xác nhận hóa đơn chênh lệch.'));
       })
       .finally(() => {
         setActionLoading(false);
@@ -446,7 +469,24 @@ export function ReservationDrawer({
                           </div>
                         )}
                         {inv.note && <p><span>Ghi chú</span><b style={{ fontWeight: 400 }}>{inv.note}</b></p>}
-                        <p className="total"><span>Số tiền</span><b>{formatVND(inv.amount)}</b></p>
+                        <p className="total">
+                          <span>{Number(inv.amount || 0) < 0 ? 'Số tiền hoàn lại' : 'Số tiền'}</span>
+                          <b style={{ color: Number(inv.amount || 0) < 0 ? '#dc2626' : undefined }}>
+                            {formatVND(inv.amount)}
+                          </b>
+                        </p>
+                        {inv.invoiceType === 'ADJUSTMENT' && inv.status === 'UNPAID' &&
+                          !['CANCELLED', 'REJECTED', 'EXPIRED'].includes(detail.bookingStatus) && (
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+                            <Button
+                              tone={Number(inv.amount || 0) < 0 ? 'secondary' : 'primary'}
+                              onClick={() => handleSettleAdjustment(inv)}
+                              disabled={actionLoading}
+                            >
+                              {Number(inv.amount || 0) < 0 ? 'Xác nhận đã hoàn tiền' : 'Xác nhận đã thu thêm'}
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     );
                   })
@@ -492,7 +532,12 @@ export function ReservationDrawer({
           )}
 
           <footer>
-            <Button tone="secondary" icon="print" onClick={() => setShowPrintPreview(true)} disabled={!detail}>
+            <Button
+              tone="secondary"
+              icon="print"
+              onClick={() => setShowPrintPreview(true)}
+              disabled={!detail || ['CANCELLED', 'REJECTED', 'EXPIRED'].includes(detail.bookingStatus)}
+            >
               In hóa đơn
             </Button>
             <div className="spacer"/>
@@ -519,7 +564,12 @@ export function ReservationDrawer({
                   Từ chối
                 </Button>
                 <Button 
-                  onClick={() => handleUpdateStatus('CONFIRMED', 'Đã xác nhận đặt phòng thành công')}
+                  onClick={() => handleUpdateStatus(
+                    'CONFIRMED',
+                    'Đã xác nhận đặt phòng thành công',
+                    undefined,
+                    `Xác nhận đơn #${bookingId} đã thanh toán?`
+                  )}
                   disabled={actionLoading}
                 >
                   Xác nhận đặt phòng
@@ -531,13 +581,21 @@ export function ReservationDrawer({
               <>
                 <Button 
                   tone="danger" 
-                  onClick={() => handleUpdateStatus('CANCELLED', 'Đã hủy đơn đặt phòng')}
+                  onClick={() => {
+                    setRejectReason('');
+                    setShowRejectModal(true);
+                  }}
                   disabled={actionLoading}
                 >
-                  Hủy đơn
+                  Từ chối
                 </Button>
                 <Button 
-                  onClick={() => handleUpdateStatus('CHECKED_IN', 'Khách đã nhận phòng thành công (Check-in)')}
+                  onClick={() => handleUpdateStatus(
+                    'CHECKED_IN',
+                    'Khách đã nhận phòng thành công (Check-in)',
+                    undefined,
+                    `Xác nhận khách nhận phòng (Check-in) cho đơn #${bookingId}?`
+                  )}
                   disabled={actionLoading}
                 >
                   Nhận phòng (Check-in)
@@ -547,7 +605,12 @@ export function ReservationDrawer({
 
             {detail?.bookingStatus === 'CHECKED_IN' && (
               <Button 
-                onClick={() => handleUpdateStatus('CHECKED_OUT', 'Khách đã trả phòng thành công (Check-out)')}
+                onClick={() => handleUpdateStatus(
+                  'CHECKED_OUT',
+                  'Khách đã trả phòng thành công (Check-out)',
+                  undefined,
+                  `Xác nhận khách trả phòng (Check-out) cho đơn #${bookingId}?`
+                )}
                 disabled={actionLoading}
               >
                 Trả phòng (Check-out)
@@ -585,6 +648,7 @@ export function ReservationDrawer({
         <InvoicePrintModal
           detail={detail}
           extraFees={extraFees}
+          invoices={invoices}
           close={() => setShowPrintPreview(false)}
         />
       )}
@@ -614,6 +678,20 @@ export function ReservationDrawer({
               }}
             >
               <div className="form-grid">
+                {detail?.bookingStatus === 'CONFIRMED' && (
+                  <div
+                    className="wide"
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 8,
+                      background: '#fef3c7',
+                      color: '#92400e',
+                      fontSize: 12.5,
+                    }}
+                  >
+                    Đơn này đã thanh toán. Khi từ chối, hệ thống sẽ ghi nhận hoàn lại 100% số tiền khách đã trả.
+                  </div>
+                )}
                 <label className="wide">
                   Lý do từ chối *
                   <textarea

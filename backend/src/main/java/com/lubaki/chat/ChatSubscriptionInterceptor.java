@@ -91,7 +91,10 @@ public class ChatSubscriptionInterceptor implements ChannelInterceptor {
         }
 
         boolean allowed;
-        if (destination.startsWith(ChatTopics.CUSTOMER_PREFIX)) {
+        if (ChatTopics.MANAGER_CONVERSATIONS.equals(destination)) {
+            // Kênh tổng hợp hội thoại: chỉ nhân viên quản lý được nghe
+            allowed = role == AccountRole.MANAGER;
+        } else if (destination.startsWith(ChatTopics.CUSTOMER_PREFIX)) {
             // Kênh danh sách hộp thoại: đúng tài khoản khách đó
             allowed = accountId.equals(parseId(destination.substring(ChatTopics.CUSTOMER_PREFIX.length())));
         } else if (destination.startsWith(ChatTopics.CONVERSATION_PREFIX)) {

@@ -126,4 +126,5 @@ export const useChatStatus = () =>
 export const chatTopics = {
     conversation: (conversationId) => `/topic/conversations/${conversationId}`,
     customer: (accountId) => `/topic/customers/${accountId}`,
+    managerConversations: () => '/topic/manager/conversations',
 };

@@ -5,7 +5,6 @@ import './manager.css';
 import { ManagerAccount, Page, Reservation, BookingDTO } from './types';
 import { Icon } from './components/Icon';
 import { ReservationDrawer } from './components/ReservationDrawer';
-import { FormModal } from './components/FormModal';
 import { logout } from '../guest/utils/authStore';
 import {
   API_URL,
@@ -27,6 +26,7 @@ import {
   VouchersScreen,
   MessagesScreen,
   ReportsScreen,
+  ContentScreen,
   LogsScreen,
   ProfileScreen,
 } from './screens';
@@ -40,15 +40,22 @@ const navItems: { label: Page; icon: string }[] = [
   { label: 'Quản lý voucher', icon: 'ticket' },
   { label: 'Tin nhắn khách hàng', icon: 'chat' },
   { label: 'Báo cáo thống kê', icon: 'chart' },
+  { label: 'Nội dung & Banner', icon: 'image' },
   { label: 'Nhật ký hoạt động', icon: 'clock' },
 ];
+
+interface ManagerNotification {
+  id: string;
+  title: string;
+  detail: string;
+  targetPage: Page;
+}
 
 export default function ManagerApp() {
   const navigate = useNavigate();
   const [page, setPage] = useState<Page>('Tổng quan');
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState<Reservation | BookingDTO | any>(null);
-  const [form, setForm] = useState<string>('');
   const [toast, setToast] = useState<string>('');
   // Tăng giá trị này mỗi khi thao tác ở drawer để Dashboard / Danh sách đơn / Lịch phòng tự tải lại
   const [refreshKey, setRefreshKey] = useState(0);
@@ -59,6 +66,9 @@ export default function ManagerApp() {
   );
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<ManagerNotification[]>([]);
+  const notifRef = useRef<HTMLDivElement | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -83,11 +93,51 @@ export default function ManagerApp() {
       });
   }, []);
 
+  // Tải danh sách thông báo thực tế (đơn chờ thanh toán + tin nhắn chờ phản hồi)
+  useEffect(() => {
+    Promise.allSettled([
+      axios.get(`${API_URL}/manager/bookings`),
+      axios.get(`${API_URL}/manager/messages/conversations`),
+    ]).then(([resBookings, resConvs]) => {
+      const items: ManagerNotification[] = [];
+      if (resBookings.status === 'fulfilled' && Array.isArray(resBookings.value.data)) {
+        resBookings.value.data
+          .filter((b: any) => b.status === 'PENDING')
+          .slice(0, 5)
+          .forEach((b: any) => {
+            items.push({
+              id: `booking-${b.bookingID}`,
+              title: `Đơn #${b.bookingID} chờ xác nhận`,
+              detail: `${b.nameOfCustomer || 'Khách hàng'} · Phòng ${b.roomNumber || '—'}`,
+              targetPage: 'Quản lý đặt phòng',
+            });
+          });
+      }
+      if (resConvs.status === 'fulfilled' && Array.isArray(resConvs.value.data)) {
+        resConvs.value.data
+          .filter((c: any) => c.status === 'WAITING_FOR_REPLY' || (c.unreadCount || 0) > 0)
+          .slice(0, 5)
+          .forEach((c: any) => {
+            items.push({
+              id: `conv-${c.conversationID}`,
+              title: `Tin nhắn từ ${c.customerName || 'Khách hàng'}`,
+              detail: c.lastMessage || 'Đang chờ phản hồi',
+              targetPage: 'Tin nhắn khách hàng',
+            });
+          });
+      }
+      setNotifications(items);
+    });
+  }, [refreshKey, page]);
+
   // Đóng menu dropdown ở góc trên phải khi bấm ra ngoài
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (!menuRef.current?.contains(e.target as Node)) {
         setMenuOpen(false);
+      }
+      if (!notifRef.current?.contains(e.target as Node)) {
+        setNotifOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -127,17 +177,19 @@ export default function ManagerApp() {
       case 'Quản lý đặt phòng':
         return <ReservationsScreen open={setDrawer as any} refreshKey={refreshKey} toast={showToast} />;
       case 'Quản lý phòng':
-        return <RoomsScreen openForm={setForm} openReservation={setDrawer} toast={showToast} refreshKey={refreshKey} />;
+        return <RoomsScreen openReservation={setDrawer} toast={showToast} refreshKey={refreshKey} />;
       case 'Quản lý khách hàng':
-        return <CustomersScreen openForm={setForm} />;
+        return <CustomersScreen toast={showToast} />;
       case 'Quản lý dịch vụ':
-        return <ServicesScreen openForm={setForm} />;
+        return <ServicesScreen toast={showToast} />;
       case 'Quản lý voucher':
-        return <VouchersScreen openForm={setForm} />;
+        return <VouchersScreen toast={showToast} />;
       case 'Tin nhắn khách hàng':
         return <MessagesScreen />;
       case 'Báo cáo thống kê':
         return <ReportsScreen />;
+      case 'Nội dung & Banner':
+        return <ContentScreen toast={showToast} />;
       case 'Nhật ký hoạt động':
         return <LogsScreen />;
       case 'Thông tin cá nhân':
@@ -219,10 +271,44 @@ export default function ManagerApp() {
           </div>
 
           <div className="top-actions">
-            <button className="notification" title="Thông báo">
-              <Icon name="bell" />
-              <i />
-            </button>
+            <div className="manager-menu-wrap" ref={notifRef}>
+              <button
+                type="button"
+                className="notification"
+                title="Thông báo"
+                aria-expanded={notifOpen}
+                onClick={() => setNotifOpen((prev) => !prev)}
+              >
+                <Icon name="bell" />
+                {notifications.length > 0 && <i />}
+              </button>
+
+              {notifOpen && (
+                <div className="manager-dropdown" style={{ width: 310, padding: '8px 0' }}>
+                  <div style={{ padding: '6px 14px 8px', borderBottom: '1px solid #e2e8f0', fontSize: 12, fontWeight: 700, color: '#16382d' }}>
+                    Thông báo cần xử lý ({notifications.length})
+                  </div>
+                  {notifications.length === 0 ? (
+                    <div style={{ padding: '14px', fontSize: 12.5, color: '#64748b', textAlign: 'center' }}>
+                      Không có đơn chờ hoặc tin nhắn mới.
+                    </div>
+                  ) : notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => {
+                        setPage(n.targetPage);
+                        setNotifOpen(false);
+                      }}
+                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}
+                    >
+                      <span style={{ fontWeight: 600, fontSize: 12.5 }}>{n.title}</span>
+                      <small style={{ color: '#64748b', fontSize: 11.5 }}>{n.detail}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="manager-menu-wrap" ref={menuRef}>
               <button
                 type="button"
@@ -270,14 +356,6 @@ export default function ManagerApp() {
           close={() => setDrawer(null)}
           toast={showToast}
           onRefresh={() => setRefreshKey((k) => k + 1)}
-        />
-      )}
-
-      {form && (
-        <FormModal
-          title={form}
-          close={() => setForm('')}
-          toast={showToast}
         />
       )}
 

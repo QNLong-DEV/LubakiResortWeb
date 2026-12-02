@@ -19,6 +19,7 @@ import {
     findConflict,
 } from '../utils/editBookingPolicy';
 import { addDays, countNights, getToday } from '../utils/roomAvailability';
+import { calculateRoomStayTotal } from '../../shared/roomPricing';
 import { formatDate, formatPrice } from '../utils/format';
 import { bookingStatusLabels, formatBookingCode, getOrderCosts } from '../utils/bookingFormat';
 import { EMAIL_PATTERN, PHONE_PATTERN } from '../utils/validators';
@@ -48,7 +49,7 @@ const toRoomRow = (room, catalog) => {
         roomId: room.roomId,
         code: room.id ?? info?.code,
         name: room.name ?? info?.name,
-        pricePerNight: Number(room.pricePerNight ?? info?.basePrice ?? 0),
+        pricePerNight: Number(info?.basePrice ?? room.pricePerNight ?? 0),
         typeName: info?.typeName ?? '',
         floorLabel: info?.floorLabel ?? '',
         maxCapacity: info?.maxCapacity ?? null,
@@ -480,8 +481,8 @@ const EditBookingForm = ({ order, accountId }) => {
                                         <StatusNote status={status} />
                                     </div>
                                     <div className="edit-room-side">
-                                        <span>{formatPrice(room.pricePerNight)} × {nights} đêm</span>
-                                        <strong>{formatPrice(room.pricePerNight * nights)}</strong>
+                                        <span>{formatPrice(room.pricePerNight)} × {nights} đêm (QTA-05)</span>
+                                        <strong>{formatPrice(calculateRoomStayTotal(room.pricePerNight, checkIn, checkOut).total)}</strong>
                                         <div className="edit-room-actions">
                                             {status?.conflict && (
                                                 <button type="button" className="edit-btn-swap" onClick={() => setSwapRoom(room)}>

@@ -8,12 +8,15 @@ import { API_URL } from '../utils/managerAuth';
 export function CustomerDrawer({
   customer,
   close,
+  toast,
   onStatusChange
 }: {
   customer: CustomerDTO;
   close: () => void;
+  toast?: (msg: string) => void;
   onStatusChange: () => void;
 }) {
+  const notify = toast || ((msg: string) => alert(msg));
   const [bookings, setBookings] = useState<BookingDTO[]>([]);
   const [loadingBookings, setLoadingBookings] = useState<boolean>(true);
   const [isEditing, setIsEditing] = useState<boolean>(false);
@@ -61,7 +64,15 @@ export function CustomerDrawer({
   // Lưu thông tin sau khi chỉnh sửa
   const handleSave = () => {
     if (!form.firstName.trim() || !form.lastName.trim()) {
-      alert('Vui lòng nhập đầy đủ Họ và Tên!');
+      notify('Vui lòng nhập đầy đủ Họ và Tên!');
+      return;
+    }
+    if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+      notify('Email không đúng định dạng!');
+      return;
+    }
+    if (form.phone.trim() && !/^0\d{9}$/.test(form.phone.trim())) {
+      notify('Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0!');
       return;
     }
     setSaving(true);
@@ -74,31 +85,30 @@ export function CustomerDrawer({
       dateBorn: form.dateBorn || null
     })
       .then(() => {
-        alert('Cập nhật thông tin khách hàng thành công!');
+        notify('Cập nhật thông tin khách hàng thành công!');
         setIsEditing(false);
         onStatusChange();
       })
       .catch(err => {
         console.error('Lỗi cập nhật khách hàng:', err);
-        alert(err.response?.data?.message || 'Không thể lưu thay đổi!');
+        notify(err.response?.data?.message || 'Không thể lưu thay đổi!');
       })
       .finally(() => setSaving(false));
   };
 
-  // Xử lý nút Khóa / Mở khóa nhanh
-  const handleToggleLock = () => {
-    const nextStatus = customer.status === 'ACTIVE' ? 'BANNED' : 'ACTIVE';
-    const confirmMsg = nextStatus === 'BANNED'
-      ? `Bạn có chắc muốn khóa tài khoản của "${customer.customerName}"?`
-      : `Mở khóa tài khoản cho "${customer.customerName}"?`;
-
+  // Đổi nhanh trạng thái tài khoản: Khóa (BANNED) / Vô hiệu hóa (INACTIVE) / Mở khóa (ACTIVE)
+  const handleChangeStatus = (nextStatus: 'ACTIVE' | 'INACTIVE' | 'BANNED', label: string) => {
+    const confirmMsg = `Bạn có chắc muốn ${label} tài khoản "${customer.customerName}"?`;
     if (!window.confirm(confirmMsg)) return;
 
     axios.put(`${API_URL}/manager/customers/${customer.accountID}/status?status=${nextStatus}`)
-      .then(() => onStatusChange())
+      .then(() => {
+        notify(`Đã ${label} tài khoản khách hàng.`);
+        onStatusChange();
+      })
       .catch(err => {
         console.error('Lỗi đổi trạng thái:', err);
-        alert('Không thể cập nhật trạng thái tài khoản!');
+        notify(err.response?.data?.message || 'Không thể cập nhật trạng thái tài khoản!');
       });
   };
 
@@ -161,6 +171,7 @@ export function CustomerDrawer({
                 <select value={form.gender} onChange={e => updateForm('gender', e.target.value)}>
                   <option value="MALE">Nam</option>
                   <option value="FEMALE">Nữ</option>
+                  <option value="OTHER">Khác</option>
                 </select>
               </label>
 
@@ -271,14 +282,32 @@ export function CustomerDrawer({
           ) : (
             <>
               <Button tone="primary" onClick={() => setIsEditing(true)}>
-                ✏️ Chỉnh sửa hồ sơ
+                Chỉnh sửa hồ sơ
               </Button>
-              <Button
-                tone={customer.status === 'ACTIVE' ? 'danger' : 'primary'}
-                onClick={handleToggleLock}
-              >
-                {customer.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa'}
-              </Button>
+              {customer.status !== 'INACTIVE' && (
+                <Button
+                  tone="secondary"
+                  onClick={() => handleChangeStatus('INACTIVE', 'vô hiệu hóa')}
+                >
+                  Vô hiệu hóa
+                </Button>
+              )}
+              {customer.status !== 'BANNED' && (
+                <Button
+                  tone="danger"
+                  onClick={() => handleChangeStatus('BANNED', 'khóa')}
+                >
+                  Khóa tài khoản
+                </Button>
+              )}
+              {customer.status !== 'ACTIVE' && (
+                <Button
+                  tone="primary"
+                  onClick={() => handleChangeStatus('ACTIVE', 'mở khóa')}
+                >
+                  Mở khóa
+                </Button>
+              )}
               <Button tone="secondary" onClick={close}>Đóng</Button>
             </>
           )}

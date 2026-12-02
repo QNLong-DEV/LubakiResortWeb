@@ -10,6 +10,7 @@ public final class ChatTopics {
 
     public static final String CONVERSATION_PREFIX = "/topic/conversations/";
     public static final String CUSTOMER_PREFIX = "/topic/customers/";
+    public static final String MANAGER_CONVERSATIONS = "/topic/manager/conversations";
 
     private ChatTopics() {
     }

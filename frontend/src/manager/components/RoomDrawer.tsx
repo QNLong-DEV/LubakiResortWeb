@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { RoomDetailDTO } from '../types';
 import { Button, Badge } from './UI';
-import { getRoomThumbnail } from '../screens/RoomsScreen';
+import { getRoomThumbnail, resolveRoomImageUrl } from '../screens/RoomsScreen';
 import { ROOM_STATUS, statusMeta, statusOptions } from '../statuses';
 import { API_URL, getErrorMessage } from '../utils/managerAuth';
 
@@ -29,26 +29,39 @@ export function RoomDrawer({
   const [isEditing, setIsEditing] = useState(false);
   const [roomNumber, setRoomNumber] = useState('');
   const [roomName, setRoomName] = useState('');
+  const [roomTypeId, setRoomTypeId] = useState<number | undefined>(undefined);
+  const [roomTypes, setRoomTypes] = useState<{ id: number; name: string }[]>([]);
   const [basePrice, setBasePrice] = useState<number>(0);
   const [status, setStatus] = useState('ACTIVE');
   const [imageUrl, setImageUrl] = useState('');
+  const [gallery, setGallery] = useState<{ id: number; imgUrl: string }[]>([]);
+  const [newPhotoUrl, setNewPhotoUrl] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Gọi API lấy dữ liệu chi tiết phòng từ backend
+  const resetFormFromDetail = (data: RoomDetailDTO) => {
+    setRoomNumber(data.roomNumber || '');
+    setRoomName(data.roomName || '');
+    setRoomTypeId(data.roomTypeID);
+    setBasePrice(data.basePrice || 0);
+    setStatus(data.status || 'ACTIVE');
+    setImageUrl(data.imageUrl || '');
+    setDescription(data.description || '');
+  };
+
+  // Gọi API lấy dữ liệu chi tiết phòng và album ảnh từ backend
   const fetchDetail = () => {
     setLoading(true);
     setError('');
-    axios.get<RoomDetailDTO>(`${API_URL}/manager/rooms/${roomId}`)
-      .then(res => {
+    Promise.all([
+      axios.get<RoomDetailDTO>(`${API_URL}/manager/rooms/${roomId}`),
+      axios.get<{ id: number; imgUrl: string }[]>(`${API_URL}/manager/rooms/${roomId}/images`).catch(() => ({ data: [] })),
+    ])
+      .then(([res, imgRes]) => {
         setDetail(res.data);
-        // Nạp sẵn dữ liệu vào form chỉnh sửa
-        setRoomNumber(res.data.roomNumber || '');
-        setRoomName(res.data.roomName || '');
-        setBasePrice(res.data.basePrice || 0);
-        setStatus(res.data.status || 'ACTIVE');
-        setImageUrl(res.data.imageUrl || '');
-        setDescription(res.data.description || '');
+        setGallery(Array.isArray(imgRes.data) ? imgRes.data : []);
+        resetFormFromDetail(res.data);
       })
       .catch(err => {
         console.error('Lỗi tải chi tiết phòng:', err);
@@ -56,6 +69,75 @@ export function RoomDrawer({
       })
       .finally(() => setLoading(false));
   };
+
+  // Tải file ảnh từ máy lên server, rồi gắn vào album phòng (hoặc ô ảnh chính khi đang sửa)
+  const handleUploadRoomFile = async (file: File, addToGallery: boolean) => {
+    setUploadingPhoto(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const uploadRes = await axios.post<{ imgUrl: string }>(`${API_URL}/manager/rooms/upload-image`, formData);
+      const uploadedUrl = uploadRes.data?.imgUrl;
+      if (!uploadedUrl) return;
+
+      if (addToGallery) {
+        const saved = await axios.post<{ id: number; imgUrl: string }>(`${API_URL}/manager/rooms/${roomId}/images`, {
+          imgUrl: uploadedUrl,
+        });
+        setGallery(prev => [...prev, saved.data]);
+        toast('Đã thêm ảnh mới vào album phòng!');
+        onSuccess();
+      } else {
+        setImageUrl(uploadedUrl);
+        toast('Đã tải ảnh lên, bấm "Lưu thay đổi" để cập nhật.');
+      }
+    } catch (err) {
+      toast(getErrorMessage(err, 'Không thể tải ảnh phòng lên.'));
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleAddPhotoByUrl = async () => {
+    const trimmed = newPhotoUrl.trim();
+    if (!trimmed) return;
+    try {
+      const saved = await axios.post<{ id: number; imgUrl: string }>(`${API_URL}/manager/rooms/${roomId}/images`, {
+        imgUrl: trimmed,
+      });
+      setGallery(prev => [...prev, saved.data]);
+      setNewPhotoUrl('');
+      toast('Đã thêm ảnh vào album phòng!');
+      onSuccess();
+    } catch (err) {
+      toast(getErrorMessage(err, 'Không thể thêm ảnh phòng.'));
+    }
+  };
+
+  const handleDeleteGalleryPhoto = async (imageId: number) => {
+    if (!window.confirm('Bạn có chắc muốn xóa ảnh này khỏi album phòng?')) return;
+    try {
+      await axios.delete(`${API_URL}/manager/rooms/${roomId}/images/${imageId}`);
+      setGallery(prev => prev.filter(item => item.id !== imageId));
+      toast('Đã xóa ảnh phòng.');
+      onSuccess();
+    } catch (err) {
+      toast(getErrorMessage(err, 'Không thể xóa ảnh phòng.'));
+    }
+  };
+
+  useEffect(() => {
+    axios.get(`${API_URL}/manager/rooms/room-types`)
+      .then(res => {
+        if (Array.isArray(res.data)) {
+          setRoomTypes(res.data.map((rt: any) => ({
+            id: Number(rt.id ?? rt.roomTypeID),
+            name: String(rt.name ?? rt.typeName ?? ''),
+          })));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (roomId) {
@@ -74,6 +156,12 @@ export function RoomDrawer({
       toast('Vui lòng nhập đơn giá hợp lệ!');
       return;
     }
+    if (detail && status !== detail.status) {
+      const nextLabel = statusMeta(ROOM_STATUS, status).label;
+      if (!window.confirm(`Xác nhận chuyển trạng thái phòng ${detail.roomNumber} sang "${nextLabel}"?`)) {
+        return;
+      }
+    }
 
     setSubmitting(true);
     axios.put(`${API_URL}/manager/rooms/${roomId}`, {
@@ -84,7 +172,7 @@ export function RoomDrawer({
       imageUrl: imageUrl.trim() || null,
       description: description.trim(),
       floorId: detail?.floorID,
-      roomTypeId: detail?.roomTypeID
+      roomTypeId: roomTypeId ?? detail?.roomTypeID
     })
       .then(() => {
         toast('Cập nhật thông tin phòng thành công!');
@@ -99,9 +187,13 @@ export function RoomDrawer({
       .finally(() => setSubmitting(false));
   };
 
-  // Đổi trạng thái nhanh 1-chạm (vd: Sẵn sàng <-> Bảo trì)
+  // Đổi trạng thái nhanh 1-chạm (có xác nhận theo SD-11 & UC39)
   const handleQuickStatus = (newStatus: string, msg: string) => {
     if (!detail) return;
+    const nextLabel = statusMeta(ROOM_STATUS, newStatus).label;
+    if (!window.confirm(`Bạn có chắc muốn chuyển phòng ${detail.roomNumber} sang "${nextLabel}"?`)) {
+      return;
+    }
     setSubmitting(true);
     axios.put(`${API_URL}/manager/rooms/${roomId}`, {
       roomNumber: detail.roomNumber,
@@ -193,9 +285,9 @@ export function RoomDrawer({
               )}
 
               {/* Ảnh đại diện phòng */}
-              <div style={{ borderRadius: 8, overflow: 'hidden', height: 210, background: '#e2e8f0', marginBottom: 16 }}>
+              <div style={{ borderRadius: 8, overflow: 'hidden', height: 210, background: '#e2e8f0', marginBottom: 12 }}>
                 <img
-                  src={getRoomThumbnail(detail.imageUrl, detail.roomTypeName)}
+                  src={getRoomThumbnail(gallery[0]?.imgUrl || detail.imageUrl, detail.roomTypeName)}
                   alt={detail.roomNumber}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   onError={(e) => {
@@ -203,6 +295,87 @@ export function RoomDrawer({
                   }}
                 />
               </div>
+
+              {/* Album ảnh phòng (UC38) */}
+              <section>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <h3 style={{ margin: 0 }}>Album ảnh phòng ({gallery.length})</h3>
+                  <label
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 6,
+                      border: '1px solid #cbd5e1',
+                      background: '#f8fafc',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: uploadingPhoto ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {uploadingPhoto ? 'Đang tải...' : '+ Tải ảnh từ máy'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={uploadingPhoto}
+                      hidden
+                      onChange={e => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file) handleUploadRoomFile(file, true);
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {gallery.length > 0 ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 10 }}>
+                    {gallery.map(img => (
+                      <div key={img.id} style={{ position: 'relative', borderRadius: 6, overflow: 'hidden', height: 68, border: '1px solid #e2e8f0' }}>
+                        <img
+                          src={resolveRoomImageUrl(img.imgUrl) || getRoomThumbnail(null, detail.roomTypeName)}
+                          alt="Ảnh phòng"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                        <button
+                          type="button"
+                          title="Xóa ảnh"
+                          onClick={() => handleDeleteGalleryPhoto(img.id)}
+                          style={{
+                            position: 'absolute',
+                            top: 4,
+                            right: 4,
+                            width: 20,
+                            height: 20,
+                            borderRadius: '50%',
+                            border: 'none',
+                            background: 'rgba(15, 23, 42, 0.72)',
+                            color: '#fff',
+                            cursor: 'pointer',
+                            fontSize: 12,
+                            lineHeight: '20px',
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ fontSize: 12, color: '#64748b', margin: '0 0 8px' }}>Chưa có ảnh nào trong album.</p>
+                )}
+
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    type="text"
+                    value={newPhotoUrl}
+                    onChange={e => setNewPhotoUrl(e.target.value)}
+                    placeholder="Hoặc dán link ảnh để thêm vào album..."
+                    style={{ flex: 1, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12.5 }}
+                  />
+                  <Button tone="secondary" type="button" onClick={handleAddPhotoByUrl} disabled={!newPhotoUrl.trim()}>
+                    Thêm link
+                  </Button>
+                </div>
+              </section>
 
               {/* Thông tin phòng */}
               <section>
@@ -257,6 +430,15 @@ export function RoomDrawer({
                   Đã dọn dẹp xong
                 </Button>
               )}
+              {detail.status === 'INACTIVE' && (
+                <Button 
+                  tone="secondary" 
+                  onClick={() => handleQuickStatus('ACTIVE', 'Đã mở lại phòng đón khách')}
+                  disabled={submitting}
+                >
+                  Mở lại hoạt động
+                </Button>
+              )}
               <div className="spacer"/>
               <Button onClick={() => setIsEditing(true)}>
                 Chỉnh sửa phòng
@@ -306,6 +488,21 @@ export function RoomDrawer({
                   />
                 </label>
 
+                {roomTypes.length > 0 && (
+                  <label className="wide">
+                    Loại phòng
+                    <select
+                      value={roomTypeId ?? detail.roomTypeID}
+                      onChange={e => setRoomTypeId(Number(e.target.value))}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}
+                    >
+                      {roomTypes.map(rt => (
+                        <option key={rt.id} value={rt.id}>{rt.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
                 <label className="wide">
                   Đơn giá lưu trú (₫ / đêm) *
                   <input
@@ -319,13 +516,41 @@ export function RoomDrawer({
                 </label>
 
                 <label className="wide">
-                  Hình ảnh phòng (URL)
-                  <input
-                    type="url"
-                    value={imageUrl}
-                    onChange={e => setImageUrl(e.target.value)}
-                    placeholder="Dán link ảnh phòng (để trống nếu giữ nguyên)"
-                  />
+                  Hình ảnh chính (URL hoặc tải file)
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      value={imageUrl}
+                      onChange={e => setImageUrl(e.target.value)}
+                      placeholder="Dán link ảnh phòng (để trống nếu giữ nguyên)"
+                      style={{ flex: 1 }}
+                    />
+                    <label
+                      style={{
+                        padding: '8px 12px',
+                        borderRadius: 8,
+                        border: '1px solid #cbd5e1',
+                        background: '#f8fafc',
+                        fontSize: 12.5,
+                        cursor: uploadingPhoto ? 'not-allowed' : 'pointer',
+                        whiteSpace: 'nowrap',
+                        margin: 0,
+                      }}
+                    >
+                      {uploadingPhoto ? 'Đang tải...' : 'Tải ảnh'}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={uploadingPhoto}
+                        hidden
+                        onChange={e => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (file) handleUploadRoomFile(file, false);
+                        }}
+                      />
+                    </label>
+                  </div>
                 </label>
 
                 <label className="wide">
@@ -341,7 +566,14 @@ export function RoomDrawer({
             </div>
 
             <footer>
-              <Button tone="secondary" type="button" onClick={() => setIsEditing(false)}>
+              <Button
+                tone="secondary"
+                type="button"
+                onClick={() => {
+                  if (detail) resetFormFromDetail(detail);
+                  setIsEditing(false);
+                }}
+              >
                 Hủy bỏ
               </Button>
               <div className="spacer"/>

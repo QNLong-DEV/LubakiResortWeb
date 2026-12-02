@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Button } from './UI';
 import { CustomerDTO } from '../types';
 import { API_URL, getErrorMessage, toLocalDateString } from '../utils/managerAuth';
+import { calculateRoomStayTotal } from '../../shared/roomPricing';
 
 interface RoomOption {
   id: number;
@@ -104,10 +105,9 @@ export function CreateBookingModal({
   }, []);
 
   const selectedRoom = rooms.find(r => r.id === roomId) || rooms[0];
-  const checkInTime = new Date(checkInDate).getTime();
-  const checkOutTime = new Date(checkOutDate).getTime();
-  const nights = Math.max(1, Math.round((checkOutTime - checkInTime) / 86400000));
-  const estimatedRoomTotal = (selectedRoom?.basePrice || 0) * nights;
+  const stayPrice = calculateRoomStayTotal(selectedRoom?.basePrice || 0, checkInDate, checkOutDate);
+  const nights = Math.max(1, stayPrice.nights);
+  const estimatedRoomTotal = stayPrice.total || (selectedRoom?.basePrice || 0) * nights;
   const estimatedVat = Math.round(estimatedRoomTotal * 0.08);
   const estimatedGrandTotal = estimatedRoomTotal + estimatedVat;
 
@@ -308,9 +308,16 @@ export function CreateBookingModal({
                 <b style={{ color: '#0f172a' }}>Phòng {selectedRoom?.roomNumber} - {selectedRoom?.roomName}</b>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 13 }}>
-                <span style={{ color: '#64748b' }}>Đơn giá lưu trú:</span>
-                <span style={{ color: '#0f172a' }}>{Number(selectedRoom?.basePrice || 0).toLocaleString('vi-VN')} đ × {nights} đêm</span>
+                <span style={{ color: '#64748b' }}>
+                  Tiền phòng ({nights} đêm · giá gốc {Number(selectedRoom?.basePrice || 0).toLocaleString('vi-VN')} đ):
+                </span>
+                <span style={{ color: '#0f172a' }}>{estimatedRoomTotal.toLocaleString('vi-VN')} đ</span>
               </div>
+              {(stayPrice.hasWeekend || stayPrice.hasHoliday) && (
+                <div style={{ fontSize: 11.5, color: '#b45309', marginBottom: 6 }}>
+                  Đã áp dụng phụ thu theo ngày (QTA-05): {[stayPrice.hasWeekend && 'Cuối tuần T6–CN 120%', stayPrice.hasHoliday && 'Ngày lễ 150%'].filter(Boolean).join(', ')}.
+                </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 13 }}>
                 <span style={{ color: '#64748b' }}>Thuế & Phí dịch vụ (VAT 8%):</span>
                 <span style={{ color: '#64748b' }}>{estimatedVat.toLocaleString('vi-VN')} đ</span>

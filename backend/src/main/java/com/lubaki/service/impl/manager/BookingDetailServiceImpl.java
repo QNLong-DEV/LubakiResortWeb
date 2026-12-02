@@ -17,6 +17,7 @@ import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.service.BookingDetailService;
 import com.lubaki.service.impl.BookingQuoteServiceImpl;
 import com.lubaki.service.manager.ActivityLogManagerService;
+import com.lubaki.util.RoomPriceCalculator;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -51,7 +52,11 @@ public class BookingDetailServiceImpl implements BookingDetailService {
 
     @Override
     public BookingDetailDTO getById(Integer id) {
-        return bookingDetailRepository.findByIdBookId(id);
+        BookingDetailDTO dto = bookingDetailRepository.findByIdBookId(id);
+        if (dto == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi tiết đơn đặt phòng #" + id);
+        }
+        return dto;
     }
 
     @Transactional
@@ -73,6 +78,11 @@ public class BookingDetailServiceImpl implements BookingDetailService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi tiết phòng của đơn #" + bookingId);
         }
 
+        BookingDetail first = details.get(0);
+        if (booking.getStatus() == BookingStatus.CHECKED_IN && !checkInDate.equals(first.getCheckInDate())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Khách đã nhận phòng, không thể thay đổi ngày nhận phòng.");
+        }
+
         // Kiểm tra trùng lịch với các đơn khác (bỏ qua chính đơn này)
         for (BookingDetail detail : details) {
             if (bookingDetailRepository.existsOverlapExcludingBooking(
@@ -82,12 +92,20 @@ public class BookingDetailServiceImpl implements BookingDetailService {
             }
         }
 
-        BookingDetail first = details.get(0);
         String beforeData = String.format("checkIn=%s %s, checkOut=%s %s",
                 first.getCheckInDate(), first.getCheckInTime(), first.getCheckOutDate(), first.getCheckOutTime());
 
         int updated = bookingDetailRepository.updateCheckInCheckOutTime(checkInDate, checkInTime, checkOutDate, checkOutTime, bookingId);
         if (updated > 0) {
+            // Đồng bộ lại ngày/giờ mới vào các entity đang giữ để không bị ghi đè dữ liệu cũ khi save()
+            long nights = Math.max(1, ChronoUnit.DAYS.between(checkInDate, checkOutDate));
+            for (BookingDetail detail : details) {
+                detail.setCheckInDate(checkInDate);
+                detail.setCheckInTime(checkInTime);
+                detail.setCheckOutDate(checkOutDate);
+                detail.setCheckOutTime(checkOutTime);
+                detail.setNumberOfNight((int) nights);
+            }
             // Tính lại tiền phòng, tổng đơn và hóa đơn theo số đêm mới
             recalculateTotalsAfterDateChange(booking, details, checkInDate, checkOutDate);
 
@@ -105,9 +123,17 @@ public class BookingDetailServiceImpl implements BookingDetailService {
         long nights = Math.max(1, ChronoUnit.DAYS.between(checkInDate, checkOutDate));
         Integer bookingId = booking.getId();
 
-        BigDecimal roomTotal = details.stream()
-                .map(d -> d.getPricePerNight().multiply(BigDecimal.valueOf(nights)))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // QTA-05: tính lại tiền phòng theo từng đêm mới và cập nhật đơn giá trung bình vào BookingDetails
+        BigDecimal roomTotal = BigDecimal.ZERO;
+        for (BookingDetail detail : details) {
+            BigDecimal basePrice = detail.getRoom() != null && detail.getRoom().getBasePrice() != null
+                    ? detail.getRoom().getBasePrice()
+                    : detail.getPricePerNight();
+            BigDecimal lineTotal = RoomPriceCalculator.calculateRoomTotal(basePrice, checkInDate, checkOutDate);
+            detail.setPricePerNight(RoomPriceCalculator.averagePricePerNight(lineTotal, nights));
+            bookingDetailRepository.save(detail);
+            roomTotal = roomTotal.add(lineTotal);
+        }
 
         BigDecimal serviceTotal = bookingServiceRepository.findByBooking_IdInOrderByIdAsc(List.of(bookingId)).stream()
                 .map(s -> s.getUnitPrice().multiply(BigDecimal.valueOf(s.getQuantity())))
@@ -146,25 +172,39 @@ public class BookingDetailServiceImpl implements BookingDetailService {
         }
 
         if (bookingInvoice.getStatus() == InvoiceStatus.PAID) {
-            BigDecimal currentBilled = invoices.stream()
-                    .filter(inv -> inv.getInvoiceType() == InvoiceType.BOOKING || inv.getInvoiceType() == InvoiceType.ADJUSTMENT)
+            // Chỉ tính tổng đã thu (PAID), không cộng dồn hóa đơn chênh lệch UNPAID cũ nếu sửa ngày nhiều lần
+            BigDecimal currentPaid = invoices.stream()
+                    .filter(inv -> (inv.getInvoiceType() == InvoiceType.BOOKING || inv.getInvoiceType() == InvoiceType.ADJUSTMENT)
+                            && inv.getStatus() == InvoiceStatus.PAID)
                     .map(Invoice::getAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal diff = newInvoiceTotal.subtract(currentBilled);
-            if (diff.signum() != 0) {
-                Invoice adjustment = new Invoice();
-                adjustment.setBooking(booking);
-                adjustment.setInvoiceType(InvoiceType.ADJUSTMENT);
-                adjustment.setTaxPercent(taxPercent);
-                adjustment.setAmount(diff);
-                adjustment.setPaymentMethod(PaymentMethod.CASH);
-                adjustment.setStatus(InvoiceStatus.PAID);
-                adjustment.setNote(diff.signum() > 0
-                        ? "Thu thêm chênh lệch khi đổi ngày lưu trú tại quầy"
-                        : "Hoàn lại chênh lệch khi đổi ngày lưu trú tại quầy");
-                adjustment.setCreateAt(LocalDateTime.now());
-                invoiceRepository.save(adjustment);
+            Invoice pendingAdjustment = invoices.stream()
+                    .filter(inv -> inv.getInvoiceType() == InvoiceType.ADJUSTMENT && inv.getStatus() == InvoiceStatus.UNPAID)
+                    .findFirst()
+                    .orElse(null);
+
+            BigDecimal diff = newInvoiceTotal.subtract(currentPaid);
+            if (diff.signum() == 0) {
+                if (pendingAdjustment != null) {
+                    invoiceRepository.delete(pendingAdjustment);
+                }
+                return;
             }
+            Invoice adjustment = pendingAdjustment != null ? pendingAdjustment : new Invoice();
+            adjustment.setBooking(booking);
+            adjustment.setInvoiceType(InvoiceType.ADJUSTMENT);
+            adjustment.setTaxPercent(taxPercent);
+            adjustment.setAmount(diff);
+            adjustment.setPaymentMethod(PaymentMethod.CASH);
+            // Tạo trạng thái UNPAID để lễ tân xác nhận đã thu thêm / đã hoàn tiền tại quầy
+            adjustment.setStatus(InvoiceStatus.UNPAID);
+            adjustment.setNote(diff.signum() > 0
+                    ? "Thu thêm chênh lệch khi đổi ngày lưu trú tại quầy"
+                    : "Hoàn lại chênh lệch khi đổi ngày lưu trú tại quầy");
+            if (adjustment.getCreateAt() == null) {
+                adjustment.setCreateAt(LocalDateTime.now());
+            }
+            invoiceRepository.save(adjustment);
         }
     }
 }

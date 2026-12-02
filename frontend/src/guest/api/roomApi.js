@@ -1,8 +1,17 @@
-import { api } from './client';
+import { api, API_URL } from './client';
 
 // Ảnh dùng khi phòng chưa có ảnh trong database
 const FALLBACK_IMAGE =
     'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=80';
+
+const resolveImageUrl = (url) => {
+    if (!url) return FALLBACK_IMAGE;
+    try {
+        return new URL(url, API_URL).href;
+    } catch {
+        return url;
+    }
+};
 
 // floorNumber 0 là Lối Vào và 5 là Sky Bar, hai không gian chung không có phòng nghỉ
 export const getFloorLabel = (floorNumber) => {
@@ -14,7 +23,7 @@ export const getFloorLabel = (floorNumber) => {
 // Đổi dữ liệu API (CustomerRoomResponse) sang dạng các component đang dùng.
 // available: true/false khi có lọc theo ngày, null khi không lọc.
 export const toRoomView = (room) => {
-    const images = room.images?.length ? room.images : [FALLBACK_IMAGE];
+    const images = room.images?.length ? room.images.map(resolveImageUrl) : [FALLBACK_IMAGE];
     const isAvailable = room.status === 'ACTIVE' && room.available !== false;
 
     return {

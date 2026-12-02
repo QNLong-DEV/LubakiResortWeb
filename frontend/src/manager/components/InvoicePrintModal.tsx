@@ -1,16 +1,21 @@
-import { BookingDetailDTO, ExtraFeeItem } from '../types';
+import { BookingDetailDTO, ExtraFeeItem, InvoiceItem } from '../types';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
 import { Button } from './UI';
 
 interface InvoicePrintModalProps {
   detail: BookingDetailDTO;
   extraFees: ExtraFeeItem[];
+  invoices?: InvoiceItem[];
   close: () => void;
 }
 
 const formatVND = (val?: number | null) => `${Number(val || 0).toLocaleString('vi-VN')} ₫`;
 
-export function InvoicePrintModal({ detail, extraFees, close }: InvoicePrintModalProps) {
+export function InvoicePrintModal({ detail, extraFees, invoices = [], close }: InvoicePrintModalProps) {
+  const grandTotal = Number(detail.grandTotalAmount ?? detail.totalOfBooking ?? 0);
+  const paidAmount = Number(detail.paidAmount ?? 0);
+  const remaining = grandTotal - paidAmount;
+  const adjustments = invoices.filter(inv => inv.invoiceType === 'ADJUSTMENT');
   return (
     <div
       className="overlay print-invoice-overlay"
@@ -91,16 +96,34 @@ export function InvoicePrintModal({ detail, extraFees, close }: InvoicePrintModa
                   </td>
                 </tr>
               ))}
+              {adjustments.map(adj => (
+                <tr key={`adj-${adj.id}`}>
+                  <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1' }}>
+                    Chênh lệch cập nhật đơn #{adj.id}{adj.note ? ` (${adj.note})` : ''}
+                  </td>
+                  <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1', textAlign: 'right' }}>
+                    {formatVND(adj.amount)}
+                  </td>
+                </tr>
+              ))}
               <tr style={{ background: '#f8fafc', fontWeight: 700 }}>
                 <td style={{ padding: '10px', border: '1px solid #cbd5e1' }}>TỔNG THANH TOÁN</td>
                 <td style={{ padding: '10px', border: '1px solid #cbd5e1', textAlign: 'right', color: '#16382d', fontSize: 15 }}>
-                  {formatVND(detail.grandTotalAmount ?? detail.totalOfBooking)}
+                  {formatVND(grandTotal)}
                 </td>
               </tr>
               <tr>
                 <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1' }}>Đã thanh toán</td>
                 <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1', textAlign: 'right', color: '#059669' }}>
-                  <b>{formatVND(detail.paidAmount)}</b>
+                  <b>{formatVND(paidAmount)}</b>
+                </td>
+              </tr>
+              <tr>
+                <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1' }}>
+                  {remaining < 0 ? 'Chênh lệch cần hoàn lại khách' : 'Còn phải thanh toán'}
+                </td>
+                <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1', textAlign: 'right', color: remaining === 0 ? '#059669' : '#dc2626' }}>
+                  <b>{formatVND(Math.abs(remaining))}</b>
                 </td>
               </tr>
             </tbody>

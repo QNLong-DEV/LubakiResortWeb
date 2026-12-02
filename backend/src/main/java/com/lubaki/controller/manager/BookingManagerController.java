@@ -5,27 +5,25 @@ import com.lubaki.dto.BookingCancellationResponse;
 import com.lubaki.dto.BookingDTO;
 import com.lubaki.dto.CustomerOrderResponse;
 import com.lubaki.dto.NoShowRequest;
+import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.BookingCancellationService;
 import com.lubaki.service.BookingService;
+import com.lubaki.util.ImageUploadHelper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/manager/bookings")
@@ -47,9 +45,12 @@ public class BookingManagerController {
     @PostMapping("/{id}/no-show")
     public BookingCancellationResponse recordNoShow(
             @PathVariable("id") Integer id,
-            @Valid @RequestBody NoShowRequest request
+            @Valid @RequestBody NoShowRequest request,
+            @AuthenticationPrincipal CustomUserDetails principal
     ) {
-        return cancellationService.recordNoShow(id, request);
+        // Ưu tiên lấy đúng ID của quản lý đang đăng nhập từ JWT
+        Integer managerId = principal != null ? principal.getAccountId() : request.cancelledBy();
+        return cancellationService.recordNoShow(id, new NoShowRequest(managerId, request.note()));
     }
 
     @GetMapping("/{id}/cancellation")
@@ -78,6 +79,16 @@ public class BookingManagerController {
         return bookingService.getInvoices(id);
     }
 
+    // Xác nhận đã thu thêm hoặc đã hoàn tiền cho hóa đơn chênh lệch (ADJUSTMENT) tại quầy
+    @PutMapping("/{id}/invoices/{invoiceId}/settle")
+    public ResponseEntity<Map<String, String>> settleAdjustmentInvoice(
+            @PathVariable("id") Integer id,
+            @PathVariable("invoiceId") Integer invoiceId
+    ) {
+        bookingService.settleAdjustmentInvoice(id, invoiceId);
+        return ResponseEntity.ok(Map.of("message", "Đã xác nhận xử lý hóa đơn chênh lệch"));
+    }
+
     @GetMapping("/type-of-fees")
     public List<Map<String, Object>> getTypeOfFees() {
         return bookingService.getTypeOfFees();
@@ -93,9 +104,18 @@ public class BookingManagerController {
             @PathVariable("id") Integer id,
             @RequestBody Map<String, Object> body
     ) {
-        Integer typeOfFeeId = Integer.valueOf(body.get("typeOfFeeId").toString());
-        BigDecimal amount = new BigDecimal(body.get("amount").toString());
-        String note = body.getOrDefault("note", "").toString();
+        if (body.get("typeOfFeeId") == null || body.get("amount") == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn loại phí và nhập số tiền.");
+        }
+        Integer typeOfFeeId;
+        BigDecimal amount;
+        try {
+            typeOfFeeId = Integer.valueOf(body.get("typeOfFeeId").toString());
+            amount = new BigDecimal(body.get("amount").toString());
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại phí hoặc số tiền không hợp lệ.");
+        }
+        String note = body.get("note") != null ? body.get("note").toString() : "";
         Object rawImg = body.get("evidenceImgUrl");
         String evidenceImgUrl = rawImg != null ? rawImg.toString() : null;
 
@@ -106,46 +126,37 @@ public class BookingManagerController {
     /** Tải ảnh minh chứng phụ phí (JPG, PNG, WEBP <= 2MB), trả về /uploads/evidence/... */
     @PostMapping(value = "/extra-fees/evidence", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, String>> uploadEvidence(@RequestParam("file") MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn ảnh minh chứng.");
-        }
-        String ext = detectImageExtension(file);
-        if (ext == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ảnh minh chứng chỉ nhận JPG, PNG hoặc WEBP.");
-        }
-        Path dir = Path.of(uploadDir, "evidence").toAbsolutePath().normalize();
-        String fileName = "fee-" + UUID.randomUUID() + "." + ext;
-        try {
-            Files.createDirectories(dir);
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, dir.resolve(fileName));
-            }
-        } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Không lưu được ảnh minh chứng.");
-        }
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("imgUrl", "/uploads/evidence/" + fileName));
-    }
-
-    private static String detectImageExtension(MultipartFile file) {
-        String type = file.getContentType();
-        if ("image/jpeg".equalsIgnoreCase(type)) return "jpg";
-        if ("image/png".equalsIgnoreCase(type)) return "png";
-        if ("image/webp".equalsIgnoreCase(type)) return "webp";
-        return null;
+        String imgUrl = ImageUploadHelper.saveImage(uploadDir, "evidence", "fee", file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("imgUrl", imgUrl));
     }
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> createBooking(@RequestBody Map<String, Object> body) {
-        String name = body.get("nameOfCustomer").toString();
-        String phone = body.getOrDefault("phoneOfCustomer", "").toString();
-        String email = body.getOrDefault("emailOfCustomer", "").toString();
-        Integer roomId = Integer.valueOf(body.get("roomId").toString());
-        LocalDate checkIn = LocalDate.parse(body.get("checkInDate").toString());
-        LocalDate checkOut = LocalDate.parse(body.get("checkOutDate").toString());
-        Integer people = body.containsKey("amountOfPeople") ? Integer.valueOf(body.get("amountOfPeople").toString()) : 2;
-        Integer accountId = body.get("accountId") != null
-                ? Integer.valueOf(body.get("accountId").toString())
-                : null;
+        Object rawName = body.get("nameOfCustomer");
+        Object rawRoomId = body.get("roomId");
+        Object rawCheckIn = body.get("checkInDate");
+        Object rawCheckOut = body.get("checkOutDate");
+        if (rawName == null || rawName.toString().isBlank() || rawRoomId == null || rawCheckIn == null || rawCheckOut == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập đầy đủ tên khách, phòng và ngày lưu trú.");
+        }
+
+        String name = rawName.toString().trim();
+        String phone = body.get("phoneOfCustomer") != null ? body.get("phoneOfCustomer").toString() : "";
+        String email = body.get("emailOfCustomer") != null ? body.get("emailOfCustomer").toString() : "";
+        Integer roomId;
+        LocalDate checkIn;
+        LocalDate checkOut;
+        Integer people;
+        Integer accountId;
+        try {
+            roomId = Integer.valueOf(rawRoomId.toString());
+            checkIn = LocalDate.parse(rawCheckIn.toString());
+            checkOut = LocalDate.parse(rawCheckOut.toString());
+            people = body.get("amountOfPeople") != null ? Integer.valueOf(body.get("amountOfPeople").toString()) : 2;
+            accountId = body.get("accountId") != null ? Integer.valueOf(body.get("accountId").toString()) : null;
+        } catch (RuntimeException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dữ liệu tạo đặt phòng không đúng định dạng.");
+        }
 
         Integer bookingId = bookingService.createBooking(
                 name, phone, email, roomId, checkIn, checkOut, people, accountId);

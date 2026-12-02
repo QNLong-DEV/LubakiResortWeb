@@ -112,22 +112,37 @@ export function ReportsScreen() {
     };
   }, [period, selectedDate]);
 
-  const { current: kpiCurrent, previous: kpiPrevious } = useMemo(
+  const { current: seriesTotals, previous: kpiPrevious } = useMemo(
     () => extractPeriodTotals(series, period, data),
     [series, period, data],
   );
 
+  // Ưu tiên số tổng chính xác (BigDecimal) từ backend StaticsDTO khi có (TV-10)
+  const kpiCurrent = useMemo(
+    () =>
+      data
+        ? {
+            doanhThuBooking: Number(data.doanhThuBooking ?? 0),
+            doanhThuPhuThu: Number(data.doanhThuPhuThu ?? 0),
+            doanhThuPhiPhat: Number(data.doanhThuPhiPhat ?? 0),
+            totalDoanhThu: Number(data.totalDoanhThu ?? 0),
+          }
+        : seriesTotals,
+    [data, seriesTotals],
+  );
+
   const exportStaticsData = useMemo<StaticsDTO | null>(() => {
-    if (series && series.points?.length) {
-      return kpiCurrent;
-    }
-    return data;
-  }, [series, kpiCurrent, data]);
+    return data ?? (series && series.points?.length ? kpiCurrent : null);
+  }, [data, series, kpiCurrent]);
+
+  const hasRevenueData = Number(kpiCurrent.totalDoanhThu || 0) > 0;
 
   const sortedRoomTypeStats = useMemo(
     () => [...roomTypeStats].sort((a, b) => (b.soLuongRoom || 0) - (a.soLuongRoom || 0)),
     [roomTypeStats],
   );
+
+  const hasRoomTypeBookings = sortedRoomTypeStats.some((item) => (item.soLuongRoom || 0) > 0);
 
   const sortedRatingStats = useMemo(
     () =>
@@ -215,6 +230,12 @@ export function ReportsScreen() {
         })}
       </div>
 
+      {!seriesLoading && !hasRevenueData && (
+        <div style={{ padding: '10px 14px', borderRadius: 8, background: '#f8fafc', border: '1px dashed #cbd5e1', color: '#64748b', fontSize: 13 }}>
+          Không có dữ liệu doanh thu trong khoảng thời gian đã chọn.
+        </div>
+      )}
+
       <div className="report-grid">
         <section className="card revenue">
           <div className="section-head">
@@ -251,7 +272,7 @@ export function ReportsScreen() {
               </p>
             </div>
           </div>
-          {sortedRoomTypeStats.length === 0 ? (
+          {!hasRoomTypeBookings ? (
             <p style={{ color: 'var(--muted)', fontStyle: 'italic', fontSize: 13, marginTop: 12 }}>
               Không có dữ liệu đặt phòng trong thời gian này.
             </p>

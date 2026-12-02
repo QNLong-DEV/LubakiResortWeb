@@ -31,15 +31,24 @@ public class ServiceManagerImpl implements ServiceManagerService {
     @Override
     @Transactional
     public ServiceEntity save(ServiceEntity s) {
+        if (s.getServiceName() == null || s.getServiceName().trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên dịch vụ không được để trống.");
+        }
+        if (s.getServicePrice() == null || s.getServicePrice().signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đơn giá dịch vụ phải lớn hơn 0.");
+        }
+        s.setServiceName(s.getServiceName().trim());
         if (s.getStatus() == null) {
             s.setStatus(ServiceStatus.ACTIVE);
         }
-        if (s.getServiceType() != null && s.getServiceType().getId() != null) {
-            TypeOfService type = entityManager.find(TypeOfService.class, s.getServiceType().getId());
-            if (type != null) {
-                s.setServiceType(type);
-            }
+        if (s.getServiceType() == null || s.getServiceType().getId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn loại dịch vụ.");
         }
+        TypeOfService type = entityManager.find(TypeOfService.class, s.getServiceType().getId());
+        if (type == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại dịch vụ không hợp lệ.");
+        }
+        s.setServiceType(type);
         // Lưu trước để nhật ký thao tác có đúng ID dịch vụ vừa tạo
         ServiceEntity saved = serviceRepository.save(s);
         activityLogManagerService.record(actionNameOf(saved.getStatus()), "Dịch vụ #" + saved.getId(),
@@ -60,15 +69,20 @@ public class ServiceManagerImpl implements ServiceManagerService {
     @Override
     @Transactional
     public ServiceEntity update(Integer id, ServiceEntity s) {
-        ServiceEntity existing = serviceRepository.findById(id).orElse(null);
-        if (existing == null) {
-            return null;
-        }
+        ServiceEntity existing = serviceRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy dịch vụ #" + id));
+
         String beforeData = describe(existing);   // dữ liệu trước khi thay đổi, cho nhật ký thao tác
         if (s.getServiceName() != null) {
-            existing.setServiceName(s.getServiceName());
+            if (s.getServiceName().trim().isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên dịch vụ không được để trống.");
+            }
+            existing.setServiceName(s.getServiceName().trim());
         }
         if (s.getServicePrice() != null) {
+            if (s.getServicePrice().signum() <= 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đơn giá dịch vụ phải lớn hơn 0.");
+            }
             existing.setServicePrice(s.getServicePrice());
         }
         if (s.getServiceDescription() != null) {
@@ -79,9 +93,10 @@ public class ServiceManagerImpl implements ServiceManagerService {
         }
         if (s.getServiceType() != null && s.getServiceType().getId() != null) {
             TypeOfService type = entityManager.find(TypeOfService.class, s.getServiceType().getId());
-            if (type != null) {
-                existing.setServiceType(type);
+            if (type == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại dịch vụ không hợp lệ.");
             }
+            existing.setServiceType(type);
         }
         ServiceEntity updated = serviceRepository.save(existing);
         activityLogManagerService.record(actionNameOf(updated.getStatus()), "Dịch vụ #" + updated.getId(),
@@ -91,7 +106,11 @@ public class ServiceManagerImpl implements ServiceManagerService {
 
     @Override
     public ServiceDTO getByIdManager(Integer id) {
-        return serviceRepository.getByIdManager(id);
+        ServiceDTO dto = serviceRepository.getByIdManager(id);
+        if (dto == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy dịch vụ #" + id);
+        }
+        return dto;
     }
 
     @Override

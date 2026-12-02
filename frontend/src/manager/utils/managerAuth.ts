@@ -1,6 +1,25 @@
+import axios from 'axios';
 import { ManagerAccount } from '../types';
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api';
+
+export const DEFAULT_ROOM_TYPE_GROUPS = ['Standard', 'VIP', 'Luxury', 'President'];
+
+/** Lấy danh sách nhóm loại phòng duy nhất từ backend để dùng cho bộ lọc. */
+export async function fetchRoomTypeGroups(): Promise<string[]> {
+  try {
+    const res = await axios.get(`${API_URL}/manager/rooms/room-types`);
+    if (!Array.isArray(res.data) || res.data.length === 0) {
+      return DEFAULT_ROOM_TYPE_GROUPS;
+    }
+    const groups = res.data
+      .map((item: any) => String(item.name ?? item.typeName ?? '').split(' - ')[0].trim())
+      .filter(Boolean);
+    return groups.length > 0 ? Array.from(new Set(groups)) : DEFAULT_ROOM_TYPE_GROUPS;
+  } catch {
+    return DEFAULT_ROOM_TYPE_GROUPS;
+  }
+}
 
 export const DEFAULT_MANAGER_ID = 18;
 
@@ -52,6 +71,18 @@ export function getManagerAvatarUrl(account?: Partial<ManagerAccount> | null): s
 
 export function getErrorMessage(error: any, fallback: string): string {
   return error?.response?.data?.message || fallback;
+}
+
+/** Bỏ dấu tiếng Việt để tìm kiếm không phân biệt dấu và chữ hoa/thường. */
+export function removeAccents(str?: string | null): string {
+  if (!str) return '';
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .trim();
 }
 
 /** Trả về ngày dạng yyyy-MM-dd theo giờ máy hiện tại (tránh lệch múi giờ UTC của toISOString) */

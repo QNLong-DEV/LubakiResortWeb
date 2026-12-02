@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { api, API_URL } from '../api/client';
 import '../styles/LandingHero.css';
 
 // Câu giới thiệu chạy lần lượt trên banner (cả khi có video lẫn khi dùng slideshow ảnh)
@@ -62,20 +63,41 @@ const PlayIcon = () => (
 );
 
 const LandingHero = () => {
+    const [slides, setSlides] = useState(heroSlides);
     const [currentSlide, setCurrentSlide] = useState(0);
     const [useVideo, setUseVideo] = useState(shouldUseVideo);
     const [userPaused, setUserPaused] = useState(false);
     const videoRef = useRef(null);
     const cardRef = useRef(null);
 
+    // Tải thêm banner khuyến mãi thật từ backend (nếu có) ghép vào slideshow trang chủ
+    useEffect(() => {
+        api.get('/banners')
+            .then(({ data }) => {
+                if (!Array.isArray(data)) return;
+                const realBanners = data
+                    .filter((b) => b.imgUrl && !String(b.imgUrl).includes('example.com'))
+                    .map((b) => ({
+                        image: new URL(b.imgUrl, API_URL).href,
+                        subtitle: b.voucherCode ? `ƯU ĐÃI ${b.voucherCode}` : 'ƯU ĐÃI ĐẶC BIỆT',
+                        title: 'Lubaki',
+                        desc: b.discountPercent ? `GIẢM NGAY ${b.discountPercent}% KHI ĐẶT PHÒNG TRỰC TUYẾN` : 'TRẢI NGHIỆM KỲ NGHỈ ĐẲNG CẤP 5 SAO',
+                    }));
+                if (realBanners.length > 0) {
+                    setSlides([...realBanners, ...heroSlides]);
+                }
+            })
+            .catch(() => {});
+    }, []);
+
     // Đổi câu giới thiệu (và ảnh nền khi không có video) mỗi 5 giây
     useEffect(() => {
         const slideInterval = setInterval(() => {
-            setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+            setCurrentSlide((prev) => (prev + 1) % slides.length);
         }, SLIDE_MS);
         // Xóa bộ đếm khi người dùng tự bấm chuyển hoặc khi rời trang
         return () => clearInterval(slideInterval);
-    }, [currentSlide]);
+    }, [currentSlide, slides.length]);
 
     // Trình duyệt chỉ cho tự phát video đã tắt tiếng. React không ghi thuộc tính muted vào thẻ <video>
     // lúc tải trang, nên ép tắt tiếng bằng code rồi mới gọi play(). Vẫn bị chặn thì hiện nút ▶ để khách tự bấm.
@@ -119,7 +141,7 @@ const LandingHero = () => {
         }
     };
 
-    const slide = heroSlides[currentSlide];
+    const slide = slides[currentSlide % slides.length] ?? heroSlides[0];
 
     return (
         <section className="landing-hero" id="home">
@@ -172,7 +194,7 @@ const LandingHero = () => {
 
             {/* Dots phân trang: đổi câu giới thiệu (và ảnh khi không có video) */}
             <div className="slider-dots">
-                {heroSlides.map((_, index) => (
+                {slides.map((_, index) => (
                     <span
                         key={index}
                         className={`dot ${currentSlide === index ? 'active' : ''}`}

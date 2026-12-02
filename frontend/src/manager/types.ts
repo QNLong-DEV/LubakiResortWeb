@@ -7,6 +7,7 @@ export type Page =
   | 'Quản lý voucher'
   | 'Tin nhắn khách hàng'
   | 'Báo cáo thống kê'
+  | 'Nội dung & Banner'
   | 'Nhật ký hoạt động'
   | 'Thông tin cá nhân';
 
@@ -20,7 +21,7 @@ export interface ManagerAccount {
   phone?: string | null;
   email?: string | null;
   dateBorn?: string | null;
-  gender?: 'MALE' | 'FEMALE' | '' | null;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER' | '' | null;
   avatarUrl?: string | null;
   createdAt?: string | null;
 }
@@ -211,6 +212,10 @@ export interface ChatMessageDTO {
   accountID: number;
   senderName: string;
   senderRole: 'CUSTOMER' | 'MANAGER' | string;
+  timeChangeRequestId?: number | null;
+  timeChangeType?: string | null;
+  timeChangeTime?: string | null;
+  timeChangeStatus?: 'PENDING' | 'APPROVED' | 'DECLINED' | string | null;
 }
 
 export interface CustomerDTO {
@@ -250,6 +255,7 @@ export interface VoucherDTO {
   endAt: string;
   usageLimit?: number;
   usageCount?: number;
+  used?: boolean;
   status: 'UPCOMING' | 'ACTIVE' | 'EXPIRED' | 'DISABLED' | string;
   createdAt?: string;
 }

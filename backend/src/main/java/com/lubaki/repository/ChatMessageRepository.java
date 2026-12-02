@@ -25,9 +25,14 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Intege
             cm.createdAt AS createdAt,
             cm.accountID AS accountID,
             TRIM(CONCAT(COALESCE(a.firstName, ''), ' ', COALESCE(a.lastName, ''))) AS senderName,
-            a.role AS senderRole
+            a.role AS senderRole,
+            tcr.requestID AS timeChangeRequestId,
+            tcr.type AS timeChangeType,
+            TIME_FORMAT(tcr.requestedTime, '%H:%i') AS timeChangeTime,
+            tcr.status AS timeChangeStatus
         FROM ChatMessages cm
         JOIN Accounts a ON cm.accountID = a.accountID
+        LEFT JOIN TimeChangeRequests tcr ON tcr.messageID = cm.messageID
         WHERE cm.conversationID = :conversationId
         ORDER BY cm.createdAt ASC, cm.messageID ASC
         """, nativeQuery = true)

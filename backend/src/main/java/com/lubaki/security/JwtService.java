@@ -61,6 +61,10 @@ public class JwtService {
         return parseClaims(token).get("accountId", Integer.class);
     }
 
+    public Date extractExpiration(String token) throws JwtException {
+        return parseClaims(token).getExpiration();
+    }
+
     private Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(key)

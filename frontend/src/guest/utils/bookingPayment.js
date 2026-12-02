@@ -1,4 +1,5 @@
-import { countNights, defaultStay, getStayStatus } from './roomAvailability';
+import { defaultStay, getStayStatus } from './roomAvailability';
+import { calculateRoomStayTotal } from '../../shared/roomPricing';
 import { formatPrice } from './format';
 
 export const TAX_PERCENT = 8;
@@ -31,9 +32,9 @@ export const getRoomProblem = (room) => {
     return status.type === 'error' ? status.message : '';
 };
 
-// Phòng chưa đặt được thì chưa tính vào đơn
+// Phòng chưa đặt được thì chưa tính vào đơn (áp dụng giá theo ngày QTA-05)
 export const getRoomCost = (room) =>
-    getRoomProblem(room) ? 0 : room.pricePerNight * countNights(room.checkIn, room.checkOut);
+    getRoomProblem(room) ? 0 : calculateRoomStayTotal(room.pricePerNight, room.checkIn, room.checkOut).total;
 
 // Ô số lượng có thể đang trống khi khách gõ, lúc đó tạm tính là 0
 export const getServiceQuantity = (service) => Math.max(parseInt(service.quantity, 10) || 0, 0);

@@ -4,7 +4,7 @@ import { Search, Badge, ListPage, Pagination, Button } from '../components/UI';
 import { BookingDTO } from '../types';
 import { BOOKING_STATUS, statusMeta, statusOptions } from '../statuses';
 import { CreateBookingModal } from '../components/CreateBookingModal';
-import { API_URL } from '../utils/managerAuth';
+import { API_URL, DEFAULT_ROOM_TYPE_GROUPS, fetchRoomTypeGroups, removeAccents } from '../utils/managerAuth';
 import axios from 'axios';
 
 function getStatusTone(status?: string) {
@@ -128,6 +128,7 @@ export function ReservationsScreen({
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [roomTypeFilter, setRoomTypeFilter] = useState('ALL');
+  const [roomTypeGroups, setRoomTypeGroups] = useState<string[]>(DEFAULT_ROOM_TYPE_GROUPS);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [priceRange, setPriceRange] = useState('ALL');
@@ -150,16 +151,9 @@ export function ReservationsScreen({
     fetchBookings();
   }, [refreshKey]);
 
-  const removeAccents = (str: string) => {
-    if (!str) return '';
-    return str
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/đ/g, 'd')
-      .replace(/Đ/g, 'd')
-      .toLowerCase()
-      .trim();
-  };
+  useEffect(() => {
+    fetchRoomTypeGroups().then(setRoomTypeGroups);
+  }, []);
 
   const handleResetFilters = () => {
     setQuery('');
@@ -195,12 +189,12 @@ export function ReservationsScreen({
     }
 
     // 3. Lọc theo ngày check-in từ ngày
-    if (dateFrom && b.checkInDate && b.checkInDate < dateFrom) {
+    if (dateFrom && (!b.checkInDate || b.checkInDate < dateFrom)) {
       return false;
     }
 
     // 4. Lọc theo ngày check-out đến ngày
-    if (dateTo && b.checkOutDate && b.checkOutDate > dateTo) {
+    if (dateTo && (!b.checkOutDate || b.checkOutDate > dateTo)) {
       return false;
     }
 
@@ -212,8 +206,9 @@ export function ReservationsScreen({
       if (priceRange === 'OVER_8M' && total <= 8000000) return false;
     }
 
-    // 6. Lọc từ khóa tìm kiếm
-    const searchText = `${b.bookingID || ''} ${b.nameOfCustomer || ''} ${b.phoneOfCustomer || ''} ${b.emailOfCustomer || ''} ${b.roomNumber || ''}`;
+    // 6. Lọc từ khóa tìm kiếm (gồm cả mã khách hàng KH-...)
+    const accountCode = b.accountID ? `kh-${b.accountID} ${b.accountID}` : '';
+    const searchText = `${b.bookingID || ''} ${accountCode} ${b.nameOfCustomer || ''} ${b.phoneOfCustomer || ''} ${b.emailOfCustomer || ''} ${b.roomNumber || ''}`;
     return removeAccents(searchText).includes(removeAccents(query));
   });
 
@@ -242,10 +237,9 @@ export function ReservationsScreen({
             style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
           >
             <option value="ALL">Tất cả loại phòng</option>
-            <option value="Standard">Standard</option>
-            <option value="VIP">VIP</option>
-            <option value="Luxury">Luxury</option>
-            <option value="President">President</option>
+            {roomTypeGroups.map(name => (
+              <option key={name} value={name}>{name}</option>
+            ))}
           </select>
 
           {/* Lọc trạng thái */}

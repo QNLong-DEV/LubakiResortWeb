@@ -6,9 +6,17 @@ import com.lubaki.service.impl.CustomerBookingQueryServiceImpl;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import com.lubaki.entity.*;
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.AccountStatus;
 import com.lubaki.enums.BookingStatus;
+import com.lubaki.enums.InvoiceStatus;
+import com.lubaki.enums.InvoiceType;
+import com.lubaki.enums.PaymentMethod;
+import com.lubaki.enums.RefundStatus;
 import com.lubaki.enums.RoomStatus;
 import com.lubaki.dto.BookingDTO;
+import com.lubaki.repository.AccountRepository;
+import com.lubaki.repository.BookingCancellationRepository;
 import com.lubaki.repository.BookingDetailRepository;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.EvidenceImgRepository;
@@ -16,11 +24,15 @@ import com.lubaki.repository.ExtraFeeRepository;
 import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.repository.RoomRepository;
 import com.lubaki.dto.CustomerOrderResponse;
+import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.BookingService;
+import com.lubaki.util.RoomPriceCalculator;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +54,8 @@ public class BookingManagerServiceImpl implements BookingService {
     private final EvidenceImgRepository evidenceImgRepository;
     private final RoomRepository roomRepository;
     private final InvoiceRepository invoiceRepository;
+    private final BookingCancellationRepository bookingCancellationRepository;
+    private final AccountRepository accountRepository;
     private final ActivityLogManagerService activityLogManagerService;
     private final VoucherRepository voucherRepository;
     @PersistenceContext
@@ -56,9 +70,10 @@ public class BookingManagerServiceImpl implements BookingService {
     @Transactional
     public void updateStatus(Integer bookingId, BookingStatus status, String reason) {
         if (status == null) {
-            throw new IllegalArgumentException("Trạng thái đặt phòng không được để trống!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái đặt phòng không được để trống!");
         }
-        Booking booking = bookingRepository.findById(bookingId)
+        // Khóa dòng booking đến hết transaction để tránh xung đột với BookingExpiryJob hoặc thao tác song song
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng #" + bookingId));
 
@@ -77,6 +92,12 @@ public class BookingManagerServiceImpl implements BookingService {
         if (status == BookingStatus.REJECTED && trimmedReason.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập lý do từ chối đơn đặt phòng.");
         }
+        // QTE-05: còn hóa đơn chênh lệch chưa thu/hoàn tiền thì yêu cầu xử lý trước khi Check-out
+        if (status == BookingStatus.CHECKED_OUT && invoiceRepository.existsByBooking_IdAndInvoiceTypeAndStatus(
+                bookingId, InvoiceType.ADJUSTMENT, InvoiceStatus.UNPAID)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Đơn còn hóa đơn chênh lệch chưa thu/hoàn tiền. Vui lòng xác nhận trước khi trả phòng.");
+        }
 
         bookingRepository.updateStatus(bookingId, status.name());
 
@@ -88,6 +109,10 @@ public class BookingManagerServiceImpl implements BookingService {
         if (status == BookingStatus.CHECKED_OUT) {
             billUninvoicedExtraFees(bookingId);
         }
+        // QTF-02: nếu từ chối đơn đã thu tiền (CONFIRMED), ghi nhận hoàn lại 100% số tiền khách đã trả
+        BigDecimal refundAmount = status == BookingStatus.REJECTED
+                ? createRefundIfPaid(booking, trimmedReason)
+                : BigDecimal.ZERO;
 
         // QTB-01: đơn bị hủy / từ chối / hết hạn không tính là đã dùng voucher nên trả lại một lượt.
         // Chỉ trả khi đơn đang giữ lượt (oldStatus thuộc VOUCHER_USED), nên đổi trạng thái nhiều lần cũng không trả hai lần
@@ -100,16 +125,59 @@ public class BookingManagerServiceImpl implements BookingService {
         String desc = trimmedReason.isEmpty()
                 ? "Chuyển trạng thái sang " + status
                 : "Chuyển trạng thái sang " + status + " · Lý do: " + trimmedReason;
+        if (refundAmount.signum() > 0) {
+            desc += " · Ghi nhận hoàn 100%: " + refundAmount + "đ";
+        }
         activityLogManagerService.record(actionNameOf(status), "Đơn #" + bookingId,
                 desc, "status=" + oldStatus, "status=" + status);
     }
 
-    // QTF-02: quy tắc chuyển trạng thái hợp lệ
+    /**
+     * Khi quản lý từ chối đơn đã thanh toán, tạo bản ghi hoàn tiền 100% (không phạt khách)
+     * với trạng thái chờ kế toán hoàn tiền (RefundStatus.PENDING).
+     */
+    private BigDecimal createRefundIfPaid(Booking booking, String reason) {
+        if (bookingCancellationRepository.existsByBooking_Id(booking.getId())) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal paidAmount = invoiceRepository.findByBooking_IdInOrderByIdAsc(List.of(booking.getId())).stream()
+                .filter(inv -> inv.getStatus() == InvoiceStatus.PAID)
+                .map(Invoice::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (paidAmount.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+
+        BookingCancellation cancellation = new BookingCancellation();
+        cancellation.setBooking(booking);
+        cancellation.setCancelledBy(resolveManagerAccount(booking));
+        String fullReason = "Quản lý từ chối: " + reason;
+        cancellation.setReason(fullReason.length() > 255 ? fullReason.substring(0, 255) : fullReason);
+        cancellation.setNote(reason);
+        cancellation.setPenaltyPercent(BigDecimal.ZERO);
+        cancellation.setPenaltyAmount(BigDecimal.ZERO);
+        cancellation.setPaidAmount(paidAmount);
+        cancellation.setRefundAmount(paidAmount);
+        cancellation.setRefundStatus(RefundStatus.PENDING);
+        bookingCancellationRepository.save(cancellation);
+        return paidAmount;
+    }
+
+    private Account resolveManagerAccount(Booking booking) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof CustomUserDetails user) {
+            return accountRepository.findById(user.getAccountId()).orElse(user.getAccount());
+        }
+        return accountRepository.findFirstByRoleAndStatusOrderByIdAsc(AccountRole.MANAGER, AccountStatus.ACTIVE)
+                .orElse(booking.getAccount());
+    }
+
+    // QTF-02: quy tắc chuyển trạng thái hợp lệ (quản lý dùng REJECTED kèm lý do, không dùng CANCELLED)
     private static boolean isValidTransition(BookingStatus from, BookingStatus to) {
         if (from == to) return true;
         return switch (from) {
             case PENDING -> to == BookingStatus.CONFIRMED || to == BookingStatus.REJECTED;
-            case CONFIRMED -> to == BookingStatus.CHECKED_IN || to == BookingStatus.CANCELLED || to == BookingStatus.REJECTED;
+            case CONFIRMED -> to == BookingStatus.CHECKED_IN || to == BookingStatus.REJECTED;
             case CHECKED_IN -> to == BookingStatus.CHECKED_OUT;
             case CHECKED_OUT, CANCELLED, REJECTED, EXPIRED -> false;
         };
@@ -120,6 +188,36 @@ public class BookingManagerServiceImpl implements BookingService {
         return invoiceRepository.findByBooking_IdInOrderByIdAsc(List.of(bookingId)).stream()
                 .map(CustomerBookingQueryServiceImpl::toInvoiceLine)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public void settleAdjustmentInvoice(Integer bookingId, Integer invoiceId) {
+        Invoice invoice = invoiceRepository.findById(invoiceId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn #" + invoiceId));
+
+        if (invoice.getBooking() == null || !invoice.getBooking().getId().equals(bookingId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hóa đơn không thuộc đơn đặt phòng #" + bookingId);
+        }
+        if (invoice.getInvoiceType() != InvoiceType.ADJUSTMENT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ hỗ trợ xác nhận cho hóa đơn chênh lệch (ADJUSTMENT).");
+        }
+        if (invoice.getStatus() == InvoiceStatus.PAID) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Hóa đơn chênh lệch này đã được xử lý trước đó.");
+        }
+
+        invoice.setStatus(InvoiceStatus.PAID);
+        if (invoice.getPaymentMethod() == null) {
+            invoice.setPaymentMethod(PaymentMethod.CASH);
+        }
+        invoiceRepository.save(invoice);
+
+        boolean isRefund = invoice.getAmount() != null && invoice.getAmount().signum() < 0;
+        String action = isRefund ? "Xác nhận đã hoàn tiền chênh lệch" : "Xác nhận đã thu thêm chênh lệch";
+        activityLogManagerService.record(action, "Đơn #" + bookingId,
+                "Hóa đơn #" + invoiceId, "status=UNPAID",
+                "status=PAID, amount=" + invoice.getAmount());
     }
 
     @Override
@@ -211,9 +309,11 @@ public class BookingManagerServiceImpl implements BookingService {
         Integer amountOfPeople,
         Integer accountID
     ) {
-        // Bookings.accountID là NOT NULL: báo lỗi rõ ràng thay vì lỗi SQL
         if (accountID == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tài khoản khách hàng (accountId) cho đơn đặt phòng.");
+        }
+        if (!accountRepository.existsById(accountID)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản khách hàng #" + accountID);
         }
         if (checkInDate == null || checkOutDate == null || !checkOutDate.isAfter(checkInDate)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày trả phòng phải sau ngày nhận phòng.");
@@ -225,6 +325,12 @@ public class BookingManagerServiceImpl implements BookingService {
         if (room.getStatus() != RoomStatus.ACTIVE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phòng hiện đang bảo trì hoặc tạm ngưng, không thể nhận đặt.");
         }
+        if (amountOfPeople != null && room.getRoomType() != null
+                && room.getRoomType().getMaxCapacity() != null
+                && amountOfPeople > room.getRoomType().getMaxCapacity()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Số lượng khách vượt quá sức chứa tối đa của phòng (" + room.getRoomType().getMaxCapacity() + " khách).");
+        }
         if (bookingDetailRepository.existsOverlap(roomId, checkInDate, checkOutDate)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Phòng này đã có khách đặt trong khoảng thời gian đã chọn.");
         }
@@ -233,13 +339,14 @@ public class BookingManagerServiceImpl implements BookingService {
         long nights = ChronoUnit.DAYS.between(checkInDate, checkOutDate);
         int numberOfNight = (int) nights;
 
-        // tính số đêm * giá phòng 1 đêm
-        BigDecimal pricePerNight = room.getBasePrice() != null
+        // QTA-05: tính tổng tiền phòng theo từng đêm (ngày thường 100%, T6-CN 120%, lễ/Tết 150%)
+        BigDecimal basePrice = room.getBasePrice() != null
                 ? room.getBasePrice()
                 : new BigDecimal("1000000");
 
         // Bookings lưu giá trị chưa thuế, hóa đơn đặt phòng lưu số tiền đã gồm thuế
-        BigDecimal roomCost = pricePerNight.multiply(BigDecimal.valueOf(numberOfNight));
+        BigDecimal roomCost = RoomPriceCalculator.calculateRoomTotal(basePrice, checkInDate, checkOutDate);
+        BigDecimal pricePerNight = RoomPriceCalculator.averagePricePerNight(roomCost, numberOfNight);
 
         BigDecimal invoiceAmount = roomCost
                 .multiply(BigDecimal.valueOf(100).add(BookingQuoteServiceImpl.TAX_PERCENT))

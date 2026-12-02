@@ -6,7 +6,7 @@ import { BookingDTO, RoomDTO } from '../types';
 import { RoomDrawer } from '../components/RoomDrawer';
 import { CreateRoomModal } from '../components/CreateRoomModal';
 import { RoomCalendar } from '../components/RoomCalendar';
-import { API_URL } from '../utils/managerAuth';
+import { API_URL, DEFAULT_ROOM_TYPE_GROUPS, fetchRoomTypeGroups, removeAccents } from '../utils/managerAuth';
 import axios from 'axios';
 
 export const DEFAULT_ROOM_IMAGES: Record<string, string> = {
@@ -17,9 +17,19 @@ export const DEFAULT_ROOM_IMAGES: Record<string, string> = {
   villa: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=300&q=80',
 };
 
-export function getRoomThumbnail(imageUrl?: string | null, roomTypeName?: string) {
-  if (imageUrl && !imageUrl.includes('example.com')) {
+export function resolveRoomImageUrl(imageUrl?: string | null): string {
+  if (!imageUrl || imageUrl.includes('example.com')) return '';
+  try {
+    return new URL(imageUrl, API_URL).href;
+  } catch {
     return imageUrl;
+  }
+}
+
+export function getRoomThumbnail(imageUrl?: string | null, roomTypeName?: string) {
+  const resolved = resolveRoomImageUrl(imageUrl);
+  if (resolved) {
+    return resolved;
   }
   const key = (roomTypeName || '').toLowerCase().trim();
   for (const [type, url] of Object.entries(DEFAULT_ROOM_IMAGES)) {
@@ -29,12 +39,10 @@ export function getRoomThumbnail(imageUrl?: string | null, roomTypeName?: string
 }
 
 export function RoomsScreen({ 
-  openForm: _openForm,
   openReservation,
   toast,
   refreshKey = 0,
 }: { 
-  openForm?: (type: string) => void;
   openReservation?: (booking: BookingDTO) => void;
   toast?: (msg: string) => void;
   refreshKey?: number;
@@ -47,7 +55,8 @@ export function RoomsScreen({
 
   // Bộ lọc
   const [searchQuery, setSearchQuery] = useState<string>('');      
-  const [typeFilter, setTypeFilter] = useState<string>('ALL');      
+  const [typeFilter, setTypeFilter] = useState<string>('ALL');
+  const [roomTypeGroups, setRoomTypeGroups] = useState<string[]>(DEFAULT_ROOM_TYPE_GROUPS);
   const [statusFilter, setStatusFilter] = useState<string>('ALL'); 
   const [priceFilter, setPriceFilter] = useState<string>('ALL');
   
@@ -73,16 +82,14 @@ export function RoomsScreen({
     fetchRooms();
   }, [refreshKey]);
 
-  // Hàm tiện ích: Bỏ dấu tiếng Việt để người dùng gõ "vuon" vẫn tìm ra "vườn"
-  const removeAccents = (str: string) => {
-    if (!str) return '';
-    return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().trim();
-  };
+  useEffect(() => {
+    fetchRoomTypeGroups().then(setRoomTypeGroups);
+  }, []);
 
   // TÍNH TOÁN filteredRooms:
   const filteredRooms = rooms.filter(r => {
     if (searchQuery.trim() !== '') {
-      const fullText = `${r.roomNumber || ''} ${r.roomName || ''} ${r.roomTypeName || ''} ${r.zoneName || ''}`;
+      const fullText = `${r.roomID || ''} #${r.roomID || ''} ${r.roomNumber || ''} ${r.roomName || ''} ${r.roomTypeName || ''} ${r.zoneName || ''}`;
       if (!removeAccents(fullText).includes(removeAccents(searchQuery))) {
         return false;
       }
@@ -146,10 +153,9 @@ export function RoomsScreen({
             style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
           >
             <option value="ALL">Tất cả loại phòng</option>
-            <option value="Standard">Standard</option>
-            <option value="VIP">VIP</option>
-            <option value="Luxury">Luxury</option>
-            <option value="President">President</option>
+            {roomTypeGroups.map(name => (
+              <option key={name} value={name}>{name}</option>
+            ))}
           </select>
 
           {/* Dropdown trạng thái */}
