@@ -76,7 +76,7 @@
                             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                             .requestMatchers("/uploads/**", "/ws/chat/**", "/error").permitAll()
                             .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/logout").permitAll()
-                            .requestMatchers(HttpMethod.GET, "/api/rooms/**", "/api/services/**", "/api/vouchers/available", "/api/zones/**", "/api/banners").permitAll()
+                            .requestMatchers(HttpMethod.GET, "/api/rooms/**", "/api/services/**", "/api/vouchers/available").permitAll()
                             .requestMatchers(HttpMethod.POST, "/api/bookings/quote").permitAll()
                             .requestMatchers("/api/payments/vnpay/ipn").permitAll()
 

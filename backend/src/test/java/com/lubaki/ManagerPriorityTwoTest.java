@@ -246,18 +246,6 @@ public class ManagerPriorityTwoTest {
     }
 
     @Test
-    void contentEndpoints_publicAndManagerZonesAndBanners_work() throws Exception {
-        mockMvc.perform(get("/api/zones")).andExpect(status().isOk());
-        mockMvc.perform(get("/api/banners")).andExpect(status().isOk());
-
-        CustomUserDetails principal = new CustomUserDetails(manager);
-        mockMvc.perform(get("/api/manager/content/zones").with(user(principal)))
-                .andExpect(status().isOk());
-        mockMvc.perform(get("/api/manager/content/banners").with(user(principal)))
-                .andExpect(status().isOk());
-    }
-
-    @Test
     void approveTimeChangeRequest_sameDayOverlap_throwsConflict() throws Exception {
         Room room = roomRepository.findAll().stream().findFirst().orElseThrow();
         LocalDate turnoverDate = LocalDate.now().plusYears(1);

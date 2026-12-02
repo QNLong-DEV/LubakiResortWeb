@@ -7,7 +7,6 @@ export type Page =
   | 'Quản lý voucher'
   | 'Tin nhắn khách hàng'
   | 'Báo cáo thống kê'
-  | 'Nội dung & Banner'
   | 'Nhật ký hoạt động'
   | 'Thông tin cá nhân';
 
@@ -256,7 +255,6 @@ export interface VoucherDTO {
   usageLimit?: number;
   usageCount?: number;
   used?: boolean;
-  attachedToBanner?: boolean;
   status: 'UPCOMING' | 'ACTIVE' | 'EXPIRED' | 'DISABLED' | string;
   createdAt?: string;
 }

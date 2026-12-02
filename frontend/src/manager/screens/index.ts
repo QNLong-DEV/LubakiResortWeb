@@ -6,6 +6,5 @@ export { ServicesScreen } from './ServicesScreen';
 export { VouchersScreen } from './VouchersScreen';
 export { MessagesScreen } from './MessagesScreen';
 export { ReportsScreen } from './ReportsScreen';
-export { ContentScreen } from './ContentScreen';
 export { LogsScreen } from './LogsScreen';
 export { ProfileScreen } from './ProfileScreen';

@@ -26,7 +26,6 @@ import {
   VouchersScreen,
   MessagesScreen,
   ReportsScreen,
-  ContentScreen,
   LogsScreen,
   ProfileScreen,
 } from './screens';
@@ -40,7 +39,6 @@ const navItems: { label: Page; icon: string }[] = [
   { label: 'Quản lý voucher', icon: 'ticket' },
   { label: 'Tin nhắn khách hàng', icon: 'chat' },
   { label: 'Báo cáo thống kê', icon: 'chart' },
-  { label: 'Nội dung & Banner', icon: 'image' },
   { label: 'Nhật ký hoạt động', icon: 'clock' },
 ];
 
@@ -188,8 +186,6 @@ export default function ManagerApp() {
         return <MessagesScreen />;
       case 'Báo cáo thống kê':
         return <ReportsScreen toast={showToast} />;
-      case 'Nội dung & Banner':
-        return <ContentScreen toast={showToast} />;
       case 'Nhật ký hoạt động':
         return <LogsScreen />;
       case 'Thông tin cá nhân':

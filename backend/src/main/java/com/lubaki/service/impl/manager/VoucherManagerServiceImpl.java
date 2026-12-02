@@ -4,7 +4,6 @@ import com.lubaki.entity.Voucher;
 import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.VoucherStatus;
 import com.lubaki.repository.BookingRepository;
-import com.lubaki.repository.PromotionalProgramImageRepository;
 import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.manager.VoucherManagerService;
@@ -23,7 +22,6 @@ import java.util.List;
 public class VoucherManagerServiceImpl implements VoucherManagerService {
     private final VoucherRepository voucherRepository;
     private final BookingRepository bookingRepository;
-    private final PromotionalProgramImageRepository promotionalProgramImageRepository;
     private final ActivityLogManagerService activityLogManagerService;
 
     @Override
@@ -31,7 +29,6 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
         List<Voucher> vouchers = voucherRepository.findAll();
         for (Voucher v : vouchers) {
             v.setUsed(isVoucherUsed(v));
-            v.setAttachedToBanner(promotionalProgramImageRepository.existsByVoucher_Id(v.getId()));
         }
         return vouchers;
     }
@@ -41,7 +38,6 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
         Voucher voucher = voucherRepository.findById(id).orElse(null);
         if (voucher != null) {
             voucher.setUsed(isVoucherUsed(voucher));
-            voucher.setAttachedToBanner(promotionalProgramImageRepository.existsByVoucher_Id(voucher.getId()));
         }
         return voucher;
     }
@@ -121,9 +117,9 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
             return false;
         }
         String beforeData = describe(existing);
-        // UC49: Chưa từng được dùng (và không gắn banner) -> xóa hẳn khỏi DB; ngược lại -> vô hiệu hóa (xóa mềm)
-        boolean attachedToBanner = promotionalProgramImageRepository.existsByVoucher_Id(id);
-        if (!isVoucherUsed(existing) && !attachedToBanner) {
+        // UC49: Chưa từng được dùng -> xóa hẳn khỏi DB; đã dùng -> vô hiệu hóa (xóa mềm)
+        if (!isVoucherUsed(existing)) {
+            voucherRepository.unlinkPromotionalImages(id);
             voucherRepository.delete(existing);
             activityLogManagerService.record("Xóa vĩnh viễn voucher", "Voucher #" + id,
                     "Xóa mã " + existing.getVoucherCode(), beforeData, null);

@@ -65,10 +65,6 @@ public class Voucher {
     @Transient
     private boolean used;
 
-    // Cờ cho biết voucher đang được gắn với banner khuyến mãi hay không
-    @Transient
-    private boolean attachedToBanner;
-
 
 
     @PrePersist

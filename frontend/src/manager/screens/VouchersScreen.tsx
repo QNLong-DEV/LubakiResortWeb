@@ -169,18 +169,14 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
       });
   };
 
-  // Xóa voucher (xóa hẳn nếu chưa dùng và chưa gắn banner, ngược lại vô hiệu hóa)
+  // Xóa voucher (xóa hẳn nếu chưa dùng, ngược lại vô hiệu hóa)
   const handleDeleteVoucher = () => {
     if (!editingVoucher) return;
     const voucherId = editingVoucher.id ?? editingVoucher.voucherId;
     const used = isUsedVoucher(editingVoucher);
-    const attached = Boolean(editingVoucher.attachedToBanner);
-    const willDisableOnly = used || attached;
     const confirmText = used
       ? `Bạn có chắc muốn vô hiệu hóa voucher "${editingVoucher.voucherCode}"?`
-      : attached
-        ? `Voucher "${editingVoucher.voucherCode}" đang gắn với banner trang chủ nên sẽ chuyển sang "Vô hiệu hóa". Bạn có chắc muốn tiếp tục?`
-        : `Voucher chưa từng sử dụng. Bạn có chắc muốn xóa vĩnh viễn "${editingVoucher.voucherCode}"?`;
+      : `Voucher chưa từng sử dụng. Bạn có chắc muốn xóa vĩnh viễn "${editingVoucher.voucherCode}"?`;
 
     if (!window.confirm(confirmText)) {
       return;
@@ -189,7 +185,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
     axios.delete(`${API_URL}/manager/vouchers/${voucherId}`)
       .then(res => {
         if (res.data) {
-          notify(willDisableOnly ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa voucher khỏi hệ thống!');
+          notify(used ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa voucher khỏi hệ thống!');
           setEditingVoucher(null);
           loadVouchers();
         } else {
@@ -660,9 +656,9 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
                 <Button
                   tone="danger"
                   onClick={handleDeleteVoucher}
-                  disabled={(locked || Boolean(editingVoucher.attachedToBanner)) && editingVoucher.status === 'DISABLED'}
+                  disabled={locked && editingVoucher.status === 'DISABLED'}
                 >
-                  {locked || editingVoucher.attachedToBanner ? 'Vô hiệu hóa' : 'Xóa voucher'}
+                  {locked ? 'Vô hiệu hóa' : 'Xóa voucher'}
                 </Button>
                 <div className="spacer" />
                 <Button tone="secondary" onClick={() => setEditingVoucher(null)}>Hủy</Button>
