@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
+import RecaptchaBox from '../../guest/components/RecaptchaBox';
 import { Icon } from '../components/Icon';
+
+const RecaptchaWidget = RecaptchaBox as unknown as React.ForwardRefExoticComponent<
+  { onChange: (token: string) => void; className?: string } & React.RefAttributes<{ reset: () => void }>
+>;
 import { Badge, Button } from '../components/UI';
 import { ACCOUNT_STATUS, statusMeta } from '../statuses';
 import { ManagerAccount } from '../types';
@@ -189,6 +194,8 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
   const [pwdError, setPwdError] = useState('');
   const [savingPwd, setSavingPwd] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const captchaRef = useRef<{ reset: () => void } | null>(null);
 
   // Đồng bộ form khi tài khoản được tải lại từ backend
   useEffect(() => {
@@ -231,6 +238,8 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
     setPwdForm(EMPTY_PASSWORD_FORM);
     setVisiblePasswords({});
     setPwdError('');
+    setCaptchaToken('');
+    captchaRef.current?.reset();
     setShowPwdModal(true);
   };
 
@@ -239,6 +248,8 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
     setShowPwdModal(false);
     setPwdForm(EMPTY_PASSWORD_FORM);
     setPwdError('');
+    setCaptchaToken('');
+    captchaRef.current?.reset();
   };
 
   // Tải ảnh đại diện
@@ -325,18 +336,34 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
       return;
     }
 
+    if (!captchaToken) {
+      setPwdError('Vui lòng xác nhận "Tôi không phải người máy".');
+      return;
+    }
+
     setSavingPwd(true);
     setPwdError('');
     try {
-      await axios.post(`${API_URL}/manager/profile/${account.accountID}/change-password`, {
-        oldPassword: pwdForm.currentPassword,
-        newPassword: pwdForm.newPassword,
-      });
+      await axios.post(
+        `${API_URL}/manager/profile/${account.accountID}/change-password`,
+        {
+          oldPassword: pwdForm.currentPassword,
+          newPassword: pwdForm.newPassword,
+        },
+        {
+          headers: {
+            'X-Recaptcha-Token': captchaToken,
+          },
+        },
+      );
       setShowPwdModal(false);
       setPwdForm(EMPTY_PASSWORD_FORM);
+      setCaptchaToken('');
       toast('Đổi mật khẩu thành công');
     } catch (err) {
       setPwdError(getErrorMessage(err, 'Không thể đổi mật khẩu, vui lòng thử lại.'));
+      setCaptchaToken('');
+      captchaRef.current?.reset();
     } finally {
       setSavingPwd(false);
     }
@@ -636,6 +663,8 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
                 <small className="admin-pwd-hint">
                   Mật khẩu từ 9–100 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.
                 </small>
+
+                <RecaptchaWidget ref={captchaRef} onChange={setCaptchaToken} />
 
                 {pwdError && (
                   <p className="admin-profile-note error" role="alert">

@@ -56,4 +56,8 @@ public interface VoucherRepository extends JpaRepository<Voucher, Integer> {
     @Query("UPDATE Voucher v SET v.usageCount = v.usageCount - 1 WHERE v.id = :id AND v.usageCount > 0")
     int releaseUsage(@Param("id") Integer id);
 
+    @Modifying
+    @Query(value = "DELETE FROM PromotionalProgramImages WHERE voucherID = :voucherId", nativeQuery = true)
+    void unlinkPromotionalImages(@Param("voucherId") Integer voucherId);
+
 }

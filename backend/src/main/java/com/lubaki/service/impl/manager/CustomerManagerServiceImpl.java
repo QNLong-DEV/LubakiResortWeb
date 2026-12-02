@@ -49,7 +49,7 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
     @Transactional
     public void updateCustomerStatus(Integer id, AccountStatus status) {
         if (status == null) {
-            throw new IllegalArgumentException("Trạng thái không được để trống!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái không được để trống!");
         }
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng #" + id));

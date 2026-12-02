@@ -7,7 +7,6 @@ export type Page =
   | 'Quản lý voucher'
   | 'Tin nhắn khách hàng'
   | 'Báo cáo thống kê'
-  | 'Nội dung & Banner'
   | 'Nhật ký hoạt động'
   | 'Thông tin cá nhân';
 
@@ -309,6 +308,7 @@ export interface RevenueSeriesDTO {
 export interface RoomTypeStatDTO {
   nhomPhong: string;
   soLuongRoom: number;
+  doanhThuRoom?: number;
 }
 
 export interface RoomRatingStatDTO {

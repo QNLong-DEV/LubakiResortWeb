@@ -116,7 +116,7 @@ public class BookingQuoteServiceImpl implements BookingQuoteService {
     }
 
     // Giảm giá = min(Tạm tính * %giảm / 100, maxDiscountValue). maxDiscountValue null là không giới hạn
-    static BigDecimal calculateDiscount(BigDecimal subtotal, Voucher voucher) {
+    public static BigDecimal calculateDiscount(BigDecimal subtotal, Voucher voucher) {
         if (voucher == null) {
             return BigDecimal.ZERO;
         }

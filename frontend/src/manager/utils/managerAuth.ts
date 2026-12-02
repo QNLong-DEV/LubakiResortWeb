@@ -95,7 +95,7 @@ export function toLocalDateString(date: Date = new Date()): string {
 
 export function readManagerSession(): ManagerAccount | null {
   try {
-    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ManagerAccount;
     if (parsed && parsed.role === 'MANAGER' && parsed.accountID) {

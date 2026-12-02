@@ -264,7 +264,7 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
     @Override
     @Transactional
     public BookingCancellationResponse recordNoShow(Integer bookingId, NoShowRequest request) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng."));
         Account staff = resolveManager(request.cancelledBy());
         // Lưu trạng thái cũ trước khi đổi sang CANCELLED, dùng để quyết định có trả lượt voucher hay không
@@ -332,5 +332,34 @@ public class BookingCancellationServiceImpl implements BookingCancellationServic
         return cancellationRepository.findByBooking_Account_Id(accountId).stream()
                 .map(BookingCancellationResponse::from)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public BookingCancellationResponse markRefunded(Integer bookingId) {
+        BookingCancellation cancellation = cancellationRepository.findByBooking_Id(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy thông tin hủy/hoàn tiền của đơn #" + bookingId));
+
+        if (cancellation.getRefundAmount() == null || cancellation.getRefundAmount().signum() <= 0
+                || cancellation.getRefundStatus() == RefundStatus.NOT_REQUIRED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn này không có khoản cần hoàn tiền.");
+        }
+        if (cancellation.getRefundStatus() == RefundStatus.REFUNDED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Khoản hoàn tiền này đã được xác nhận trước đó.");
+        }
+
+        String beforeData = "refundStatus=" + cancellation.getRefundStatus();
+        cancellation.setRefundStatus(RefundStatus.REFUNDED);
+        cancellation.setRefundedAt(LocalDateTime.now());
+        BookingCancellation saved = cancellationRepository.save(cancellation);
+
+        activityLogManagerService.record(
+                "Xác nhận đã hoàn tiền",
+                "Đơn #" + bookingId,
+                "Hoàn tiền " + saved.getRefundAmount() + "đ cho khách",
+                beforeData,
+                "refundStatus=REFUNDED"
+        );
+        return BookingCancellationResponse.from(saved);
     }
 }

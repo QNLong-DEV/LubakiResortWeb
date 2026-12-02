@@ -2369,8 +2369,13 @@ tbody tr:hover {
     visibility: hidden;
   }
   .print-invoice-overlay {
-    position: fixed !important;
-    inset: 0 !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    height: auto !important;
+    overflow: visible !important;
     background: #fff !important;
     padding: 0 !important;
   }
@@ -2379,12 +2384,12 @@ tbody tr:hover {
     visibility: visible !important;
   }
   .print-invoice-sheet {
-    position: fixed !important;
-    left: 0 !important;
-    top: 0 !important;
+    position: static !important;
     width: 100% !important;
     max-width: 100% !important;
     max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
     box-shadow: none !important;
     border: none !important;
   }

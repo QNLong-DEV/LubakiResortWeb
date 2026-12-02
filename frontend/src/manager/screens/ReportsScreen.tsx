@@ -24,7 +24,7 @@ import {
 import { API_URL, toLocalDateString } from '../utils/managerAuth';
 import axios from 'axios';
 
-export function ReportsScreen() {
+export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
   const [data, setData] = useState<StaticsDTO | null>(null);
   const [series, setSeries] = useState<RevenueSeriesDTO | null>(null);
   const [seriesLoading, setSeriesLoading] = useState(false);
@@ -32,6 +32,7 @@ export function ReportsScreen() {
   const [roomTypeStats, setRoomTypeStats] = useState<RoomTypeStatDTO[]>([]);
   const [ratingStats, setRatingStats] = useState<RoomRatingStatDTO[]>([]);
   const [voucherStats, setVoucherStats] = useState<VoucherStatDTO[]>([]);
+  const [voucherFilter, setVoucherFilter] = useState<string>('ALL');
   const [exportMode, setExportMode] = useState<'excel' | 'pdf' | null>(null);
   const [period, setPeriod] = useState<RevenuePeriod>('Tháng');
   const [selectedDate, setSelectedDate] = useState<string>(() => toLocalDateString());
@@ -152,15 +153,22 @@ export function ReportsScreen() {
     [ratingStats],
   );
 
+  const filteredVoucherStats = useMemo(
+    () => (voucherFilter === 'ALL'
+      ? voucherStats
+      : voucherStats.filter((v) => v.voucherCode === voucherFilter)),
+    [voucherStats, voucherFilter],
+  );
+
   const maxVoucherBarValue = useMemo(
     () =>
       Math.max(
         1,
-        ...voucherStats.map((v) =>
+        ...filteredVoucherStats.map((v) =>
           Math.max(Number(v.totalRevenue || 0), Number(v.totalDiscount || 0)),
         ),
       ),
-    [voucherStats],
+    [filteredVoucherStats],
   );
 
   const percentShare = (part: number, total: number) => {
@@ -209,8 +217,22 @@ export function ReportsScreen() {
         />
 
         <div className="spacer"/>
-        <Button tone="secondary" icon="download" onClick={() => setExportMode('excel')}>Xuất Excel</Button>
-        <Button tone="secondary" icon="print" onClick={() => setExportMode('pdf')}>Xuất PDF</Button>
+        <Button
+          tone="secondary"
+          icon="download"
+          disabled={seriesLoading || !exportStaticsData}
+          onClick={() => setExportMode('excel')}
+        >
+          Xuất Excel
+        </Button>
+        <Button
+          tone="secondary"
+          icon="print"
+          disabled={seriesLoading || !exportStaticsData}
+          onClick={() => setExportMode('pdf')}
+        >
+          Xuất PDF
+        </Button>
       </div>
 
       <div className="report-kpis">
@@ -289,7 +311,7 @@ export function ReportsScreen() {
                         <b>{x.nhomPhong}</b>
                         <small style={{ color: 'var(--muted)' }}>({percent}%)</small>
                       </span>
-                      <b>{x.soLuongRoom} lượt</b>
+                      <b>{x.soLuongRoom} lượt · {formatMoneyVnd(x.doanhThuRoom ?? 0)}</b>
                     </p>
                     <div><span style={{ width: `${percent}%` }}/></div>
                   </div>
@@ -323,13 +345,26 @@ export function ReportsScreen() {
       </div>
 
       <section className="card table-card" style={{ padding: 20 }}>
-        <div className="section-head" style={{ marginBottom: 12 }}>
+        <div className="section-head" style={{ marginBottom: 12, gap: 12, flexWrap: 'wrap' }}>
           <div>
             <h3>Hiệu quả khuyến mãi (Voucher)</h3>
             <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
               So sánh doanh thu mang về (xanh) và chi phí đã giảm (đỏ)
             </p>
           </div>
+          <select
+            aria-label="Chọn voucher"
+            value={voucherFilter}
+            onChange={(e) => setVoucherFilter(e.target.value)}
+            style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
+          >
+            <option value="ALL">Tất cả voucher ({voucherStats.length})</option>
+            {voucherStats.map((v) => (
+              <option key={v.voucherCode} value={v.voucherCode}>
+                {v.voucherCode} (-{v.discountPercent}%)
+              </option>
+            ))}
+          </select>
         </div>
         <div className="table-wrap">
           <table>
@@ -343,13 +378,13 @@ export function ReportsScreen() {
               </tr>
             </thead>
             <tbody>
-              {voucherStats.length === 0 ? (
+              {filteredVoucherStats.length === 0 ? (
                 <tr>
                   <td colSpan={5} style={{ textAlign: 'center', color: 'var(--muted)', padding: 18 }}>
                     Chưa có voucher nào.
                   </td>
                 </tr>
-              ) : voucherStats.map((v) => {
+              ) : filteredVoucherStats.map((v) => {
                 const revVal = Number(v.totalRevenue || 0);
                 const discVal = Number(v.totalDiscount || 0);
                 const revPct = Math.round((revVal / maxVoucherBarValue) * 100);
@@ -392,7 +427,8 @@ export function ReportsScreen() {
           data={exportStaticsData}
           roomTypeStats={sortedRoomTypeStats}
           ratingStats={sortedRatingStats}
-          voucherStats={voucherStats}
+          voucherStats={filteredVoucherStats}
+          toast={toast}
           close={() => setExportMode(null)}
         />
       )}

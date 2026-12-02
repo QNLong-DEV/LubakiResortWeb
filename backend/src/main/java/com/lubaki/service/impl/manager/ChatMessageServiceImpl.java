@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
@@ -153,6 +154,7 @@ public class ChatMessageServiceImpl implements ChatMessageService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn đã kết thúc, không thể đổi giờ nhận/trả phòng.");
             }
             boolean isEarly = req.getType() == TimeChangeType.EARLY_CHECKIN;
+            checkSameDayTimeConflict(detail, isEarly, req.getRequestedTime());
             String oldTime = isEarly ? String.valueOf(detail.getCheckInTime()) : String.valueOf(detail.getCheckOutTime());
             if (isEarly) {
                 detail.setCheckInTime(req.getRequestedTime());
@@ -182,5 +184,33 @@ public class ChatMessageServiceImpl implements ChatMessageService {
                 detail.getRoom().getRoomNumber());
         sendMessage(req.getMessage().getConversation().getId(), managerId, reply);
         return saved;
+    }
+
+    private void checkSameDayTimeConflict(BookingDetail detail, boolean isEarly, LocalTime requestedTime) {
+        Integer roomId = detail.getRoom().getId();
+        String roomNumber = detail.getRoom().getRoomNumber();
+        if (isEarly) {
+            var departures = bookingDetailRepository.findSameDayDepartures(
+                    roomId, detail.getCheckInDate(), detail.getId(), BookingStatus.HOLDING_ROOM);
+            for (BookingDetail other : departures) {
+                LocalTime otherOut = other.getCheckOutTime() != null ? other.getCheckOutTime() : LocalTime.of(12, 0);
+                if (!requestedTime.isAfter(otherOut)) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, String.format(
+                            "Phòng %s có đơn #%d trả phòng lúc %s cùng ngày, không thể duyệt nhận phòng sớm lúc %s.",
+                            roomNumber, other.getBooking().getId(), otherOut.format(TIME_FMT), requestedTime.format(TIME_FMT)));
+                }
+            }
+        } else {
+            var arrivals = bookingDetailRepository.findSameDayArrivals(
+                    roomId, detail.getCheckOutDate(), detail.getId(), BookingStatus.HOLDING_ROOM);
+            for (BookingDetail other : arrivals) {
+                LocalTime otherIn = other.getCheckInTime() != null ? other.getCheckInTime() : LocalTime.of(14, 0);
+                if (!requestedTime.isBefore(otherIn)) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, String.format(
+                            "Phòng %s có đơn #%d nhận phòng lúc %s cùng ngày, không thể duyệt trả phòng muộn lúc %s.",
+                            roomNumber, other.getBooking().getId(), otherIn.format(TIME_FMT), requestedTime.format(TIME_FMT)));
+                }
+            }
+        }
     }
 }

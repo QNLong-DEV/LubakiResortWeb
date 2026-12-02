@@ -127,6 +127,27 @@ export function ReservationDrawer({
       });
   };
 
+  // Xác nhận đã hoàn tiền cho đơn hủy / bị từ chối có khoản hoàn
+  const handleMarkRefunded = () => {
+    if (!window.confirm(`Xác nhận đã hoàn tiền cho đơn #${bookingId}?`)) {
+      return;
+    }
+    setActionLoading(true);
+    axios.put(`${API_URL}/manager/bookings/${bookingId}/cancellation/refunded`)
+      .then(() => {
+        toast('Đã xác nhận hoàn tiền cho khách hàng');
+        fetchDetail();
+        onRefresh?.();
+      })
+      .catch(err => {
+        console.error('Lỗi xác nhận hoàn tiền:', err);
+        toast(getErrorMessage(err, 'Không thể xác nhận hoàn tiền.'));
+      })
+      .finally(() => {
+        setActionLoading(false);
+      });
+  };
+
   // Xác nhận đã thu thêm hoặc đã hoàn tiền cho hóa đơn chênh lệch (ADJUSTMENT) tại quầy
   const handleSettleAdjustment = (inv: InvoiceItem) => {
     const isRefund = Number(inv.amount || 0) < 0;
@@ -237,6 +258,14 @@ export function ReservationDrawer({
                     <p><span>Số tiền hoàn lại</span><b>{formatVND(cancellation.refundAmount)}</b></p>
                     <p><span>Trạng thái hoàn tiền</span><b>{refundStatusLabels[cancellation.refundStatus] || cancellation.refundStatus}</b></p>
                   </div>
+                  {(cancellation.refundStatus === 'PENDING' || cancellation.refundStatus === 'AWAITING_VERIFICATION') &&
+                    Number(cancellation.refundAmount || 0) > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+                      <Button tone="primary" onClick={handleMarkRefunded} disabled={actionLoading}>
+                        Xác nhận đã hoàn tiền
+                      </Button>
+                    </div>
+                  )}
                 </section>
               )}
 
@@ -334,11 +363,13 @@ export function ReservationDrawer({
                 )}
               </section>
 
-              {/* Chi tiết phụ phí phát sinh (QTI-01: chỉ thêm khi đang lưu trú hoặc đã trả phòng) */}
+              {/* Chi tiết phụ phí phát sinh (QTI-01: chỉ thêm khi đang lưu trú hoặc đã trả phòng trước khi thanh toán phụ thu cuối) */}
               <section>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                   <h3 style={{ margin: 0 }}>Chi phí phát sinh ({extraFees.length})</h3>
-                  {(detail.bookingStatus === 'CHECKED_IN' || detail.bookingStatus === 'CHECKED_OUT') && (
+                  {(detail.bookingStatus === 'CHECKED_IN' ||
+                    (detail.bookingStatus === 'CHECKED_OUT' &&
+                      !invoices.some(inv => inv.invoiceType === 'EXTRA_FEE' && inv.status === 'PAID'))) && (
                     <button 
                       type="button" 
                       className="add-charge" 
