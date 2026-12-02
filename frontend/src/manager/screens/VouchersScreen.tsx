@@ -56,11 +56,11 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
   const [createForm, setCreateForm] = useState({
     voucherCode: '',
     discountPercent: 10,
-    maxDiscountValue: 500000,
+    maxDiscountValue: 500000 as number | '',
     minValueOfBooking: 1000000,
     startAt: toLocalDateString(),
     endAt: toLocalDateString(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)),
-    usageLimit: 100,
+    usageLimit: 100 as number | '',
     status: 'ACTIVE'
   });
 
@@ -169,14 +169,18 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
       });
   };
 
-  // Xóa voucher (xóa hẳn nếu chưa dùng, hoặc vô hiệu hóa nếu đã từng dùng)
+  // Xóa voucher (xóa hẳn nếu chưa dùng và chưa gắn banner, ngược lại vô hiệu hóa)
   const handleDeleteVoucher = () => {
     if (!editingVoucher) return;
     const voucherId = editingVoucher.id ?? editingVoucher.voucherId;
     const used = isUsedVoucher(editingVoucher);
+    const attached = Boolean(editingVoucher.attachedToBanner);
+    const willDisableOnly = used || attached;
     const confirmText = used
       ? `Bạn có chắc muốn vô hiệu hóa voucher "${editingVoucher.voucherCode}"?`
-      : `Voucher chưa từng sử dụng. Bạn có chắc muốn xóa vĩnh viễn "${editingVoucher.voucherCode}"?`;
+      : attached
+        ? `Voucher "${editingVoucher.voucherCode}" đang gắn với banner trang chủ nên sẽ chuyển sang "Vô hiệu hóa". Bạn có chắc muốn tiếp tục?`
+        : `Voucher chưa từng sử dụng. Bạn có chắc muốn xóa vĩnh viễn "${editingVoucher.voucherCode}"?`;
 
     if (!window.confirm(confirmText)) {
       return;
@@ -185,7 +189,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
     axios.delete(`${API_URL}/manager/vouchers/${voucherId}`)
       .then(res => {
         if (res.data) {
-          notify(used ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa voucher khỏi hệ thống!');
+          notify(willDisableOnly ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa voucher khỏi hệ thống!');
           setEditingVoucher(null);
           loadVouchers();
         } else {
@@ -208,7 +212,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
       notify('Mức giảm phải từ 1% đến 100%!');
       return;
     }
-    if (Number(createForm.maxDiscountValue) < 0) {
+    if (createForm.maxDiscountValue !== '' && Number(createForm.maxDiscountValue) < 0) {
       notify('Mức giảm tối đa không được là số âm!');
       return;
     }
@@ -216,7 +220,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
       notify('Giá trị đơn tối thiểu không được là số âm!');
       return;
     }
-    if (Number(createForm.usageLimit) <= 0) {
+    if (createForm.usageLimit !== '' && Number(createForm.usageLimit) <= 0) {
       notify('Giới hạn lượt dùng phải lớn hơn 0!');
       return;
     }
@@ -236,11 +240,11 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
     const payload = {
       voucherCode: createForm.voucherCode.trim().toUpperCase(),
       discountPercent: Number(createForm.discountPercent),
-      maxDiscountValue: Number(createForm.maxDiscountValue),
-      minValueOfBooking: Number(createForm.minValueOfBooking),
+      maxDiscountValue: createForm.maxDiscountValue === '' ? null : Number(createForm.maxDiscountValue),
+      minValueOfBooking: Number(createForm.minValueOfBooking || 0),
       startAt,
       endAt,
-      usageLimit: Number(createForm.usageLimit),
+      usageLimit: createForm.usageLimit === '' ? null : Number(createForm.usageLimit),
       usageCount: 0,
       status: createForm.status
     };
@@ -464,13 +468,13 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
               </label>
 
               <label>
-                Giảm tối đa (VNĐ) *
+                Giảm tối đa (VNĐ)
                 <input
                   type="number"
                   min={0}
                   value={createForm.maxDiscountValue}
-                  onChange={e => setCreateForm({ ...createForm, maxDiscountValue: Number(e.target.value) })}
-                  placeholder="VD: 500000"
+                  onChange={e => setCreateForm({ ...createForm, maxDiscountValue: e.target.value === '' ? '' : Number(e.target.value) })}
+                  placeholder="Để trống nếu không giới hạn"
                 />
               </label>
 
@@ -491,8 +495,8 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
                   type="number"
                   min={1}
                   value={createForm.usageLimit}
-                  onChange={e => setCreateForm({ ...createForm, usageLimit: Number(e.target.value) })}
-                  placeholder="VD: 100"
+                  onChange={e => setCreateForm({ ...createForm, usageLimit: e.target.value === '' ? '' : Number(e.target.value) })}
+                  placeholder="Để trống nếu không giới hạn"
                 />
               </label>
 
@@ -656,9 +660,9 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
                 <Button
                   tone="danger"
                   onClick={handleDeleteVoucher}
-                  disabled={locked && editingVoucher.status === 'DISABLED'}
+                  disabled={(locked || Boolean(editingVoucher.attachedToBanner)) && editingVoucher.status === 'DISABLED'}
                 >
-                  {locked ? 'Vô hiệu hóa' : 'Xóa voucher'}
+                  {locked || editingVoucher.attachedToBanner ? 'Vô hiệu hóa' : 'Xóa voucher'}
                 </Button>
                 <div className="spacer" />
                 <Button tone="secondary" onClick={() => setEditingVoucher(null)}>Hủy</Button>

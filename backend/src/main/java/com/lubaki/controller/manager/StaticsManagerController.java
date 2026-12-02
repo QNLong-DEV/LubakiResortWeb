@@ -1,12 +1,26 @@
 package com.lubaki.controller.manager;
 
 import com.lubaki.dto.*;
+import com.lubaki.entity.Account;
+import com.lubaki.repository.AccountRepository;
+import com.lubaki.security.CustomUserDetails;
+import com.lubaki.service.EmailService;
+import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.manager.StaticsManagerService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/manager/statics")
@@ -14,6 +28,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StaticsManagerController {
     private final StaticsManagerService staticsManagerService;
+    private final EmailService emailService;
+    private final AccountRepository accountRepository;
+    private final ActivityLogManagerService activityLogManagerService;
 
     @GetMapping
     public StaticsDTO getThongKe() {
@@ -22,19 +39,19 @@ public class StaticsManagerController {
 
     @GetMapping("/staticsByMonthAndYear")
     public StaticsDTO getThongKeByMonthAndYear(@RequestParam("day") String dayStr) {
-        LocalDate date = LocalDate.parse(dayStr.substring(0, 10));
+        LocalDate date = parseDate(dayStr, false);
         return staticsManagerService.getThongKeByMonthAndYear(date.getMonthValue(), date.getYear());
     }
 
     @GetMapping("/staticsByDayAndMonthAndYear")
     public StaticsDTO getThongKeByDayAndMonthAndYear(@RequestParam("day") String dayStr) {
-        LocalDate date = LocalDate.parse(dayStr.substring(0, 10));
+        LocalDate date = parseDate(dayStr, false);
         return staticsManagerService.getThongKeByDayAndMonthAndYear(date.getDayOfMonth(), date.getMonthValue(), date.getYear());
     }
 
     @GetMapping("/staticsByYear")
     public StaticsDTO getThongKeByYear(@RequestParam("day") String dayStr) {
-        LocalDate date = LocalDate.parse(dayStr.substring(0, 10));
+        LocalDate date = parseDate(dayStr, false);
         return staticsManagerService.getThongKeByYear(date.getYear());
     }
 
@@ -43,8 +60,7 @@ public class StaticsManagerController {
             @RequestParam(value = "date", required = false) String dateParam,
             @RequestParam(value = "day", required = false) String dayParam
     ){
-        String val = dateParam != null ? dateParam : dayParam;
-        LocalDate date = val != null ? LocalDate.parse(val.substring(0, 10)) : LocalDate.now();
+        LocalDate date = parseDate(dateParam != null ? dateParam : dayParam, true);
         return staticsManagerService.getRoomTypeStatisByDay(date);
     }
 
@@ -53,8 +69,7 @@ public class StaticsManagerController {
             @RequestParam(value = "date", required = false) String dateParam,
             @RequestParam(value = "day", required = false) String dayParam
     ){
-        String val = dateParam != null ? dateParam : dayParam;
-        LocalDate date = val != null ? LocalDate.parse(val.substring(0, 10)) : LocalDate.now();
+        LocalDate date = parseDate(dateParam != null ? dateParam : dayParam, true);
         return staticsManagerService.getRoomTypeStatisByMonth(date.getMonthValue(), date.getYear());
     }
 
@@ -63,8 +78,7 @@ public class StaticsManagerController {
             @RequestParam(value = "date", required = false) String dateParam,
             @RequestParam(value = "day", required = false) String dayParam
     ){
-        String val = dateParam != null ? dateParam : dayParam;
-        LocalDate date = val != null ? LocalDate.parse(val.substring(0, 10)) : LocalDate.now();
+        LocalDate date = parseDate(dateParam != null ? dateParam : dayParam, true);
         return staticsManagerService.getRoomTypeStatisByYear(date.getYear());
     }
 
@@ -73,8 +87,7 @@ public class StaticsManagerController {
             @RequestParam(value = "date", required = false) String dateParam,
             @RequestParam(value = "day", required = false) String dayParam
     ){
-        String val = dateParam != null ? dateParam : dayParam;
-        LocalDate date = val != null ? LocalDate.parse(val.substring(0, 10)) : LocalDate.now();
+        LocalDate date = parseDate(dateParam != null ? dateParam : dayParam, true);
         StaticsDTO statics = staticsManagerService.getThongKeByMonthAndYear(date.getMonthValue(), date.getYear());
         List<RoomTypeDTO> roomTypes = staticsManagerService.getRoomTypeStatisByMonth(date.getMonthValue(), date.getYear());
         return new StaticsDTO2(statics, roomTypes);
@@ -83,7 +96,7 @@ public class StaticsManagerController {
     // Doanh thu theo Quý (UC54)
     @GetMapping("/staticsByQuarterAndYear")
     public StaticsDTO getByQuarter(@RequestParam("day") String dayStr) {
-        LocalDate d = LocalDate.parse(dayStr.substring(0, 10));
+        LocalDate d = parseDate(dayStr, false);
         int quarter = (d.getMonthValue() - 1) / 3 + 1;
         return staticsManagerService.getThongKeByQuarterAndYear(quarter, d.getYear());
     }
@@ -94,8 +107,7 @@ public class StaticsManagerController {
             @RequestParam(value = "date", required = false) String dateParam,
             @RequestParam(value = "day", required = false) String dayParam
     ) {
-        String val = dateParam != null ? dateParam : dayParam;
-        LocalDate d = val != null ? LocalDate.parse(val.substring(0, 10)) : LocalDate.now();
+        LocalDate d = parseDate(dateParam != null ? dateParam : dayParam, true);
         int quarter = (d.getMonthValue() - 1) / 3 + 1;
         return staticsManagerService.getRoomTypeStatisByQuarter(quarter, d.getYear());
     }
@@ -105,9 +117,7 @@ public class StaticsManagerController {
     public List<RoomRatingStatDTO> getRatings(
             @RequestParam(value = "period", defaultValue = "MONTH") String period,
             @RequestParam(value = "date", required = false) String dateStr) {
-        LocalDate d = (dateStr != null && dateStr.length() >= 10)
-                ? LocalDate.parse(dateStr.substring(0, 10))
-                : LocalDate.now();
+        LocalDate d = parseDate(dateStr, true);
         return staticsManagerService.getRoomTypeRatings(getStartDate(period, d), getEndDate(period, d));
     }
 
@@ -116,9 +126,7 @@ public class StaticsManagerController {
     public List<VoucherStatDTO> getVouchers(
             @RequestParam(value = "period", defaultValue = "MONTH") String period,
             @RequestParam(value = "date", required = false) String dateStr) {
-        LocalDate d = (dateStr != null && dateStr.length() >= 10)
-                ? LocalDate.parse(dateStr.substring(0, 10))
-                : LocalDate.now();
+        LocalDate d = parseDate(dateStr, true);
         return staticsManagerService.getVoucherStats(getStartDate(period, d), getEndDate(period, d));
     }
 
@@ -145,10 +153,96 @@ public class StaticsManagerController {
     public RevenueSeriesDTO getRevenueSeries(
             @RequestParam(value = "period", defaultValue = "MONTH") String period,
             @RequestParam(value = "date", required = false) String dateStr) {
-        LocalDate d = (dateStr != null && dateStr.length() >= 10)
-                ? LocalDate.parse(dateStr.substring(0, 10))
-                : LocalDate.now();
+        LocalDate d = parseDate(dateStr, true);
         return staticsManagerService.getRevenueSeries(period, d);
+    }
+
+    /** Gửi file báo cáo thống kê về email của nhân viên quản lý đang đăng nhập (hoặc email chỉ định) */
+    @PostMapping(value = "/export-email", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, String>> sendReportByEmail(
+            @RequestParam("period") String period,
+            @RequestParam("selectedDate") String selectedDate,
+            @RequestParam(value = "recipientEmail", required = false) String recipientEmail,
+            @RequestParam(value = "summary", required = false) String summary,
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            @AuthenticationPrincipal CustomUserDetails principal
+    ) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập.");
+        }
+        Account manager = accountRepository.findById(principal.getAccountId())
+                .orElse(principal.getAccount());
+        String customEmail = recipientEmail != null ? recipientEmail.trim() : "";
+        String accountEmail = manager != null && manager.getEmail() != null ? manager.getEmail().trim() : "";
+        String toEmail = !customEmail.isEmpty() ? customEmail : accountEmail;
+        if (toEmail.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Tài khoản quản lý của bạn chưa có email. Vui lòng nhập email nhận hoặc cập nhật trong Hồ sơ cá nhân.");
+        }
+        if (!toEmail.matches("^\\S+@\\S+\\.\\S+$")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Địa chỉ email nhận báo cáo không đúng định dạng.");
+        }
+
+        String managerName = manager != null
+                ? String.join(" ",
+                        manager.getFirstName() != null ? manager.getFirstName().trim() : "",
+                        manager.getLastName() != null ? manager.getLastName().trim() : "").trim()
+                : "Quản lý";
+        if (managerName.isEmpty()) {
+            managerName = principal.getUsername();
+        }
+
+        byte[] attachmentBytes = null;
+        String attachmentName = "Bao-cao-Lubaki-" + selectedDate + ".xlsx";
+        if (file != null && !file.isEmpty()) {
+            try {
+                attachmentBytes = file.getBytes();
+                if (file.getOriginalFilename() != null && !file.getOriginalFilename().isBlank()) {
+                    attachmentName = file.getOriginalFilename();
+                }
+            } catch (IOException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không đọc được file báo cáo đính kèm.");
+            }
+        }
+
+        String subject = String.format("[Lubaki Resort] Báo cáo thống kê %s (%s)", period, selectedDate);
+        String body = String.format(
+                "Kính gửi %s,%n%nĐính kèm là báo cáo thống kê hoạt động Lubaki Resort kỳ %s (%s).%n%n%s%n%nTrân trọng,%nHệ thống Lubaki Resort",
+                managerName,
+                period,
+                selectedDate,
+                summary != null ? summary : ""
+        );
+
+        emailService.sendReportEmail(toEmail, managerName, subject, body, attachmentBytes, attachmentName);
+        activityLogManagerService.record(
+                "Gửi báo cáo qua Email",
+                "Báo cáo " + period + " (" + selectedDate + ")",
+                "Gửi báo cáo tới " + toEmail,
+                null,
+                "email=" + toEmail + ", file=" + attachmentName
+        );
+
+        return ResponseEntity.ok(Map.of(
+                "email", toEmail,
+                "message", "Đã gửi báo cáo tới email " + toEmail
+        ));
+    }
+
+    private LocalDate parseDate(String raw, boolean defaultToToday) {
+        if (raw == null || raw.isBlank()) {
+            if (defaultToToday) {
+                return LocalDate.now();
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn ngày thống kê.");
+        }
+        String trimmed = raw.trim();
+        String datePart = trimmed.length() >= 10 ? trimmed.substring(0, 10) : trimmed;
+        try {
+            return LocalDate.parse(datePart);
+        } catch (DateTimeParseException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày thống kê không đúng định dạng (yyyy-MM-dd).");
+        }
     }
 
 }

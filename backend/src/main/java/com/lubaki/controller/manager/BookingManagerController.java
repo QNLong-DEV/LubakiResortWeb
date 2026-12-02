@@ -58,6 +58,12 @@ public class BookingManagerController {
         return ResponseEntity.of(cancellationService.getByBooking(id));
     }
 
+    // Xác nhận đã hoàn tiền cho đơn đã hủy / từ chối có khoản hoàn
+    @PutMapping("/{id}/cancellation/refunded")
+    public BookingCancellationResponse markRefunded(@PathVariable("id") Integer id) {
+        return cancellationService.markRefunded(id);
+    }
+
     @GetMapping("/rooms")
     public List<Map<String, Object>> getRooms() {
         return bookingService.getRooms();

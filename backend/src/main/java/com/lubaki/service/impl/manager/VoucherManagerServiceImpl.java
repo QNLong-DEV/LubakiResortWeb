@@ -1,6 +1,7 @@
 package com.lubaki.service.impl.manager;
 
 import com.lubaki.entity.Voucher;
+import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.VoucherStatus;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.PromotionalProgramImageRepository;
@@ -30,6 +31,7 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
         List<Voucher> vouchers = voucherRepository.findAll();
         for (Voucher v : vouchers) {
             v.setUsed(isVoucherUsed(v));
+            v.setAttachedToBanner(promotionalProgramImageRepository.existsByVoucher_Id(v.getId()));
         }
         return vouchers;
     }
@@ -39,6 +41,7 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
         Voucher voucher = voucherRepository.findById(id).orElse(null);
         if (voucher != null) {
             voucher.setUsed(isVoucherUsed(voucher));
+            voucher.setAttachedToBanner(promotionalProgramImageRepository.existsByVoucher_Id(voucher.getId()));
         }
         return voucher;
     }
@@ -168,7 +171,9 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
 
     private boolean isVoucherUsed(Voucher existing) {
         int count = existing.getUsageCount() != null ? existing.getUsageCount() : 0;
-        return count > 0 || bookingRepository.existsByVoucher_Id(existing.getId());
+        // QTB-01: đơn hủy, từ chối hoặc hết hạn không tính là đã sử dụng
+        return count > 0 || bookingRepository.existsByVoucher_IdAndStatusIn(
+                existing.getId(), BookingStatus.VOUCHER_USED);
     }
 
     private boolean hasCoreChanges(Voucher existing, Voucher incoming) {

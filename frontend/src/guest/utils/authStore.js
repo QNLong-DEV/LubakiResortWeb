@@ -6,7 +6,7 @@ import { createLocalStore } from './localStore';
 // Giữ export cũ để các file đang import API_URL từ authStore vẫn chạy
 export { API_URL };
 
-const sessionStore = createLocalStore('lubaki_session', null);
+const sessionStore = createLocalStore('lubaki_session', null, sessionStorage);
 
 export const useCurrentUser = sessionStore.useValue;
 export const logout = () => {

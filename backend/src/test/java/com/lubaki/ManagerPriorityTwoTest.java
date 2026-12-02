@@ -17,6 +17,7 @@ import com.lubaki.enums.TimeChangeStatus;
 import com.lubaki.enums.TimeChangeType;
 import com.lubaki.enums.VoucherStatus;
 import com.lubaki.repository.AccountRepository;
+import com.lubaki.repository.ActivityLogRepository;
 import com.lubaki.repository.BookingDetailRepository;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.ChatMessageRepository;
@@ -63,6 +64,7 @@ public class ManagerPriorityTwoTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private AccountRepository accountRepository;
+    @Autowired private ActivityLogRepository activityLogRepository;
     @Autowired private RoomRepository roomRepository;
     @Autowired private BookingRepository bookingRepository;
     @Autowired private BookingDetailRepository bookingDetailRepository;
@@ -253,5 +255,119 @@ public class ManagerPriorityTwoTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/manager/content/banners").with(user(principal)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void approveTimeChangeRequest_sameDayOverlap_throwsConflict() throws Exception {
+        Room room = roomRepository.findAll().stream().findFirst().orElseThrow();
+        LocalDate turnoverDate = LocalDate.now().plusYears(1);
+
+        // Đơn A trả phòng 12:00 cùng ngày
+        Booking departingBooking = new Booking();
+        departingBooking.setAccount(customer);
+        departingBooking.setAmountOfRoom(1);
+        departingBooking.setAmountOfPeople(2);
+        departingBooking.setDiscountAmount(BigDecimal.ZERO);
+        departingBooking.setTotalOfBooking(new BigDecimal("1000000"));
+        departingBooking.setStatus(BookingStatus.CONFIRMED);
+        departingBooking.setCreatedAt(LocalDateTime.now());
+        departingBooking = bookingRepository.saveAndFlush(departingBooking);
+
+        BookingDetail departingDetail = new BookingDetail();
+        departingDetail.setBooking(departingBooking);
+        departingDetail.setRoom(room);
+        departingDetail.setPricePerNight(new BigDecimal("1000000"));
+        departingDetail.setNumberOfNight(1);
+        departingDetail.setCheckInDate(turnoverDate.minusDays(1));
+        departingDetail.setCheckOutDate(turnoverDate);
+        departingDetail.setCheckInTime(LocalTime.of(14, 0));
+        departingDetail.setCheckOutTime(LocalTime.of(12, 0));
+        bookingDetailRepository.saveAndFlush(departingDetail);
+
+        // Đơn B xin nhận phòng sớm 11:00 cùng ngày -> trùng với 12:00 của Đơn A
+        Booking arrivingBooking = new Booking();
+        arrivingBooking.setAccount(customer);
+        arrivingBooking.setAmountOfRoom(1);
+        arrivingBooking.setAmountOfPeople(2);
+        arrivingBooking.setDiscountAmount(BigDecimal.ZERO);
+        arrivingBooking.setTotalOfBooking(new BigDecimal("1000000"));
+        arrivingBooking.setStatus(BookingStatus.CONFIRMED);
+        arrivingBooking.setCreatedAt(LocalDateTime.now());
+        arrivingBooking = bookingRepository.saveAndFlush(arrivingBooking);
+
+        BookingDetail arrivingDetail = new BookingDetail();
+        arrivingDetail.setBooking(arrivingBooking);
+        arrivingDetail.setRoom(room);
+        arrivingDetail.setPricePerNight(new BigDecimal("1000000"));
+        arrivingDetail.setNumberOfNight(1);
+        arrivingDetail.setCheckInDate(turnoverDate);
+        arrivingDetail.setCheckOutDate(turnoverDate.plusDays(1));
+        arrivingDetail.setCheckInTime(LocalTime.of(14, 0));
+        arrivingDetail.setCheckOutTime(LocalTime.of(12, 0));
+        arrivingDetail = bookingDetailRepository.saveAndFlush(arrivingDetail);
+
+        Conversation conv = new Conversation();
+        conv.setCustomer(customer);
+        conv.setManager(manager);
+        conv.setBooking(arrivingBooking);
+        conv.setStatus(ConversationStatus.WAITING_FOR_REPLY);
+        conv = conversationRepository.saveAndFlush(conv);
+
+        ChatMessage msg = new ChatMessage();
+        msg.setConversation(conv);
+        msg.setAccount(customer);
+        msg.setMessageType(ChatMessageType.TIME_CHANGE);
+        msg.setContent("Xin nhận phòng sớm 11:00");
+        msg.setIsRead(false);
+        msg.setCreatedAt(LocalDateTime.now());
+        msg = chatMessageRepository.saveAndFlush(msg);
+
+        TimeChangeRequest req = new TimeChangeRequest();
+        req.setMessage(msg);
+        req.setBookingDetail(arrivingDetail);
+        req.setType(TimeChangeType.EARLY_CHECKIN);
+        req.setRequestedTime(LocalTime.of(11, 0));
+        req.setStatus(TimeChangeStatus.PENDING);
+        req = timeChangeRequestRepository.saveAndFlush(req);
+
+        CustomUserDetails principal = new CustomUserDetails(manager);
+        mockMvc.perform(put("/api/manager/messages/time-change-requests/{id}", req.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"approved\":true}")
+                        .with(user(principal)))
+                .andExpect(status().isConflict());
+
+        assertEquals(TimeChangeStatus.PENDING, timeChangeRequestRepository.findById(req.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    void roomTypeStatics_includesRoomRevenueField() throws Exception {
+        CustomUserDetails principal = new CustomUserDetails(manager);
+        mockMvc.perform(get("/api/manager/statics/roomTypeByYear")
+                        .param("date", LocalDate.now().toString())
+                        .with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nhomPhong").exists())
+                .andExpect(jsonPath("$[0].doanhThuRoom").exists());
+    }
+
+    @Test
+    void managerProfile_updateAndChangePassword_recordsActivityLogs() throws Exception {
+        CustomUserDetails principal = new CustomUserDetails(manager);
+        mockMvc.perform(put("/api/manager/profile/{id}", manager.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Updated\",\"lastName\":\"Manager\",\"email\":\"" + manager.getEmail() + "\"}")
+                        .with(user(principal)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/manager/profile/{id}/change-password", manager.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"oldPassword\":\"Test@12345\",\"newPassword\":\"NewPass@12345\"}")
+                        .with(user(principal)))
+                .andExpect(status().isOk());
+
+        var logs = activityLogRepository.findAll();
+        assertTrue(logs.stream().anyMatch(l -> "Cập nhật hồ sơ".equals(l.getAction()) && ("Tài khoản #" + manager.getId()).equals(l.getTarget())));
+        assertTrue(logs.stream().anyMatch(l -> "Đổi mật khẩu".equals(l.getAction()) && ("Tài khoản #" + manager.getId()).equals(l.getTarget())));
     }
 }

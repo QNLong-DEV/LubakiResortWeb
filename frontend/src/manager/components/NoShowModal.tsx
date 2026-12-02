@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { Button } from './UI';
-import { API_URL } from '../utils/managerAuth';
+import { API_URL, getErrorMessage } from '../utils/managerAuth';
 
 export function NoShowModal({
   bookingId,
@@ -32,7 +32,7 @@ export function NoShowModal({
       })
       .catch(err => {
         console.error('Lỗi ghi nhận khách không đến:', err);
-        toast('Không thể hủy đơn, vui lòng tải lại trang và thử lại.');
+        toast(getErrorMessage(err, 'Không thể hủy đơn, vui lòng tải lại trang và thử lại.'));
       })
       .finally(() => {
         setSubmitting(false);

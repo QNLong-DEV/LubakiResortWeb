@@ -256,6 +256,7 @@ export interface VoucherDTO {
   usageLimit?: number;
   usageCount?: number;
   used?: boolean;
+  attachedToBanner?: boolean;
   status: 'UPCOMING' | 'ACTIVE' | 'EXPIRED' | 'DISABLED' | string;
   createdAt?: string;
 }
@@ -309,6 +310,7 @@ export interface RevenueSeriesDTO {
 export interface RoomTypeStatDTO {
   nhomPhong: string;
   soLuongRoom: number;
+  doanhThuRoom?: number;
 }
 
 export interface RoomRatingStatDTO {

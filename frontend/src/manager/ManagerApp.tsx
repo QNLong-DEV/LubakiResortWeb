@@ -85,7 +85,7 @@ export default function ManagerApp() {
       .then((res) => {
         setManagerAccount(res.data);
         if (session?.accountID === res.data.accountID) {
-          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(res.data));
+          sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(res.data));
         }
       })
       .catch(() => {
@@ -148,7 +148,7 @@ export default function ManagerApp() {
     setManagerAccount(updated);
     const session = readManagerSession();
     if (session?.accountID === updated.accountID) {
-      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updated));
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updated));
     }
   };
 
@@ -187,7 +187,7 @@ export default function ManagerApp() {
       case 'Tin nhắn khách hàng':
         return <MessagesScreen />;
       case 'Báo cáo thống kê':
-        return <ReportsScreen />;
+        return <ReportsScreen toast={showToast} />;
       case 'Nội dung & Banner':
         return <ContentScreen toast={showToast} />;
       case 'Nhật ký hoạt động':

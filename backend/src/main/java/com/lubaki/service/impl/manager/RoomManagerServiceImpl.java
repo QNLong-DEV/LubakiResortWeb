@@ -70,14 +70,16 @@ public class RoomManagerServiceImpl implements RoomService {
             String affectedOrders = blockingIds.stream()
                     .map(id -> "#" + id)
                     .collect(Collectors.joining(", "));
-            if (room.getStatus() != null && room.getStatus() != RoomStatus.ACTIVE && r.getStatus() == RoomStatus.ACTIVE) {
+            if (room.getStatus() != null && room.getStatus() != RoomStatus.ACTIVE && room.getStatus() != r.getStatus()) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Phòng đang có đơn đặt phòng chưa hoàn tất (" + affectedOrders + "), không thể chuyển sang bảo trì hoặc tạm ngưng.");
             }
+            String oldNumber = r.getRoomNumber() == null ? "" : r.getRoomNumber().trim();
+            String oldName = r.getRoomName() == null ? "" : r.getRoomName().trim();
             boolean priceChanged = room.getBasePrice() != null && r.getBasePrice() != null
                     && room.getBasePrice().compareTo(r.getBasePrice()) != 0;
-            boolean numberChanged = room.getRoomNumber() != null && !Objects.equals(room.getRoomNumber().trim(), r.getRoomNumber());
-            boolean nameChanged = room.getRoomName() != null && !Objects.equals(room.getRoomName().trim(), r.getRoomName());
+            boolean numberChanged = room.getRoomNumber() != null && !Objects.equals(room.getRoomNumber().trim(), oldNumber);
+            boolean nameChanged = room.getRoomName() != null && !Objects.equals(room.getRoomName().trim(), oldName);
             boolean typeChanged = room.getRoomType() != null && room.getRoomType().getId() != null
                     && r.getRoomType() != null && !Objects.equals(room.getRoomType().getId(), r.getRoomType().getId());
             if (priceChanged || numberChanged || nameChanged || typeChanged) {

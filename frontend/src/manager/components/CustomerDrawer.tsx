@@ -75,6 +75,12 @@ export function CustomerDrawer({
       notify('Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0!');
       return;
     }
+    if (form.status !== customer.status) {
+      const nextLabel = statusMeta(ACCOUNT_STATUS, form.status).label;
+      if (!window.confirm(`Bạn có chắc muốn đổi trạng thái tài khoản "${customer.customerName}" sang "${nextLabel}"?`)) {
+        return;
+      }
+    }
     setSaving(true);
     axios.put(`${API_URL}/manager/customers/${customer.accountID}`, {
       ...form,

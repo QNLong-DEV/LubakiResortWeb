@@ -14,4 +14,5 @@ public interface BookingCancellationService {
     BookingCancellationResponse recordNoShow(Integer bookingId, NoShowRequest request);
     Optional<BookingCancellationResponse> getByBooking(Integer bookingId);
     List<BookingCancellationResponse> getByAccount(Integer accountId);
+    BookingCancellationResponse markRefunded(Integer bookingId);
 }

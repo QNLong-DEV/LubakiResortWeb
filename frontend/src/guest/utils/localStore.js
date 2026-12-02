@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
 
 // Kho dữ liệu nhỏ lưu ở localStorage, các component dùng chung sẽ tự cập nhật khi dữ liệu đổi
-export const createLocalStore = (key, initialValue) => {
+export const createLocalStore = (key, initialValue, storage = localStorage) => {
     const listeners = new Set();
 
     const read = () => {
         try {
-            const saved = localStorage.getItem(key);
+            const saved = storage.getItem(key);
             return saved === null ? initialValue : JSON.parse(saved);
         } catch {
             return initialValue;
@@ -18,9 +18,9 @@ export const createLocalStore = (key, initialValue) => {
     const set = (value) => {
         current = value;
         if (value === initialValue) {
-            localStorage.removeItem(key);
+            storage.removeItem(key);
         } else {
-            localStorage.setItem(key, JSON.stringify(value));
+            storage.setItem(key, JSON.stringify(value));
         }
         listeners.forEach((listener) => listener());
     };

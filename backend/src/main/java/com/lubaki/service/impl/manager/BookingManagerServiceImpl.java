@@ -25,6 +25,7 @@ import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.repository.RoomRepository;
 import com.lubaki.dto.CustomerOrderResponse;
 import com.lubaki.security.CustomUserDetails;
+import com.lubaki.service.EmailService;
 import com.lubaki.service.manager.ActivityLogManagerService;
 import com.lubaki.service.BookingService;
 import com.lubaki.util.RoomPriceCalculator;
@@ -39,6 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +60,7 @@ public class BookingManagerServiceImpl implements BookingService {
     private final AccountRepository accountRepository;
     private final ActivityLogManagerService activityLogManagerService;
     private final VoucherRepository voucherRepository;
+    private final EmailService emailService;
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -110,9 +113,10 @@ public class BookingManagerServiceImpl implements BookingService {
             billUninvoicedExtraFees(bookingId);
         }
         // QTF-02: nếu từ chối đơn đã thu tiền (CONFIRMED), ghi nhận hoàn lại 100% số tiền khách đã trả
-        BigDecimal refundAmount = status == BookingStatus.REJECTED
+        BookingCancellation cancellation = status == BookingStatus.REJECTED
                 ? createRefundIfPaid(booking, trimmedReason)
-                : BigDecimal.ZERO;
+                : null;
+        BigDecimal refundAmount = cancellation != null ? cancellation.getRefundAmount() : BigDecimal.ZERO;
 
         // QTB-01: đơn bị hủy / từ chối / hết hạn không tính là đã dùng voucher nên trả lại một lượt.
         // Chỉ trả khi đơn đang giữ lượt (oldStatus thuộc VOUCHER_USED), nên đổi trạng thái nhiều lần cũng không trả hai lần
@@ -120,6 +124,16 @@ public class BookingManagerServiceImpl implements BookingService {
         boolean nowReleased = !BookingStatus.VOUCHER_USED.contains(status);
         if (voucher != null && wasUsing && nowReleased) {
             voucherRepository.releaseUsage(voucher.getId());
+        }
+
+        if (status == BookingStatus.CONFIRMED && oldStatus != BookingStatus.CONFIRMED) {
+            emailService.sendBookingConfirmedEmail(booking);
+        } else if (status == BookingStatus.REJECTED && oldStatus != BookingStatus.REJECTED) {
+            boolean sent = emailService.sendBookingRejectedEmail(booking, trimmedReason, refundAmount);
+            if (sent && cancellation != null) {
+                cancellation.setEmailSentAt(LocalDateTime.now());
+                bookingCancellationRepository.save(cancellation);
+            }
         }
 
         String desc = trimmedReason.isEmpty()
@@ -136,16 +150,16 @@ public class BookingManagerServiceImpl implements BookingService {
      * Khi quản lý từ chối đơn đã thanh toán, tạo bản ghi hoàn tiền 100% (không phạt khách)
      * với trạng thái chờ kế toán hoàn tiền (RefundStatus.PENDING).
      */
-    private BigDecimal createRefundIfPaid(Booking booking, String reason) {
+    private BookingCancellation createRefundIfPaid(Booking booking, String reason) {
         if (bookingCancellationRepository.existsByBooking_Id(booking.getId())) {
-            return BigDecimal.ZERO;
+            return null;
         }
         BigDecimal paidAmount = invoiceRepository.findByBooking_IdInOrderByIdAsc(List.of(booking.getId())).stream()
                 .filter(inv -> inv.getStatus() == InvoiceStatus.PAID)
                 .map(Invoice::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (paidAmount.signum() <= 0) {
-            return BigDecimal.ZERO;
+            return null;
         }
 
         BookingCancellation cancellation = new BookingCancellation();
@@ -159,8 +173,7 @@ public class BookingManagerServiceImpl implements BookingService {
         cancellation.setPaidAmount(paidAmount);
         cancellation.setRefundAmount(paidAmount);
         cancellation.setRefundStatus(RefundStatus.PENDING);
-        bookingCancellationRepository.save(cancellation);
-        return paidAmount;
+        return bookingCancellationRepository.save(cancellation);
     }
 
     private Account resolveManagerAccount(Booking booking) {
@@ -237,10 +250,15 @@ public class BookingManagerServiceImpl implements BookingService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng #" + bookingId));
 
         BookingStatus currentStatus = booking.getStatus();
-        // QTI-01: chỉ cho thêm phụ phí khi khách đang ở hoặc vừa trả phòng
+        // QTI-01: chỉ cho thêm phụ phí khi đang lưu trú (CHECKED_IN) hoặc CHECKED_OUT trước khi hoàn tất thanh toán phụ thu cuối cùng
         if (currentStatus != BookingStatus.CHECKED_IN && currentStatus != BookingStatus.CHECKED_OUT) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Chỉ được thêm chi phí phát sinh khi đơn đang lưu trú (CHECKED_IN) hoặc đã trả phòng (CHECKED_OUT).");
+        }
+        if (currentStatus == BookingStatus.CHECKED_OUT && invoiceRepository.existsByBooking_IdAndInvoiceTypeAndStatus(
+                bookingId, InvoiceType.EXTRA_FEE, InvoiceStatus.PAID)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Đơn đã hoàn tất thanh toán phụ thu khi trả phòng, không thể thêm chi phí phát sinh mới.");
         }
         if (amount == null || amount.signum() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số tiền phụ thu phải lớn hơn 0.");
@@ -319,7 +337,9 @@ public class BookingManagerServiceImpl implements BookingService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày trả phòng phải sau ngày nhận phòng.");
         }
 
-        Room room = roomRepository.findById(roomId)
+        // Khóa dòng phòng đến hết transaction để tránh hai đơn đặt trùng cùng lúc
+        Room room = roomRepository.lockRoomsForBooking(List.of(roomId)).stream()
+                .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng #" + roomId));
 
         if (room.getStatus() != RoomStatus.ACTIVE) {
