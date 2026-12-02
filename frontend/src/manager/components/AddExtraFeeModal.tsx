@@ -25,7 +25,8 @@ export function AddExtraFeeModal({
 }) {
   const [feeTypes, setFeeTypes] = useState<FeeTypeOption[]>([]);
   const [typeOfFeeId, setTypeOfFeeId] = useState<number | ''>('');
-  const [amount, setAmount] = useState<string>('');
+  const [quantity, setQuantity] = useState<number>(1);
+  const [unitPrice, setUnitPrice] = useState<string>('');
   const [note, setNote] = useState<string>('');
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
@@ -71,21 +72,32 @@ export function AddExtraFeeModal({
     setPreviewUrl(URL.createObjectURL(file));
   };
 
+  const parsedUnitPrice = Number(unitPrice.replace(/\D/g, ''));
+  const totalAmount = quantity > 0 && parsedUnitPrice > 0 ? quantity * parsedUnitPrice : 0;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const numAmount = Number(amount.replace(/\D/g, ''));
     if (!typeOfFeeId) {
       toast('Vui lòng chọn loại phí');
       return;
     }
-    if (!numAmount || numAmount <= 0) {
-      toast('Vui lòng nhập số tiền hợp lệ');
+    if (!quantity || quantity < 1) {
+      toast('Số lượng phải từ 1 trở lên');
+      return;
+    }
+    if (!parsedUnitPrice || parsedUnitPrice <= 0) {
+      toast('Vui lòng nhập đơn giá hợp lệ');
       return;
     }
     if (requiresEvidence && !evidenceFile) {
       toast('Phí bồi thường tổn thất cần có ảnh minh chứng.');
       return;
     }
+
+    const trimmedNote = note.trim();
+    const detailNote = quantity > 1
+      ? `SL: ${quantity} × ${parsedUnitPrice.toLocaleString('vi-VN')} ₫${trimmedNote ? ` · ${trimmedNote}` : ''}`
+      : trimmedNote;
 
     setSubmitting(true);
     try {
@@ -102,8 +114,8 @@ export function AddExtraFeeModal({
 
       await axios.post(`${API_URL}/manager/bookings/${bookingId}/extra-fees`, {
         typeOfFeeId: Number(typeOfFeeId),
-        amount: numAmount,
-        note: note.trim(),
+        amount: totalAmount,
+        note: detailNote,
         evidenceImgUrl,
       });
 
@@ -146,18 +158,49 @@ export function AddExtraFeeModal({
               </select>
             </label>
 
-            <label className="wide">
-              Số tiền phụ thu (VNĐ) *
+            <label>
+              Số lượng *
+              <input
+                required
+                type="number"
+                min="1"
+                step="1"
+                value={quantity}
+                onChange={e => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+              />
+            </label>
+
+            <label>
+              Đơn giá (VNĐ) *
               <input
                 required
                 type="number"
                 min="1000"
                 step="1000"
-                value={amount}
-                onChange={e => setAmount(e.target.value)}
+                value={unitPrice}
+                onChange={e => setUnitPrice(e.target.value)}
                 placeholder="VD: 150000"
               />
             </label>
+
+            <div
+              className="wide"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '8px 12px',
+                borderRadius: 8,
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                fontSize: 13,
+              }}
+            >
+              <span style={{ color: '#64748b' }}>Tổng tiền phụ thu:</span>
+              <b style={{ color: '#0f172a', fontSize: 15 }}>
+                {totalAmount.toLocaleString('vi-VN')} ₫
+              </b>
+            </div>
 
             <label className="wide">
               Ghi chú chi tiết

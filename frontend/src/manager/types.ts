@@ -89,6 +89,14 @@ export interface ExtraFeeItem {
   evidenceImgUrl?: string | null;
 }
 
+export interface BookingServiceItem {
+  id: number;
+  serviceName: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
 export interface BookingCancellationInfo {
   bookingId: number;
   reason: string;

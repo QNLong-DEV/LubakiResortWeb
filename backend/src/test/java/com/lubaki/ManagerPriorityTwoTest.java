@@ -3,9 +3,11 @@ package com.lubaki;
 import com.lubaki.entity.Account;
 import com.lubaki.entity.Booking;
 import com.lubaki.entity.BookingDetail;
+import com.lubaki.entity.BookingServiceEntity;
 import com.lubaki.entity.ChatMessage;
 import com.lubaki.entity.Conversation;
 import com.lubaki.entity.Room;
+import com.lubaki.entity.ServiceEntity;
 import com.lubaki.entity.TimeChangeRequest;
 import com.lubaki.entity.Voucher;
 import com.lubaki.enums.AccountRole;
@@ -20,13 +22,18 @@ import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.ActivityLogRepository;
 import com.lubaki.repository.BookingDetailRepository;
 import com.lubaki.repository.BookingRepository;
+import com.lubaki.repository.BookingServiceRepository;
 import com.lubaki.repository.ChatMessageRepository;
 import com.lubaki.repository.ConversationRepository;
 import com.lubaki.repository.RoomRepository;
+import com.lubaki.repository.ServiceRepository;
 import com.lubaki.repository.TimeChangeRequestRepository;
 import com.lubaki.repository.VoucherRepository;
 import com.lubaki.security.CustomUserDetails;
+import com.lubaki.service.BookingDetailService;
+import com.lubaki.service.BookingService;
 import com.lubaki.service.RoomService;
+import com.lubaki.service.manager.ServiceManagerService;
 import com.lubaki.service.manager.VoucherManagerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,6 +81,11 @@ public class ManagerPriorityTwoTest {
     @Autowired private VoucherRepository voucherRepository;
     @Autowired private VoucherManagerService voucherManagerService;
     @Autowired private RoomService roomService;
+    @Autowired private BookingService bookingService;
+    @Autowired private BookingDetailService bookingDetailService;
+    @Autowired private BookingServiceRepository bookingServiceRepository;
+    @Autowired private ServiceRepository serviceRepository;
+    @Autowired private ServiceManagerService serviceManagerService;
     @Autowired private PasswordEncoder passwordEncoder;
 
     private Account manager;
@@ -357,5 +369,209 @@ public class ManagerPriorityTwoTest {
         var logs = activityLogRepository.findAll();
         assertTrue(logs.stream().anyMatch(l -> "Cập nhật hồ sơ".equals(l.getAction()) && ("Tài khoản #" + manager.getId()).equals(l.getTarget())));
         assertTrue(logs.stream().anyMatch(l -> "Đổi mật khẩu".equals(l.getAction()) && ("Tài khoản #" + manager.getId()).equals(l.getTarget())));
+    }
+
+    @Test
+    void disableVoucherLinkedToCancelledBooking_softDisablesWithoutFkError() {
+        Voucher v = new Voucher();
+        v.setVoucherCode("P2CANCELLED");
+        v.setDiscountPercent(new BigDecimal("15"));
+        v.setMinValueOfBooking(BigDecimal.ZERO);
+        v.setStartAt(LocalDateTime.now().minusDays(1));
+        v.setEndAt(LocalDateTime.now().plusDays(10));
+        v.setUsageCount(0);
+        v = voucherRepository.saveAndFlush(v);
+
+        Booking cancelled = new Booking();
+        cancelled.setAccount(customer);
+        cancelled.setVoucher(v);
+        cancelled.setAmountOfRoom(1);
+        cancelled.setAmountOfPeople(2);
+        cancelled.setDiscountAmount(BigDecimal.ZERO);
+        cancelled.setTotalOfBooking(new BigDecimal("1000000"));
+        cancelled.setStatus(BookingStatus.CANCELLED);
+        cancelled.setCreatedAt(LocalDateTime.now());
+        bookingRepository.saveAndFlush(cancelled);
+
+        assertTrue(voucherManagerService.disable(v.getId()));
+        Voucher reloaded = voucherRepository.findById(v.getId()).orElseThrow();
+        assertEquals(VoucherStatus.DISABLED, reloaded.getStatus());
+    }
+
+    @Test
+    void checkedOutBooking_allowsMultipleExtraFees_thenSettlesOnce() throws Exception {
+        Booking checkedOut = new Booking();
+        checkedOut.setAccount(customer);
+        checkedOut.setAmountOfRoom(1);
+        checkedOut.setAmountOfPeople(2);
+        checkedOut.setDiscountAmount(BigDecimal.ZERO);
+        checkedOut.setTotalOfBooking(new BigDecimal("1000000"));
+        checkedOut.setStatus(BookingStatus.CHECKED_OUT);
+        checkedOut.setCreatedAt(LocalDateTime.now());
+        checkedOut = bookingRepository.saveAndFlush(checkedOut);
+
+        CustomUserDetails principal = new CustomUserDetails(manager);
+
+        // 1. Đường dẫn ảnh minh chứng không hợp lệ -> 400
+        mockMvc.perform(post("/api/manager/bookings/{id}/extra-fees", checkedOut.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"typeOfFeeId\":2,\"amount\":50000,\"evidenceImgUrl\":\"javascript:alert(1)\"}")
+                        .with(user(principal)))
+                .andExpect(status().isBadRequest());
+
+        // 2. Thêm được nhiều phụ phí khi đơn đang CHECKED_OUT trước khi xác nhận thu
+        mockMvc.perform(post("/api/manager/bookings/{id}/extra-fees", checkedOut.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"typeOfFeeId\":2,\"amount\":100000,\"note\":\"Minibar\"}")
+                        .with(user(principal)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/manager/bookings/{id}/extra-fees", checkedOut.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"typeOfFeeId\":2,\"amount\":150000,\"note\":\"Giặt ủi\"}")
+                        .with(user(principal)))
+                .andExpect(status().isCreated());
+
+        // 3. Chốt hóa đơn phụ thu -> PAID
+        mockMvc.perform(post("/api/manager/bookings/{id}/extra-fees/settle", checkedOut.getId())
+                        .with(user(principal)))
+                .andExpect(status().isOk());
+
+        // 4. Sau khi đã thu phụ thu cuối, không cho thêm phụ phí mới (409)
+        mockMvc.perform(post("/api/manager/bookings/{id}/extra-fees", checkedOut.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"typeOfFeeId\":2,\"amount\":50000,\"note\":\"Thêm sau\"}")
+                        .with(user(principal)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void timeChangeApi_missingApprovedField_returnsBadRequest() throws Exception {
+        CustomUserDetails principal = new CustomUserDetails(manager);
+        mockMvc.perform(put("/api/manager/messages/time-change-requests/{id}", 9999)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")
+                        .with(user(principal)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateCheckInCheckOutTime_sameDayOverlap_throwsConflict() {
+        Room room = roomRepository.findAll().stream().findFirst().orElseThrow();
+        LocalDate turnoverDate = LocalDate.now().plusYears(1).plusDays(10);
+
+        // Đơn A trả phòng 12:00 cùng ngày
+        Booking departing = new Booking();
+        departing.setAccount(customer);
+        departing.setAmountOfRoom(1);
+        departing.setAmountOfPeople(2);
+        departing.setDiscountAmount(BigDecimal.ZERO);
+        departing.setTotalOfBooking(new BigDecimal("1000000"));
+        departing.setStatus(BookingStatus.CONFIRMED);
+        departing.setCreatedAt(LocalDateTime.now());
+        departing = bookingRepository.saveAndFlush(departing);
+
+        BookingDetail departingDetail = new BookingDetail();
+        departingDetail.setBooking(departing);
+        departingDetail.setRoom(room);
+        departingDetail.setPricePerNight(new BigDecimal("1000000"));
+        departingDetail.setNumberOfNight(1);
+        departingDetail.setCheckInDate(turnoverDate.minusDays(1));
+        departingDetail.setCheckOutDate(turnoverDate);
+        departingDetail.setCheckInTime(LocalTime.of(14, 0));
+        departingDetail.setCheckOutTime(LocalTime.of(12, 0));
+        bookingDetailRepository.saveAndFlush(departingDetail);
+
+        // Đơn B định sửa giờ nhận phòng thành 11:00 cùng ngày -> đè lên 12:00 của Đơn A
+        Booking arriving = new Booking();
+        arriving.setAccount(customer);
+        arriving.setAmountOfRoom(1);
+        arriving.setAmountOfPeople(2);
+        arriving.setDiscountAmount(BigDecimal.ZERO);
+        arriving.setTotalOfBooking(new BigDecimal("1000000"));
+        arriving.setStatus(BookingStatus.CONFIRMED);
+        arriving.setCreatedAt(LocalDateTime.now());
+        arriving = bookingRepository.saveAndFlush(arriving);
+
+        BookingDetail arrivingDetail = new BookingDetail();
+        arrivingDetail.setBooking(arriving);
+        arrivingDetail.setRoom(room);
+        arrivingDetail.setPricePerNight(new BigDecimal("1000000"));
+        arrivingDetail.setNumberOfNight(1);
+        arrivingDetail.setCheckInDate(turnoverDate);
+        arrivingDetail.setCheckOutDate(turnoverDate.plusDays(1));
+        arrivingDetail.setCheckInTime(LocalTime.of(14, 0));
+        arrivingDetail.setCheckOutTime(LocalTime.of(12, 0));
+        bookingDetailRepository.saveAndFlush(arrivingDetail);
+
+        Integer arrivingId = arriving.getId();
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> bookingDetailService.updateCheckInCheckOutTime(
+                        turnoverDate, LocalTime.of(11, 0),
+                        turnoverDate.plusDays(1), LocalTime.of(12, 0),
+                        arrivingId));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+    }
+
+    @Test
+    void getBookingServices_andCreateBookingSafetyChecks_workAsExpected() throws Exception {
+        Booking booking = new Booking();
+        booking.setAccount(customer);
+        booking.setAmountOfRoom(1);
+        booking.setAmountOfPeople(2);
+        booking.setDiscountAmount(BigDecimal.ZERO);
+        booking.setTotalOfBooking(new BigDecimal("1000000"));
+        booking.setStatus(BookingStatus.CONFIRMED);
+        booking.setCreatedAt(LocalDateTime.now());
+        booking = bookingRepository.saveAndFlush(booking);
+
+        ServiceEntity service = serviceRepository.findAll().stream().findFirst().orElseThrow();
+        BookingServiceEntity bs = new BookingServiceEntity();
+        bs.setBooking(booking);
+        bs.setService(service);
+        bs.setQuantity(2);
+        bs.setUnitPrice(new BigDecimal("250000"));
+        bookingServiceRepository.saveAndFlush(bs);
+
+        CustomUserDetails principal = new CustomUserDetails(manager);
+        mockMvc.perform(get("/api/manager/bookings/{id}/services", booking.getId())
+                        .with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].serviceName").value(service.getServiceName()))
+                .andExpect(jsonPath("$[0].quantity").value(2));
+
+        Room room = roomRepository.findAll().stream().findFirst().orElseThrow();
+        // Chặn tạo đơn ngày quá khứ
+        ResponseStatusException pastEx = assertThrows(ResponseStatusException.class,
+                () -> bookingService.createBooking("Khách Test", "0901234567", "t@lubaki.test",
+                        room.getId(), LocalDate.now().minusDays(2), LocalDate.now().minusDays(1), 2, customer.getId()));
+        assertEquals(HttpStatus.BAD_REQUEST, pastEx.getStatusCode());
+
+        // Chặn tạo đơn cho tài khoản MANAGER
+        ResponseStatusException roleEx = assertThrows(ResponseStatusException.class,
+                () -> bookingService.createBooking("Quản lý", "0901234567", "m@lubaki.test",
+                        room.getId(), LocalDate.now().plusDays(1), LocalDate.now().plusDays(2), 2, manager.getId()));
+        assertEquals(HttpStatus.BAD_REQUEST, roleEx.getStatusCode());
+
+        // Ghi log xuất báo cáo
+        mockMvc.perform(post("/api/manager/statics/export-log")
+                        .param("format", "PDF")
+                        .param("period", "Tháng")
+                        .param("selectedDate", LocalDate.now().toString())
+                        .with(user(principal)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void serviceManager_duplicateName_throwsConflict() {
+        ServiceEntity existing = serviceRepository.findAll().stream().findFirst().orElseThrow();
+        ServiceEntity dup = new ServiceEntity();
+        dup.setServiceName(existing.getServiceName().toLowerCase());
+        dup.setServicePrice(new BigDecimal("100000"));
+        dup.setServiceType(existing.getServiceType());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> serviceManagerService.save(dup));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
     }
 }

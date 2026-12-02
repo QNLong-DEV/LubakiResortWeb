@@ -7,8 +7,8 @@ import { API_URL as BASE_API_URL, getErrorMessage, removeAccents } from '../util
 
 const API_URL = `${BASE_API_URL}/manager/services`;
 
-// Danh sách nhóm dịch vụ khớp với bảng TypeOfService trong DB
-const SERVICE_TYPES = [
+// Danh sách nhóm dịch vụ dự phòng nếu chưa tải được từ API
+const DEFAULT_SERVICE_TYPES = [
   { id: 1, name: 'Spa & Massage' },
   { id: 2, name: 'Ẩm thực & Đồ uống' },
   { id: 3, name: 'Giặt ủi' },
@@ -44,9 +44,11 @@ function normalizeServiceStatus(status?: string | null): ServiceStatusCode {
 
 function ServiceFormFields({
   form,
+  serviceTypes,
   onChange,
 }: {
   form: ServiceFormData;
+  serviceTypes: { id: number; name: string }[];
   onChange: (next: ServiceFormData) => void;
 }) {
   return (
@@ -66,7 +68,7 @@ function ServiceFormFields({
           value={form.serviceTypeId}
           onChange={e => onChange({ ...form, serviceTypeId: Number(e.target.value) })}
         >
-          {SERVICE_TYPES.map(t => (
+          {serviceTypes.map(t => (
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
         </select>
@@ -110,6 +112,7 @@ function ServiceFormFields({
 export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
   const notify = toast || ((msg: string) => alert(msg));
   const [services, setServices] = useState<ServiceDTO[]>([]);
+  const [serviceTypes, setServiceTypes] = useState<{ id: number; name: string }[]>(DEFAULT_SERVICE_TYPES);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -140,6 +143,16 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
 
   useEffect(() => {
     loadServices();
+    axios.get(`${API_URL}/types`)
+      .then(res => {
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          setServiceTypes(res.data.map((t: any) => ({
+            id: Number(t.id ?? t.serviceTypeID),
+            name: String(t.serviceTypeName ?? t.name ?? ''),
+          })));
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Kiểm tra dữ liệu hợp lệ và tạo payload gửi xuống Backend
@@ -359,7 +372,7 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
               <button className="close" onClick={() => setIsCreating(false)}>×</button>
             </header>
 
-            <ServiceFormFields form={createForm} onChange={setCreateForm} />
+            <ServiceFormFields form={createForm} serviceTypes={serviceTypes} onChange={setCreateForm} />
 
             <footer>
               <Button
@@ -389,7 +402,7 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
               <button className="close" onClick={() => setEditingService(null)}>×</button>
             </header>
 
-            <ServiceFormFields form={editForm} onChange={setEditForm} />
+            <ServiceFormFields form={editForm} serviceTypes={serviceTypes} onChange={setEditForm} />
 
             <footer>
               <Button

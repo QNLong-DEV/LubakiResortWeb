@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import axios from 'axios';
 import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import { Button } from './UI';
 import { API_URL, getErrorMessage, readManagerSession } from '../utils/managerAuth';
 import {
@@ -33,7 +35,9 @@ export function ReportExportModal({
 }) {
   const [recipientEmail, setRecipientEmail] = useState<string>(() => readManagerSession()?.email || '');
   const [sendingEmail, setSendingEmail] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [emailNote, setEmailNote] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const previewRef = useRef<HTMLDivElement | null>(null);
 
   const money = (n?: number) => `${Number(n || 0).toLocaleString('vi-VN')} ₫`;
 
@@ -78,10 +82,59 @@ export function ReportExportModal({
     return wb;
   };
 
+  const recordExportLog = (format: 'EXCEL' | 'PDF') => {
+    axios.post(`${API_URL}/manager/statics/export-log`, null, {
+      params: { format, period, selectedDate },
+    }).catch(() => {});
+  };
+
   const downloadExcel = () => {
     const wb = buildWorkbook();
     XLSX.writeFile(wb, `Bao-cao-Lubaki-${selectedDate}.xlsx`);
+    recordExportLog('EXCEL');
+    toast?.('Đã tải file báo cáo Excel!');
     close();
+  };
+
+  // Chụp vùng xem trước (giữ nguyên font tiếng Việt) rồi lưu trực tiếp thành file PDF khổ A4
+  const downloadPdf = async () => {
+    if (!previewRef.current) return;
+    setExportingPdf(true);
+    try {
+      const canvas = await html2canvas(previewRef.current, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+      const imgWidth = pageWidth - margin * 2;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = margin;
+      pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight - margin * 2;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight + margin;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight - margin * 2;
+      }
+
+      pdf.save(`Bao-cao-Lubaki-${selectedDate}.pdf`);
+      recordExportLog('PDF');
+      toast?.('Đã tải file báo cáo PDF!');
+      close();
+    } catch (err) {
+      console.error('Lỗi xuất PDF:', err);
+      toast?.('Không tạo được file PDF, vui lòng thử lại.');
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const buildEmailSummary = () => {
@@ -160,7 +213,7 @@ export function ReportExportModal({
           </button>
         </header>
 
-        <div style={{ padding: 24, fontSize: 12.5, lineHeight: 1.5, color: '#0f172a' }}>
+        <div ref={previewRef} style={{ padding: 24, fontSize: 12.5, lineHeight: 1.5, color: '#0f172a', background: '#ffffff' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #16382d', paddingBottom: 10, marginBottom: 14 }}>
             <div>
               <h3 style={{ margin: 0, color: '#16382d', fontSize: 16 }}>LUBAKI RESORT &amp; SPA</h3>
@@ -266,21 +319,26 @@ export function ReportExportModal({
         )}
 
         <footer className="no-print">
-          <Button tone="secondary" type="button" onClick={close} disabled={sendingEmail}>
+          <Button tone="secondary" type="button" onClick={close} disabled={sendingEmail || exportingPdf}>
             Đóng
           </Button>
           <div className="spacer" />
-          <Button tone="secondary" type="button" icon="mail" onClick={sendByEmail} disabled={sendingEmail}>
+          <Button tone="secondary" type="button" icon="mail" onClick={sendByEmail} disabled={sendingEmail || exportingPdf}>
             {sendingEmail ? 'Đang gửi email...' : 'Xuất qua Email'}
           </Button>
           {mode === 'excel' ? (
-            <Button type="button" icon="download" onClick={downloadExcel} disabled={sendingEmail}>
+            <Button type="button" icon="download" onClick={downloadExcel} disabled={sendingEmail || exportingPdf}>
               Tải Excel (.xlsx)
             </Button>
           ) : (
-            <Button type="button" icon="print" onClick={() => window.print()} disabled={sendingEmail}>
-              In / Lưu PDF
-            </Button>
+            <>
+              <Button tone="secondary" type="button" icon="print" onClick={() => window.print()} disabled={sendingEmail || exportingPdf}>
+                In trang
+              </Button>
+              <Button type="button" icon="download" onClick={downloadPdf} disabled={sendingEmail || exportingPdf}>
+                {exportingPdf ? 'Đang tạo PDF...' : 'Tải PDF (.pdf)'}
+              </Button>
+            </>
           )}
         </footer>
       </div>

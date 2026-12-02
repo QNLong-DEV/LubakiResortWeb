@@ -17,7 +17,7 @@ const paymentMethodLabels: Record<string, string> = {
   MOCK_CARD: 'Thẻ (mô phỏng)',
   MOCK_MOMO: 'MoMo (mô phỏng)',
 };
-import { Reservation, BookingDTO, BookingDetailDTO, BookingCancellationInfo, ExtraFeeItem, InvoiceItem } from '../types';
+import { Reservation, BookingDTO, BookingDetailDTO, BookingCancellationInfo, ExtraFeeItem, InvoiceItem, BookingServiceItem } from '../types';
 
 
 const refundStatusLabels: Record<string, string> = {
@@ -49,6 +49,7 @@ export function ReservationDrawer({
 
   const [detail, setDetail] = useState<BookingDetailDTO | null>(null);
   const [extraFees, setExtraFees] = useState<ExtraFeeItem[]>([]);
+  const [services, setServices] = useState<BookingServiceItem[]>([]);
   const [invoices, setInvoices] = useState<InvoiceItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
@@ -76,9 +77,10 @@ export function ReservationDrawer({
       axios.get<ExtraFeeItem[]>(`${API_URL}/manager/bookings/${bookingId}/extra-fees`).catch(() => ({ data: [] })),
       // Đơn chưa hủy trả về 404
       axios.get<BookingCancellationInfo>(`${API_URL}/manager/bookings/${bookingId}/cancellation`).catch(() => ({ data: null })),
-      axios.get<InvoiceItem[]>(`${API_URL}/manager/bookings/${bookingId}/invoices`).catch(() => ({ data: [] }))
+      axios.get<InvoiceItem[]>(`${API_URL}/manager/bookings/${bookingId}/invoices`).catch(() => ({ data: [] })),
+      axios.get<BookingServiceItem[]>(`${API_URL}/manager/bookings/${bookingId}/services`).catch(() => ({ data: [] })),
     ])
-      .then(([resDetail, resFees, resCancellation, resInvoices]) => {
+      .then(([resDetail, resFees, resCancellation, resInvoices, resServices]) => {
         setDetail(resDetail.data);
         setTimeForm({
           checkInDate: resDetail.data.checkInDate || '',
@@ -88,6 +90,7 @@ export function ReservationDrawer({
         });
         setExtraFees(Array.isArray(resFees.data) ? resFees.data : []);
         setInvoices(Array.isArray(resInvoices.data) ? resInvoices.data : []);
+        setServices(Array.isArray(resServices.data) ? resServices.data : []);
         setCancellation(resCancellation.data);
       })
       .catch(err => {
@@ -162,6 +165,27 @@ export function ReservationDrawer({
       .catch(err => {
         console.error('Lỗi xử lý hóa đơn chênh lệch:', err);
         toast(getErrorMessage(err, 'Không thể xác nhận hóa đơn chênh lệch.'));
+      })
+      .finally(() => {
+        setActionLoading(false);
+      });
+  };
+
+  // Xác nhận đã thu toàn bộ phụ phí chưa lập hóa đơn khi khách đã CHECKED_OUT
+  const handleSettleExtraFees = () => {
+    if (!window.confirm(`Xác nhận đã thu đủ các khoản phụ phí phát sinh cho đơn #${bookingId}?`)) {
+      return;
+    }
+    setActionLoading(true);
+    axios.post(`${API_URL}/manager/bookings/${bookingId}/extra-fees/settle`)
+      .then(() => {
+        toast('Đã xác nhận thu phụ phí và lập hóa đơn');
+        fetchDetail();
+        onRefresh?.();
+      })
+      .catch(err => {
+        console.error('Lỗi xác nhận thu phụ phí:', err);
+        toast(getErrorMessage(err, 'Không thể xác nhận thu phụ phí.'));
       })
       .finally(() => {
         setActionLoading(false);
@@ -425,9 +449,19 @@ export function ReservationDrawer({
                     <b>{formatVND(detail.roomTotalAmount)}</b>
                   </p>
                   <p>
-                    <span>Dịch vụ bổ sung</span>
+                    <span>Dịch vụ bổ sung ({services.length} mục)</span>
                     <b>{formatVND(detail.serviceTotalAmount)}</b>
                   </p>
+                  {services.length > 0 && (
+                    <div style={{ margin: '4px 0 8px 12px', paddingLeft: 10, borderLeft: '2px solid #cbd5e1' }}>
+                      {services.map(sv => (
+                        <p key={sv.id} style={{ fontSize: 12, color: '#475569', margin: '2px 0' }}>
+                          <span>{sv.serviceName} × {sv.quantity} ({formatVND(sv.unitPrice)})</span>
+                          <b>{formatVND(sv.lineTotal)}</b>
+                        </p>
+                      ))}
+                    </div>
+                  )}
                   {Number(detail.discountAmount || 0) > 0 && (
                     <p style={{ color: '#10b981' }}>
                       <span>Giảm giá voucher</span>
@@ -531,6 +565,13 @@ export function ReservationDrawer({
                         <b>{formatVND(ef.amount)}</b>
                       </p>
                     ))}
+                    {detail.bookingStatus === 'CHECKED_OUT' && (
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+                        <Button tone="primary" onClick={handleSettleExtraFees} disabled={actionLoading}>
+                          Xác nhận đã thu phụ phí
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 )}
               </section>
@@ -680,6 +721,7 @@ export function ReservationDrawer({
           detail={detail}
           extraFees={extraFees}
           invoices={invoices}
+          services={services}
           close={() => setShowPrintPreview(false)}
         />
       )}

@@ -20,11 +20,10 @@ interface FloorOption {
 }
 
 const DEFAULT_ROOM_TYPES: RoomTypeOption[] = [
-  { id: 1, name: 'Standard', maxCapacity: 2, basePrice: 800000 },
-  { id: 2, name: 'Deluxe', maxCapacity: 2, basePrice: 1500000 },
-  { id: 3, name: 'Family', maxCapacity: 4, basePrice: 2500000 },
-  { id: 4, name: 'Suite', maxCapacity: 3, basePrice: 3200000 },
-  { id: 5, name: 'Villa', maxCapacity: 6, basePrice: 5000000 },
+  { id: 1, name: 'Standard - Phòng đơn', maxCapacity: 2, basePrice: 1500000 },
+  { id: 4, name: 'VIP - Phòng đơn', maxCapacity: 2, basePrice: 2400000 },
+  { id: 7, name: 'Luxury - Phòng đơn', maxCapacity: 2, basePrice: 3750000 },
+  { id: 10, name: 'President - Phòng đơn', maxCapacity: 2, basePrice: 7500000 },
 ];
 
 const DEFAULT_FLOORS: FloorOption[] = [

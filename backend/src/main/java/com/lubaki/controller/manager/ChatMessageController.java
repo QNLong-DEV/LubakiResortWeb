@@ -8,9 +8,11 @@ import com.lubaki.entity.TimeChangeRequest;
 import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.manager.ChatMessageService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -80,7 +82,10 @@ public class ChatMessageController {
             @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
-        boolean approved = Boolean.TRUE.equals(body.get("approved"));
+        Object rawApproved = body.get("approved");
+        if (!(rawApproved instanceof Boolean approved)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng truyền trường approved (true hoặc false).");
+        }
         Integer managerId = principal != null ? principal.getAccountId() : null;
         TimeChangeRequest updated = chatMessageService.handleTimeChangeRequest(requestId, approved, managerId);
         return ResponseEntity.ok(Map.of(

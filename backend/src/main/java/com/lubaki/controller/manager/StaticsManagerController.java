@@ -229,6 +229,24 @@ public class StaticsManagerController {
         ));
     }
 
+    /** Ghi nhật ký khi quản lý xuất file báo cáo Excel hoặc PDF (UC58) */
+    @PostMapping("/export-log")
+    public ResponseEntity<Map<String, String>> logExport(
+            @RequestParam("format") String format,
+            @RequestParam("period") String period,
+            @RequestParam("selectedDate") String selectedDate
+    ) {
+        String fmt = "PDF".equalsIgnoreCase(format) ? "PDF" : "Excel";
+        activityLogManagerService.record(
+                "Xuất báo cáo " + fmt,
+                "Báo cáo " + period + " (" + selectedDate + ")",
+                "Tải file báo cáo định dạng " + fmt,
+                null,
+                "format=" + fmt
+        );
+        return ResponseEntity.ok(Map.of("message", "Đã ghi nhận xuất báo cáo"));
+    }
+
     private LocalDate parseDate(String raw, boolean defaultToToday) {
         if (raw == null || raw.isBlank()) {
             if (defaultToToday) {

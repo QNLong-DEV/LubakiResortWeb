@@ -117,8 +117,10 @@ public class VoucherManagerServiceImpl implements VoucherManagerService {
             return false;
         }
         String beforeData = describe(existing);
-        // UC49: Chưa từng được dùng -> xóa hẳn khỏi DB; đã dùng -> vô hiệu hóa (xóa mềm)
-        if (!isVoucherUsed(existing)) {
+        // UC49: Chỉ xóa hẳn khi voucher chưa từng gắn với bất kỳ đơn nào (kể cả đơn hủy/từ chối/hết hạn)
+        // để tránh lỗi khóa ngoại FK_Bookings_Vouchers; ngược lại chỉ vô hiệu hóa (xóa mềm)
+        boolean linkedToAnyBooking = isVoucherUsed(existing) || bookingRepository.existsByVoucher_Id(id);
+        if (!linkedToAnyBooking) {
             voucherRepository.unlinkPromotionalImages(id);
             voucherRepository.delete(existing);
             activityLogManagerService.record("Xóa vĩnh viễn voucher", "Voucher #" + id,

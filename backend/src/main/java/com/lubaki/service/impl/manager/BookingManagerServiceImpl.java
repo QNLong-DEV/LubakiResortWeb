@@ -19,6 +19,7 @@ import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.BookingCancellationRepository;
 import com.lubaki.repository.BookingDetailRepository;
 import com.lubaki.repository.BookingRepository;
+import com.lubaki.repository.BookingServiceRepository;
 import com.lubaki.repository.EvidenceImgRepository;
 import com.lubaki.repository.ExtraFeeRepository;
 import com.lubaki.repository.InvoiceRepository;
@@ -52,6 +53,7 @@ public class BookingManagerServiceImpl implements BookingService {
 
     private final BookingRepository bookingRepository;
     private final BookingDetailRepository bookingDetailRepository;
+    private final BookingServiceRepository bookingServiceRepository;
     private final ExtraFeeRepository extraFeeRepository;
     private final EvidenceImgRepository evidenceImgRepository;
     private final RoomRepository roomRepository;
@@ -204,6 +206,23 @@ public class BookingManagerServiceImpl implements BookingService {
     }
 
     @Override
+    public List<Map<String, Object>> getBookingServices(Integer bookingId) {
+        return bookingServiceRepository.findByBooking_IdInOrderByIdAsc(List.of(bookingId)).stream()
+                .map(bs -> {
+                    BigDecimal unitPrice = bs.getUnitPrice() != null ? bs.getUnitPrice() : BigDecimal.ZERO;
+                    int qty = bs.getQuantity() != null ? bs.getQuantity() : 1;
+                    Map<String, Object> item = new java.util.LinkedHashMap<>();
+                    item.put("id", bs.getId());
+                    item.put("serviceName", bs.getService() != null ? bs.getService().getServiceName() : "Dịch vụ");
+                    item.put("quantity", qty);
+                    item.put("unitPrice", unitPrice);
+                    item.put("lineTotal", unitPrice.multiply(BigDecimal.valueOf(qty)));
+                    return item;
+                })
+                .toList();
+    }
+
+    @Override
     @Transactional
     public void settleAdjustmentInvoice(Integer bookingId, Integer invoiceId) {
         Invoice invoice = invoiceRepository.findById(invoiceId)
@@ -270,6 +289,9 @@ public class BookingManagerServiceImpl implements BookingService {
         }
 
         String trimmedImg = evidenceImgUrl == null ? "" : evidenceImgUrl.trim();
+        if (!trimmedImg.isEmpty() && !trimmedImg.startsWith("/uploads/evidence/")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đường dẫn ảnh minh chứng không hợp lệ.");
+        }
         // QTI-02: phí bồi thường tổn thất bắt buộc có ảnh minh chứng
         if ("DAMAGE_COMPENSATION_FEE".equals(typeOfFee.getTypeName()) && trimmedImg.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phí bồi thường tổn thất bắt buộc phải có ảnh minh chứng.");
@@ -291,14 +313,32 @@ public class BookingManagerServiceImpl implements BookingService {
 
         // totalOfBooking lưu giá trị chưa thuế; phụ thu không tính thuế nên cộng thẳng
         bookingRepository.increaseTotalBooking(bookingId, amount);
-        // Khách đã trả phòng thì không còn lần checkout nào để gom phí, lập hóa đơn phụ thu ngay
-        if (currentStatus == BookingStatus.CHECKED_OUT) {
-            billUninvoicedExtraFees(bookingId);
-        }
+        // Nếu đang CHECKED_OUT, giữ phụ phí ở trạng thái chưa lập hóa đơn để quản lý có thể thêm nhiều khoản
+        // rồi bấm "Xác nhận đã thu phụ phí" (settleExtraFees) một lần khi hoàn tất
 
         String afterData = String.format("feeId=%d, type=%s, amount=%s", savedFee.getId(), typeOfFee.getTypeName(), amount);
         activityLogManagerService.record("Thêm chi phí phát sinh", "Đơn #" + bookingId,
                 fee.getNote() != null ? fee.getNote() : typeOfFee.getTypeName(), null, afterData);
+    }
+
+    @Override
+    @Transactional
+    public void settleExtraFees(Integer bookingId) {
+        Booking booking = bookingRepository.lockById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng #" + bookingId));
+
+        if (booking.getStatus() != BookingStatus.CHECKED_OUT) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Chỉ xác nhận thu phụ phí cuối cùng khi đơn đã trả phòng (CHECKED_OUT).");
+        }
+        BigDecimal pending = bookingRepository.sumUninvoicedExtraFees(bookingId);
+        if (pending == null || pending.signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đơn này không có phụ phí nào chưa lập hóa đơn.");
+        }
+
+        billUninvoicedExtraFees(bookingId);
+        activityLogManagerService.record("Xác nhận đã thu phụ phí", "Đơn #" + bookingId,
+                "Lập hóa đơn phụ thu khi trả phòng", "uninvoiced=" + pending, "status=PAID, amount=" + pending);
     }
 
     /**
@@ -330,11 +370,19 @@ public class BookingManagerServiceImpl implements BookingService {
         if (accountID == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tài khoản khách hàng (accountId) cho đơn đặt phòng.");
         }
-        if (!accountRepository.existsById(accountID)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản khách hàng #" + accountID);
+        Account customerAccount = accountRepository.findById(accountID)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản khách hàng #" + accountID));
+        if (customerAccount.getRole() != AccountRole.CUSTOMER) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ được tạo đơn đặt phòng cho tài khoản khách hàng.");
+        }
+        if (customerAccount.getStatus() != AccountStatus.ACTIVE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tài khoản khách hàng đang bị khóa hoặc ngưng hoạt động.");
         }
         if (checkInDate == null || checkOutDate == null || !checkOutDate.isAfter(checkInDate)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày trả phòng phải sau ngày nhận phòng.");
+        }
+        if (checkInDate.isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày nhận phòng không được ở trong quá khứ.");
         }
 
         // Khóa dòng phòng đến hết transaction để tránh hai đơn đặt trùng cùng lúc

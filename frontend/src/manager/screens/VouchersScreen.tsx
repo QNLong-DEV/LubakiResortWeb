@@ -185,7 +185,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
     axios.delete(`${API_URL}/manager/vouchers/${voucherId}`)
       .then(res => {
         if (res.data) {
-          notify(used ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa voucher khỏi hệ thống!');
+          notify(used ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa hoặc vô hiệu hóa voucher!');
           setEditingVoucher(null);
           loadVouchers();
         } else {

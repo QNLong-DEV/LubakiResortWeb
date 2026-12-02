@@ -182,7 +182,7 @@ body {
 
 .workspace {
   margin-left: 256px;
-  min-width: 1110px;
+  min-width: 0;
   transition: .25s;
 }
 
@@ -683,6 +683,19 @@ body {
 
 .table-wrap {
   overflow-x: auto;
+}
+
+/* .table-wrap có overflow-x: auto nên tạo scroll container riêng;
+   bỏ sticky top: 72px để thead không trôi xuống đè lên dòng đầu tiên */
+.table-wrap th {
+  position: static;
+  top: auto;
+}
+
+/* Giảm nhẹ padding cột trong bảng Đặt phòng gần đây trên Dashboard để đỡ tràn ngang */
+.bottom-grid .table-card th,
+.bottom-grid .table-card td {
+  padding: 11px 12px;
 }
 
 table {
@@ -1293,6 +1306,8 @@ tbody tr:hover {
 
 .report-actions {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -1329,7 +1344,7 @@ tbody tr:hover {
 
 .report-grid {
   display: grid;
-  grid-template-columns: 1.65fr .75fr;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, .75fr);
   gap: 18px;
 }
 
@@ -2340,11 +2355,14 @@ tbody tr:hover {
 }
 
 @media (max-width: 1240px) {
-  .dashboard-rev-layout {
-    grid-template-columns: 1fr;
-  }
+  .dashboard-rev-layout,
+  .main-grid,
+  .bottom-grid,
   .report-grid {
     grid-template-columns: 1fr;
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -2357,6 +2375,7 @@ tbody tr:hover {
 }
 
 @media (max-width: 640px) {
+  .kpis,
   .report-kpis,
   .dashboard-rev-kpis,
   .report-grid-equal {
