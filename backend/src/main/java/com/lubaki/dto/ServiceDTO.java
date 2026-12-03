@@ -4,6 +4,7 @@ public interface ServiceDTO {
     Integer getServiceId();
     String getServiceName();
     String getServiceDescription();
+    String getImgUrl();
     Double getServicePrice();
     String getServiceTypeName();
     Integer getServiceTypeId();

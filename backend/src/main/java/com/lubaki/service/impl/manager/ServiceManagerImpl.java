@@ -42,6 +42,10 @@ public class ServiceManagerImpl implements ServiceManagerService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đơn giá dịch vụ phải lớn hơn 0.");
         }
         s.setServiceName(trimmedName);
+        if (s.getImgUrl() != null) {
+            String trimmedImg = s.getImgUrl().trim();
+            s.setImgUrl(trimmedImg.isEmpty() ? null : trimmedImg);
+        }
         if (s.getStatus() == null) {
             s.setStatus(ServiceStatus.ACTIVE);
         }
@@ -101,6 +105,10 @@ public class ServiceManagerImpl implements ServiceManagerService {
         }
         if (s.getServiceDescription() != null) {
             existing.setServiceDescription(s.getServiceDescription());
+        }
+        if (s.getImgUrl() != null) {
+            String trimmedImg = s.getImgUrl().trim();
+            existing.setImgUrl(trimmedImg.isEmpty() ? null : trimmedImg);
         }
         if (s.getStatus() != null) {
             existing.setStatus(s.getStatus());

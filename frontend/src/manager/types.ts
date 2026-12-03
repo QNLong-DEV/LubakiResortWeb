@@ -245,6 +245,7 @@ export interface ServiceDTO {
   serviceId: number;
   serviceName: string;
   serviceDescription?: string;
+  imgUrl?: string | null;
   servicePrice: number;
   serviceTypeName?: string;
   serviceTypeId?: number;
@@ -328,6 +329,7 @@ export interface RoomRatingStatDTO {
 export interface VoucherStatDTO {
   voucherCode: string;
   discountPercent: number;
+  usageLimit?: number | null;
   usedCount: number;
   totalRevenue: number;
   totalDiscount: number;

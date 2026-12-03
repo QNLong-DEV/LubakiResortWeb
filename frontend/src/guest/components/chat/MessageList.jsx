@@ -11,6 +11,16 @@ const MessageList = ({ conversation, messages, hasMore, loading, error, keyOf, o
         endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }, [messages.length, scrollKey]);
 
+    const lastSentCustomerKey = (() => {
+        for (let i = messages.length - 1; i >= 0; i -= 1) {
+            const msg = messages[i];
+            if (msg.fromCustomer && msg.delivery !== 'sending' && msg.delivery !== 'failed') {
+                return keyOf(msg);
+            }
+        }
+        return null;
+    })();
+
     return (
         <div className="cw-body cw-messages" aria-live="polite">
             {hasMore && <button type="button" className="cw-load-older" onClick={onLoadOlder}>Xem tin cũ hơn</button>}
@@ -23,7 +33,14 @@ const MessageList = ({ conversation, messages, hasMore, loading, error, keyOf, o
                         : `Bạn cần hỗ trợ gì? ${WORKING_HOURS_TEXT}`}
                 </div>
             )}
-            {messages.map((msg) => <MessageBubble key={keyOf(msg)} msg={msg} onRetry={onRetry} />)}
+            {messages.map((msg) => (
+                <MessageBubble
+                    key={keyOf(msg)}
+                    msg={msg}
+                    onRetry={onRetry}
+                    isLatestSent={keyOf(msg) === lastSentCustomerKey}
+                />
+            ))}
             <div ref={endRef} />
         </div>
     );

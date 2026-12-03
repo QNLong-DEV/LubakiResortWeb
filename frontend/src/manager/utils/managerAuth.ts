@@ -1,7 +1,19 @@
 import axios from 'axios';
 import { ManagerAccount } from '../types';
 
-export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api';
+export const API_URL: string = import.meta.env.VITE_API_URL ?? '/api';
+
+/** Chuyển đường dẫn tương đối (/uploads/...) thành URL đầy đủ theo API_URL hoặc origin hiện tại. */
+export function resolveAssetUrl(url?: string | null): string {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  try {
+    const base = /^https?:\/\//i.test(API_URL) ? API_URL : window.location.origin;
+    return new URL(url, base).href;
+  } catch {
+    return url;
+  }
+}
 
 export const DEFAULT_ROOM_TYPE_GROUPS = ['Standard', 'VIP', 'Luxury', 'President'];
 
@@ -61,12 +73,7 @@ export function getManagerInitials(account?: Partial<ManagerAccount> | null): st
 }
 
 export function getManagerAvatarUrl(account?: Partial<ManagerAccount> | null): string | null {
-  if (!account?.avatarUrl) return null;
-  try {
-    return new URL(account.avatarUrl, API_URL).href;
-  } catch {
-    return null;
-  }
+  return resolveAssetUrl(account?.avatarUrl) || null;
 }
 
 export function getErrorMessage(error: any, fallback: string): string {

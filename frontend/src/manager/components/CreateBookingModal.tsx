@@ -16,13 +16,6 @@ interface RoomOption {
   available?: boolean | null;
 }
 
-const DEFAULT_ROOMS: RoomOption[] = [
-  { id: 1, roomNumber: '101', roomName: 'Standard Garden View', basePrice: 1500000, roomTypeName: 'Standard - Phòng đơn', maxCapacity: 2 },
-  { id: 2, roomNumber: '201', roomName: 'VIP Ocean View', basePrice: 2400000, roomTypeName: 'VIP - Phòng đơn', maxCapacity: 2 },
-  { id: 3, roomNumber: '301', roomName: 'Luxury Suite', basePrice: 3750000, roomTypeName: 'Luxury - Phòng đơn', maxCapacity: 4 },
-  { id: 4, roomNumber: '401', roomName: 'President Suite', basePrice: 7500000, roomTypeName: 'President - Phòng đơn', maxCapacity: 6 },
-];
-
 function addDaysIso(isoDate: string, days: number): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   if (!y || !m || !d) return toLocalDateString(new Date(Date.now() + days * 86400000));
@@ -39,13 +32,16 @@ export function CreateBookingModal({
   onSuccess: () => void;
   toast: (msg: string) => void;
 }) {
-  const [rooms, setRooms] = useState<RoomOption[]>(DEFAULT_ROOMS);
+  const [rooms, setRooms] = useState<RoomOption[]>([]);
   const [customers, setCustomers] = useState<CustomerDTO[]>([]);
   const [accountId, setAccountId] = useState<number | ''>('');
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [roomId, setRoomId] = useState<number>(DEFAULT_ROOMS[0].id);
+  const [roomId, setRoomId] = useState<number>(0);
+  const [loadingRooms, setLoadingRooms] = useState(true);
+  const [roomsError, setRoomsError] = useState('');
+  const [customersError, setCustomersError] = useState('');
   
   // Mặc định ngày hôm nay và ngày mai theo giờ máy hiện tại
   const today = toLocalDateString(new Date());
@@ -59,6 +55,7 @@ export function CreateBookingModal({
   useEffect(() => {
     axios.get<CustomerDTO[]>(`${API_URL}/manager/customers`)
       .then(res => {
+        setCustomersError('');
         const list = (Array.isArray(res.data) ? res.data : []).filter(
           (c) => !c.status || c.status === 'ACTIVE'
         );
@@ -72,12 +69,17 @@ export function CreateBookingModal({
       })
       .catch(err => {
         console.warn('Không tải được danh sách khách hàng:', err);
+        const msg = getErrorMessage(err, 'Không tải được danh sách khách hàng từ máy chủ.');
+        setCustomersError(msg);
+        toast(msg);
       });
   }, []);
 
   useEffect(() => {
     let active = true;
     const fetchRooms = async () => {
+      setLoadingRooms(true);
+      setRoomsError('');
       try {
         let res;
         if (checkInDate && checkOutDate && checkOutDate > checkInDate) {
@@ -96,28 +98,37 @@ export function CreateBookingModal({
           }
         }
 
-        if (active && res && Array.isArray(res.data) && res.data.length > 0) {
-          const mapped: RoomOption[] = res.data.map((r: any) => ({
-            id: Number(r.id ?? r.roomID ?? r.roomId),
-            roomNumber: String(r.roomNumber || ''),
-            roomName: r.roomName || r.roomTypeName || `Phòng ${r.roomNumber}`,
-            basePrice: Number(r.basePrice || 0),
-            roomTypeName: r.roomTypeName || (r.roomType ? r.roomType.typeName : ''),
-            maxCapacity: r.maxCapacity != null ? Number(r.maxCapacity) : undefined,
-            status: r.status || 'ACTIVE',
-            available: r.available ?? null,
-          }))
-            // Chỉ giữ phòng đang hoạt động và còn trống trong khoảng ngày đã chọn
-            .filter((r: RoomOption) => r.status === 'ACTIVE' && r.available !== false);
-          setRooms(mapped);
-          if (mapped.length > 0) {
-            setRoomId(prev => (mapped.some(r => r.id === prev) ? prev : mapped[0].id));
-          } else {
-            setRoomId(0);
-          }
+        if (!active) return;
+        const list = Array.isArray(res?.data) ? res.data : [];
+        const mapped: RoomOption[] = list.map((r: any) => ({
+          id: Number(r.id ?? r.roomID ?? r.roomId),
+          roomNumber: String(r.roomNumber || ''),
+          roomName: r.roomName || r.roomTypeName || `Phòng ${r.roomNumber}`,
+          basePrice: Number(r.basePrice || 0),
+          roomTypeName: r.roomTypeName || (r.roomType ? r.roomType.typeName : ''),
+          maxCapacity: r.maxCapacity != null ? Number(r.maxCapacity) : undefined,
+          status: r.status || 'ACTIVE',
+          available: r.available ?? null,
+        }))
+          // Chỉ giữ phòng đang hoạt động và còn trống trong khoảng ngày đã chọn
+          .filter((r: RoomOption) => r.status === 'ACTIVE' && r.available !== false);
+
+        setRooms(mapped);
+        if (mapped.length > 0) {
+          setRoomId(prev => (mapped.some(r => r.id === prev) ? prev : mapped[0].id));
+        } else {
+          setRoomId(0);
         }
       } catch (err) {
-        console.warn('Không tải được danh sách phòng từ server, sử dụng danh sách phòng có sẵn:', err);
+        if (!active) return;
+        console.warn('Không tải được danh sách phòng từ server:', err);
+        const msg = getErrorMessage(err, 'Không tải được danh sách phòng từ máy chủ.');
+        setRooms([]);
+        setRoomId(0);
+        setRoomsError(msg);
+        toast(msg);
+      } finally {
+        if (active) setLoadingRooms(false);
       }
     };
 
@@ -127,7 +138,7 @@ export function CreateBookingModal({
     };
   }, [checkInDate, checkOutDate]);
 
-  const selectedRoom = rooms.find(r => r.id === roomId) || rooms[0];
+  const selectedRoom = rooms.find(r => r.id === roomId);
   const maxGuests = selectedRoom?.maxCapacity || 10;
   const stayPrice = calculateRoomStayTotal(selectedRoom?.basePrice || 0, checkInDate, checkOutDate);
   const nights = Math.max(1, stayPrice.nights);
@@ -207,6 +218,18 @@ export function CreateBookingModal({
         </header>
 
         <form onSubmit={handleSubmit}>
+          {(roomsError || customersError) && (
+            <div style={{
+              margin: '14px 24px 0',
+              padding: '10px 14px',
+              backgroundColor: '#fee2e2',
+              color: '#991b1b',
+              borderRadius: 8,
+              fontSize: 13
+            }}>
+              {roomsError || customersError}
+            </div>
+          )}
           <div className="form-grid">
             <label className="wide">
               Tài khoản khách hàng *
@@ -287,7 +310,11 @@ export function CreateBookingModal({
                   cursor: 'pointer'
                 }}
               >
-                {rooms.length === 0 ? (
+                {loadingRooms ? (
+                  <option value="">Đang tải danh sách phòng...</option>
+                ) : roomsError ? (
+                  <option value="">Không tải được danh sách phòng</option>
+                ) : rooms.length === 0 ? (
                   <option value="">Không có phòng trống trong khoảng ngày này</option>
                 ) : (
                   rooms.map(r => (
@@ -383,7 +410,7 @@ export function CreateBookingModal({
 
           <footer style={{ marginTop: 20 }}>
             <Button tone="secondary" onClick={close} type="button">Hủy</Button>
-            <Button type="submit" tone="primary" disabled={submitting}>
+            <Button type="submit" tone="primary" disabled={submitting || loadingRooms || !!roomsError || !roomId}>
               {submitting ? 'Đang tạo...' : 'Xác nhận tạo đơn'}
             </Button>
           </footer>

@@ -29,6 +29,9 @@ public class ServiceEntity {
     @Column(name = "serviceDescription", columnDefinition = "LONGTEXT")
     private String serviceDescription;
 
+    @Column(name = "imgUrl", length = 255)
+    private String imgUrl;
+
     @Column(name = "servicePrice", nullable = false, precision = 12, scale = 2)
     private BigDecimal servicePrice;
 

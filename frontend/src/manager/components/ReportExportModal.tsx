@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { Button } from './UI';
+import { formatPeriodShort, RevenuePeriod } from './PeriodDateFilter';
 import { API_URL, getErrorMessage, readManagerSession } from '../utils/managerAuth';
 import {
   StaticsDTO,
@@ -26,7 +27,7 @@ export function ReportExportModal({
   close,
 }: {
   mode: 'excel' | 'pdf';
-  period: string;
+  period: RevenuePeriod;
   selectedDate: string;
   data: StaticsDTO | null;
   roomTypeStats: RoomTypeStatDTO[];
@@ -43,12 +44,13 @@ export function ReportExportModal({
   const previewRef = useRef<HTMLDivElement | null>(null);
 
   const money = (n?: number) => `${Number(n || 0).toLocaleString('vi-VN')} ₫`;
+  const periodLabel = formatPeriodShort(period, selectedDate);
 
   const buildWorkbook = () => {
     const wb = XLSX.utils.book_new();
 
     const revenueSheet = XLSX.utils.aoa_to_sheet([
-      [`BÁO CÁO THỐNG KÊ LUBAKI RESORT (${period} - ${selectedDate})`],
+      [`BÁO CÁO THỐNG KÊ LUBAKI RESORT (${periodLabel})`],
       [],
       ['Hạng mục', 'Số tiền (VNĐ)'],
       ['Tổng doanh thu', Number(data?.totalDoanhThu ?? 0)],
@@ -71,11 +73,12 @@ export function ReportExportModal({
     XLSX.utils.book_append_sheet(wb, ratingSheet, 'Đánh giá');
 
     const voucherSheet = XLSX.utils.aoa_to_sheet([
-      ['Mã voucher', '% giảm', 'Lượt dùng', 'Doanh thu (VNĐ)', 'Đã giảm (VNĐ)'],
+      ['Mã voucher', '% giảm', 'Lượt dùng', 'Lượt tối đa', 'Doanh thu (VNĐ)', 'Đã giảm (VNĐ)'],
       ...voucherStats.map((v) => [
         v.voucherCode,
         Number(v.discountPercent || 0),
         Number(v.usedCount || 0),
+        v.usageLimit != null ? Number(v.usageLimit) : 'Không giới hạn',
         Number(v.totalRevenue || 0),
         Number(v.totalDiscount || 0),
       ]),
@@ -250,7 +253,7 @@ export function ReportExportModal({
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #16382d', paddingBottom: 10, marginBottom: 14 }}>
             <div>
               <h3 style={{ margin: 0, color: '#16382d', fontSize: 16 }}>LUBAKI RESORT &amp; SPA</h3>
-              <small style={{ color: '#64748b' }}>Báo cáo thống kê hoạt động · Kỳ {period} ({selectedDate})</small>
+              <small style={{ color: '#64748b' }}>Báo cáo thống kê hoạt động · {periodLabel}</small>
             </div>
             <small style={{ color: '#64748b' }}>Ngày xuất: {new Date().toLocaleDateString('vi-VN')}</small>
           </div>
@@ -289,13 +292,18 @@ export function ReportExportModal({
 
           <h4 style={{ margin: '10px 0 6px', color: '#16382d' }}>4. Hiệu quả khuyến mãi (Voucher)</h4>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr style={{ background: '#f1f5f9' }}><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'left' }}>Mã</th><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Lượt</th><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Doanh thu</th><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Đã giảm</th></tr></thead>
+            <thead><tr style={{ background: '#f1f5f9' }}><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'left' }}>Mã</th><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Lượt dùng / Tối đa</th><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Doanh thu</th><th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Đã giảm</th></tr></thead>
             <tbody>
               {voucherStats.length === 0 ? (
                 <tr><td colSpan={4} style={{ padding: '6px 8px', border: '1px solid #cbd5e1', color: '#64748b' }}>Chưa có dữ liệu</td></tr>
-              ) : voucherStats.map((v) => (
-                <tr key={v.voucherCode}><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1' }}>{v.voucherCode}</td><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>{v.usedCount}</td><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>{money(v.totalRevenue)}</td><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>{money(v.totalDiscount)}</td></tr>
-              ))}
+              ) : voucherStats.map((v) => {
+                const rev = Number(v.totalRevenue || 0);
+                const disc = Number(v.totalDiscount || 0);
+                const pct = rev > 0 ? `${((disc / rev) * 100).toFixed(1)}%` : '0%';
+                return (
+                  <tr key={v.voucherCode}><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1' }}>{v.voucherCode}</td><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>{v.usedCount} / {v.usageLimit ?? '∞'}</td><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>{money(rev)}</td><td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>{money(disc)} ({pct})</td></tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -4,6 +4,7 @@ import { Badge, Search, ListPage, Pagination } from '../components/UI';
 import { ActivityLogsDTO } from '../types';
 import { ACTIVITY_LOG_STATUS, statusMeta } from '../statuses';
 import { API_URL, removeAccents } from '../utils/managerAuth';
+import { formatActivityLogData, formatIsoDatesInText } from '../utils/formatActivityLog';
 
 export function LogsScreen() {
   const [logs, setLogs] = useState<ActivityLogsDTO[]>([]);
@@ -38,8 +39,10 @@ export function LogsScreen() {
   const filteredLogs = logs.filter(r => {
     const q = removeAccents(search);
     if (q) {
+      const beforeReadable = formatActivityLogData(r.beforeData);
+      const afterReadable = formatActivityLogData(r.afterData);
       const target = removeAccents(
-        `${r.action || ''} ${r.target || ''} ${r.description || ''} ${r.performedBy || ''} ${r.beforeData || ''} ${r.afterData || ''}`
+        `${r.action || ''} ${r.target || ''} ${r.description || ''} ${r.performedBy || ''} ${r.beforeData || ''} ${r.afterData || ''} ${beforeReadable} ${afterReadable}`
       );
       if (!target.includes(q)) return false;
     }
@@ -109,77 +112,85 @@ export function LogsScreen() {
       </div>
 
       <div className="card table-card">
-        <table>
-          <thead>
-            <tr>
-              <th>Thời gian</th>
-              <th>Người thực hiện</th>
-              <th>Hành động</th>
-              <th>Đối tượng</th>
-              <th>Mô tả chi tiết</th>
-              <th>Dữ liệu trước / sau</th>
-              <th>Kết quả</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#94a3b8' }}>
-                  Đang tải nhật ký hoạt động...
-                </td>
+                <th>Thời gian</th>
+                <th>Người thực hiện</th>
+                <th>Hành động</th>
+                <th>Đối tượng</th>
+                <th>Mô tả chi tiết</th>
+                <th>Dữ liệu trước / sau</th>
+                <th>Kết quả</th>
               </tr>
-            ) : error ? (
-              <tr>
-                <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#ef4444' }}>
-                  Không thể tải nhật ký hoạt động. Vui lòng thử lại sau.
-                </td>
-              </tr>
-            ) : filteredLogs.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#94a3b8' }}>
-                  {search || dateFrom || dateTo 
-                    ? 'Không tìm thấy nhật ký nào phù hợp với bộ lọc.' 
-                    : 'Không có dữ liệu nhật ký nào.'}
-                </td>
-              </tr>
-            ) : (
-              paginatedLogs.map(r => (
-                <tr key={r.id}>
-                  <td>
-                    <small style={{ color: '#64748b' }}>{formatDate(r.createdAt)}</small>
-                  </td>
-                  <td><b>{r.performedBy || 'Quản lý'}</b></td>
-                  <td><b>{r.action}</b></td>
-                  <td><code>{r.target || '—'}</code></td>
-                  <td>{r.description || '—'}</td>
-                  <td style={{ maxWidth: 260, fontSize: 12, color: '#475569' }}>
-                    {!r.beforeData && !r.afterData ? (
-                      '—'
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        {r.beforeData && (
-                          <span style={{ color: '#64748b', wordBreak: 'break-word' }}>
-                            <b>Trước:</b> {r.beforeData}
-                          </span>
-                        )}
-                        {r.afterData && (
-                          <span style={{ color: '#0f172a', wordBreak: 'break-word' }}>
-                            <b>Sau:</b> {r.afterData}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </td>
-                  <td>
-                    <Badge tone={statusMeta(ACTIVITY_LOG_STATUS, r.status).tone}>
-                      {statusMeta(ACTIVITY_LOG_STATUS, r.status).label}
-                    </Badge>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#94a3b8' }}>
+                    Đang tải nhật ký hoạt động...
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : error ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#ef4444' }}>
+                    Không thể tải nhật ký hoạt động. Vui lòng thử lại sau.
+                  </td>
+                </tr>
+              ) : filteredLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#94a3b8' }}>
+                    {search || dateFrom || dateTo 
+                      ? 'Không tìm thấy nhật ký nào phù hợp với bộ lọc.' 
+                      : 'Không có dữ liệu nhật ký nào.'}
+                  </td>
+                </tr>
+              ) : (
+                paginatedLogs.map(r => {
+                  const beforeText = formatActivityLogData(r.beforeData);
+                  const afterText = formatActivityLogData(r.afterData);
+                  return (
+                    <tr key={r.id}>
+                      <td>
+                        <small style={{ color: '#64748b' }}>{formatDate(r.createdAt)}</small>
+                      </td>
+                      <td><b>{r.performedBy || 'Quản lý'}</b></td>
+                      <td><b>{r.action}</b></td>
+                      <td><code>{formatIsoDatesInText(r.target || '') || '—'}</code></td>
+                      <td style={{ maxWidth: 220, whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                        {r.description ? formatIsoDatesInText(r.description) : '—'}
+                      </td>
+                      <td style={{ minWidth: 260, maxWidth: 360, whiteSpace: 'normal', fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
+                        {!beforeText && !afterText ? (
+                          '—'
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            {beforeText && (
+                              <span style={{ color: '#64748b', wordBreak: 'break-word' }}>
+                                <b>Trước:</b> {beforeText}
+                              </span>
+                            )}
+                            {afterText && (
+                              <span style={{ color: '#0f172a', wordBreak: 'break-word' }}>
+                                <b>Sau:</b> {afterText}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <Badge tone={statusMeta(ACTIVITY_LOG_STATUS, r.status).tone}>
+                          {statusMeta(ACTIVITY_LOG_STATUS, r.status).label}
+                        </Badge>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
 
         <Pagination 
           current={page}

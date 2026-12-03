@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react';
 import axios from 'axios';
 import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
 import { ServiceDTO } from '../types';
 import { SERVICE_STATUS, statusMeta, statusOptions } from '../statuses';
-import { API_URL as BASE_API_URL, getErrorMessage, removeAccents } from '../utils/managerAuth';
+import { API_URL as BASE_API_URL, getErrorMessage, removeAccents, resolveAssetUrl } from '../utils/managerAuth';
 
 const API_URL = `${BASE_API_URL}/manager/services`;
 
@@ -22,6 +22,7 @@ type ServiceStatusCode = 'ACTIVE' | 'OUT_OF_SERVICE' | 'INACTIVE';
 interface ServiceFormData {
   serviceName: string;
   serviceDescription: string;
+  imgUrl: string;
   servicePrice: number;
   serviceTypeId: number;
   status: ServiceStatusCode;
@@ -30,6 +31,7 @@ interface ServiceFormData {
 const EMPTY_FORM: ServiceFormData = {
   serviceName: '',
   serviceDescription: '',
+  imgUrl: '',
   servicePrice: 0,
   serviceTypeId: 1,
   status: 'ACTIVE',
@@ -45,12 +47,17 @@ function normalizeServiceStatus(status?: string | null): ServiceStatusCode {
 function ServiceFormFields({
   form,
   serviceTypes,
+  uploadingImg,
+  onUploadImage,
   onChange,
 }: {
   form: ServiceFormData;
   serviceTypes: { id: number; name: string }[];
+  uploadingImg: boolean;
+  onUploadImage: (e: ChangeEvent<HTMLInputElement>) => void;
   onChange: (next: ServiceFormData) => void;
 }) {
+  const previewUrl = resolveAssetUrl(form.imgUrl.trim());
   return (
     <div className="form-grid">
       <label className="wide">
@@ -85,7 +92,7 @@ function ServiceFormFields({
         />
       </label>
 
-            <label>
+      <label>
         Trạng thái
         <select
           value={form.status}
@@ -96,6 +103,80 @@ function ServiceFormFields({
           <option value="INACTIVE">Tạm ngưng</option>
         </select>
       </label>
+
+      <label className="wide">
+        Hình ảnh dịch vụ (URL hoặc tải file JPG/PNG/WEBP ≤ 2MB)
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input
+            type="text"
+            value={form.imgUrl}
+            onChange={e => onChange({ ...form, imgUrl: e.target.value })}
+            placeholder="Dán link ảnh hoặc chọn file từ máy..."
+            style={{ flex: 1 }}
+          />
+          <label
+            style={{
+              padding: '8px 12px',
+              borderRadius: 8,
+              border: '1px solid #cbd5e1',
+              background: '#f8fafc',
+              fontSize: 12.5,
+              cursor: uploadingImg ? 'not-allowed' : 'pointer',
+              whiteSpace: 'nowrap',
+              margin: 0,
+            }}
+          >
+            {uploadingImg ? 'Đang tải...' : 'Tải ảnh từ máy'}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={onUploadImage}
+              disabled={uploadingImg}
+              hidden
+            />
+          </label>
+          {form.imgUrl.trim() && (
+            <button
+              type="button"
+              onClick={() => onChange({ ...form, imgUrl: '' })}
+              style={{
+                padding: '8px 10px',
+                borderRadius: 8,
+                border: '1px solid #fecaca',
+                background: '#fef2f2',
+                color: '#b91c1c',
+                fontSize: 12,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Xóa ảnh
+            </button>
+          )}
+        </div>
+      </label>
+
+      {previewUrl && (
+        <div
+          className="wide"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: 8,
+            padding: 10,
+          }}
+        >
+          <img
+            src={previewUrl}
+            alt="Ảnh dịch vụ"
+            style={{ width: 88, height: 60, borderRadius: 6, objectFit: 'cover', border: '1px solid #cbd5e1' }}
+          />
+          <small style={{ color: '#475569' }}>Xem trước ảnh dịch vụ hiển thị</small>
+        </div>
+      )}
 
       <label className="wide">
         Mô tả dịch vụ
@@ -128,6 +209,30 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
   // 2. Quản lý trạng thái THÊM dịch vụ mới
   const [isCreating, setIsCreating] = useState<boolean>(false);
   const [createForm, setCreateForm] = useState<ServiceFormData>(EMPTY_FORM);
+  const [uploadingImg, setUploadingImg] = useState<boolean>(false);
+
+  const handleUploadImage = async (
+    e: ChangeEvent<HTMLInputElement>,
+    setForm: Dispatch<SetStateAction<ServiceFormData>>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingImg(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await axios.post<{ imgUrl: string }>(`${API_URL}/upload-image`, formData);
+      if (res.data?.imgUrl) {
+        setForm(prev => ({ ...prev, imgUrl: res.data.imgUrl }));
+        notify('Đã tải ảnh dịch vụ lên máy chủ.');
+      }
+    } catch (err) {
+      notify(getErrorMessage(err, 'Không thể tải ảnh dịch vụ lên.'));
+    } finally {
+      setUploadingImg(false);
+    }
+  };
 
   // 3. Tải danh sách dịch vụ từ Backend
   const loadServices = () => {
@@ -169,6 +274,7 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
     return {
       serviceName: form.serviceName.trim(),
       serviceDescription: form.serviceDescription.trim(),
+      imgUrl: form.imgUrl.trim(),
       servicePrice: Number(form.servicePrice),
       status: normalizeServiceStatus(form.status),
       serviceType: {
@@ -324,7 +430,18 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
               paginatedList.map(s => (
                 <tr key={s.serviceId}>
                   <td><b>DV-{s.serviceId}</b></td>
-                  <td><b>{s.serviceName}</b></td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      {s.imgUrl && (
+                        <img
+                          src={resolveAssetUrl(s.imgUrl)}
+                          alt={s.serviceName}
+                          style={{ width: 44, height: 32, borderRadius: 6, objectFit: 'cover', border: '1px solid #e2e8f0', flexShrink: 0 }}
+                        />
+                      )}
+                      <b>{s.serviceName}</b>
+                    </div>
+                  </td>
                   <td>{s.serviceTypeName || 'Tiện ích'}</td>
                   <td>
                     <b style={{ color: '#059669' }}>
@@ -349,6 +466,7 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
                         setEditForm({
                           serviceName: s.serviceName || '',
                           serviceDescription: s.serviceDescription || '',
+                          imgUrl: s.imgUrl || '',
                           servicePrice: s.servicePrice ?? 0,
                           serviceTypeId: s.serviceTypeId ?? 1,
                           status: normalizeServiceStatus(s.status)
@@ -384,7 +502,13 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
               <button className="close" onClick={() => setIsCreating(false)}>×</button>
             </header>
 
-            <ServiceFormFields form={createForm} serviceTypes={serviceTypes} onChange={setCreateForm} />
+            <ServiceFormFields
+              form={createForm}
+              serviceTypes={serviceTypes}
+              uploadingImg={uploadingImg}
+              onUploadImage={e => handleUploadImage(e, setCreateForm)}
+              onChange={setCreateForm}
+            />
 
             <footer>
               <Button
@@ -396,7 +520,7 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
               >
                 Hủy
               </Button>
-              <Button onClick={handleCreate}>Tạo dịch vụ</Button>
+              <Button onClick={handleCreate} disabled={uploadingImg}>Tạo dịch vụ</Button>
             </footer>
           </div>
         </div>
@@ -414,19 +538,25 @@ export function ServicesScreen({ toast }: { toast?: (msg: string) => void }) {
               <button className="close" onClick={() => setEditingService(null)}>×</button>
             </header>
 
-            <ServiceFormFields form={editForm} serviceTypes={serviceTypes} onChange={setEditForm} />
+            <ServiceFormFields
+              form={editForm}
+              serviceTypes={serviceTypes}
+              uploadingImg={uploadingImg}
+              onUploadImage={e => handleUploadImage(e, setEditForm)}
+              onChange={setEditForm}
+            />
 
             <footer>
               <Button
                 tone="danger"
                 onClick={handleDelete}
-                disabled={saving}
+                disabled={saving || uploadingImg}
               >
                 Xóa Dịch vụ
               </Button>
               <div className="spacer" />
               <Button tone="secondary" onClick={() => setEditingService(null)} disabled={saving}>Hủy</Button>
-              <Button onClick={handleSave} disabled={saving}>
+              <Button onClick={handleSave} disabled={saving || uploadingImg}>
                 {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
               </Button>
             </footer>

@@ -6,7 +6,7 @@ import { BookingDTO, RoomDTO } from '../types';
 import { RoomDrawer } from '../components/RoomDrawer';
 import { CreateRoomModal } from '../components/CreateRoomModal';
 import { RoomCalendar } from '../components/RoomCalendar';
-import { API_URL, DEFAULT_ROOM_TYPE_GROUPS, fetchRoomTypeGroups, removeAccents } from '../utils/managerAuth';
+import { API_URL, DEFAULT_ROOM_TYPE_GROUPS, fetchRoomTypeGroups, removeAccents, resolveAssetUrl } from '../utils/managerAuth';
 import axios from 'axios';
 
 export const DEFAULT_ROOM_IMAGES: Record<string, string> = {
@@ -22,11 +22,7 @@ export const DEFAULT_ROOM_IMAGES: Record<string, string> = {
 
 export function resolveRoomImageUrl(imageUrl?: string | null): string {
   if (!imageUrl || imageUrl.includes('example.com')) return '';
-  try {
-    return new URL(imageUrl, API_URL).href;
-  } catch {
-    return imageUrl;
-  }
+  return resolveAssetUrl(imageUrl);
 }
 
 export function getRoomThumbnail(imageUrl?: string | null, roomTypeName?: string) {
