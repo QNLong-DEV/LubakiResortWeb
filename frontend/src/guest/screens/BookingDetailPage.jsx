@@ -185,7 +185,34 @@ const BookingDetailPage = () => {
                     />
                 )}
 
-                {cancellation && (
+                {cancellation && order.status === 'REJECTED' && (() => {
+                    const rejectReason = (cancellation.reason || '')
+                        .replace(/^Quản lý từ chối:\s*/i, '')
+                        .trim() || cancellation.note || '—';
+                    const extraNote = cancellation.note && cancellation.note.trim() !== rejectReason
+                        ? cancellation.note.trim()
+                        : '';
+                    return (
+                        <OrderCostSection
+                            title="Thông tin từ chối đơn"
+                            showSearch={false}
+                            columns={cancellationColumns}
+                            rows={[
+                                ['Thời điểm từ chối', new Date(cancellation.cancelledAt).toLocaleString('vi-VN')],
+                                ['Lý do từ chối', rejectReason],
+                                ...(extraNote ? [['Thông tin bổ sung', extraNote]] : []),
+                                ...(Number(cancellation.refundAmount || 0) > 0
+                                    ? [
+                                        ['Số tiền hoàn lại', formatPrice(cancellation.refundAmount)],
+                                        ['Trạng thái hoàn tiền', refundStatusLabels[cancellation.refundStatus] ?? cancellation.refundStatus],
+                                    ]
+                                    : []),
+                            ]}
+                        />
+                    );
+                })()}
+
+                {cancellation && order.status !== 'REJECTED' && (
                     <OrderCostSection
                         title="Thông tin hủy phòng"
                         showSearch={false}

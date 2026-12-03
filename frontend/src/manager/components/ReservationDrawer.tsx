@@ -272,7 +272,48 @@ export function ReservationDrawer({
                 <span>Thanh toán: <b>{statusMeta(INVOICE_STATUS, detail.paymentStatus).label}</b></span>
               </div>
 
-              {cancellation && (
+              {detail.bookingStatus === 'REJECTED' ? (
+                <section>
+                  <h3>Thông tin từ chối đơn</h3>
+                  {cancellation ? (() => {
+                    const rejectReason = (cancellation.reason || '')
+                      .replace(/^Quản lý từ chối:\s*/i, '')
+                      .trim() || cancellation.note || '—';
+                    const extraNote = cancellation.note && cancellation.note.trim() !== rejectReason
+                      ? cancellation.note.trim()
+                      : '';
+                    return (
+                      <>
+                        <div className="invoice-lines">
+                          <p><span>Lý do từ chối</span><b style={{ color: '#b91c1c' }}>{rejectReason}</b></p>
+                          {extraNote && <p><span>Ghi chú</span><b>{extraNote}</b></p>}
+                          <p><span>Thời điểm từ chối</span><b>{formatDateTime(cancellation.cancelledAt)}</b></p>
+                          {Number(cancellation.refundAmount || 0) > 0 ? (
+                            <>
+                              <p><span>Số tiền hoàn lại</span><b>{formatVND(cancellation.refundAmount)}</b></p>
+                              <p><span>Trạng thái hoàn tiền</span><b>{refundStatusLabels[cancellation.refundStatus] || cancellation.refundStatus}</b></p>
+                            </>
+                          ) : (
+                            <p><span>Hoàn tiền</span><b>Không phát sinh (đơn chưa thanh toán)</b></p>
+                          )}
+                        </div>
+                        {(cancellation.refundStatus === 'PENDING' || cancellation.refundStatus === 'AWAITING_VERIFICATION') &&
+                          Number(cancellation.refundAmount || 0) > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+                            <Button tone="primary" onClick={handleMarkRefunded} disabled={actionLoading}>
+                              Xác nhận đã hoàn tiền
+                            </Button>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })() : (
+                    <div className="invoice-lines">
+                      <p><span>Lý do từ chối</span><b style={{ color: '#b91c1c' }}>Đơn đã bị quản lý từ chối</b></p>
+                    </div>
+                  )}
+                </section>
+              ) : cancellation && (
                 <section>
                   <h3>Thông tin hủy phòng</h3>
                   <div className="invoice-lines">

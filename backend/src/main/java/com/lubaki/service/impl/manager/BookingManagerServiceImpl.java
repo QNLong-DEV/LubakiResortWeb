@@ -126,9 +126,9 @@ public class BookingManagerServiceImpl implements BookingService {
         if (status == BookingStatus.CHECKED_OUT) {
             billUninvoicedExtraFees(bookingId);
         }
-        // QTF-02: nếu từ chối đơn đã thu tiền (CONFIRMED), ghi nhận hoàn lại 100% số tiền khách đã trả
+        // QTF-02: ghi nhận thông tin từ chối đơn (nếu đã thu tiền thì tạo yêu cầu hoàn 100%, chưa thu tiền thì NOT_REQUIRED)
         BookingCancellation cancellation = status == BookingStatus.REJECTED
-                ? createRefundIfPaid(booking, trimmedReason)
+                ? recordRejection(booking, trimmedReason)
                 : null;
         BigDecimal refundAmount = cancellation != null ? cancellation.getRefundAmount() : BigDecimal.ZERO;
 
@@ -161,10 +161,10 @@ public class BookingManagerServiceImpl implements BookingService {
     }
 
     /**
-     * Khi quản lý từ chối đơn đã thanh toán, tạo bản ghi hoàn tiền 100% (không phạt khách)
-     * với trạng thái chờ kế toán hoàn tiền (RefundStatus.PENDING).
+     * Khi quản lý từ chối đơn: lưu lý do từ chối vào BookingCancellations.
+     * Nếu đơn đã thu tiền thì ghi nhận hoàn lại 100% (RefundStatus.PENDING); chưa thu tiền thì NOT_REQUIRED.
      */
-    private BookingCancellation createRefundIfPaid(Booking booking, String reason) {
+    private BookingCancellation recordRejection(Booking booking, String reason) {
         if (bookingCancellationRepository.existsByBooking_Id(booking.getId())) {
             return null;
         }
@@ -172,21 +172,23 @@ public class BookingManagerServiceImpl implements BookingService {
                 .filter(inv -> inv.getStatus() == InvoiceStatus.PAID)
                 .map(Invoice::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (paidAmount.signum() <= 0) {
-            return null;
-        }
 
         BookingCancellation cancellation = new BookingCancellation();
         cancellation.setBooking(booking);
         cancellation.setCancelledBy(resolveManagerAccount(booking));
         String fullReason = "Quản lý từ chối: " + reason;
         cancellation.setReason(fullReason.length() > 255 ? fullReason.substring(0, 255) : fullReason);
-        cancellation.setNote(reason);
+        cancellation.setNote(null);
         cancellation.setPenaltyPercent(BigDecimal.ZERO);
         cancellation.setPenaltyAmount(BigDecimal.ZERO);
         cancellation.setPaidAmount(paidAmount);
-        cancellation.setRefundAmount(paidAmount);
-        cancellation.setRefundStatus(RefundStatus.PENDING);
+        if (paidAmount.signum() > 0) {
+            cancellation.setRefundAmount(paidAmount);
+            cancellation.setRefundStatus(RefundStatus.PENDING);
+        } else {
+            cancellation.setRefundAmount(BigDecimal.ZERO);
+            cancellation.setRefundStatus(RefundStatus.NOT_REQUIRED);
+        }
         return bookingCancellationRepository.save(cancellation);
     }
 
