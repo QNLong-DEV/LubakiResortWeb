@@ -9,6 +9,7 @@ import com.lubaki.common.security.TokenBlacklistService;
 import com.lubaki.account.service.AccountService;
 import com.lubaki.account.service.RecaptchaService;
 import io.jsonwebtoken.JwtException;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -32,6 +33,7 @@ import com.lubaki.account.dto.UploadProfileRequest;
 @RestController
 @RequestMapping("/api/auth")
 @CrossOrigin(origins = "http://localhost:5173")
+@Tag(name = "01. Auth & Profile", description = "Đăng ký, đăng nhập JWT, đăng xuất, xem/cập nhật hồ sơ và đổi mật khẩu")
 public class AccountController {
 
     private final AccountService accountService;

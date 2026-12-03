@@ -2,6 +2,7 @@ package com.lubaki.activitylog.controller;
 
 import com.lubaki.activitylog.dto.ActivityLogsDTO;
 import com.lubaki.activitylog.service.ActivityLogManagerService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,6 +16,7 @@ import java.util.List;
 @RequestMapping("/api/manager/activityLogs")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "17. Manager - Activity Logs", description = "Tra cứu nhật ký thao tác hệ thống của quản lý")
 public class ActivityLogManagerController {
     private final ActivityLogManagerService activityLogManagerService;
 

@@ -14,6 +14,7 @@ import com.lubaki.booking.service.BookingQuoteService;
 import com.lubaki.booking.service.BookingService;
 import com.lubaki.common.security.CustomUserDetails;
 import com.lubaki.common.util.ImageUploadHelper;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,6 +34,7 @@ import java.util.Map;
 @RequestMapping("/api/manager/bookings")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "11. Manager - Bookings & Details", description = "Quản lý đơn đặt phòng, hóa đơn, phụ phí, no-show và chi tiết giờ nhận/trả")
 public class BookingManagerController {
 
     private final BookingService bookingService;

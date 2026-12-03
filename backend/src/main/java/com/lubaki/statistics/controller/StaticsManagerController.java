@@ -9,6 +9,7 @@ import com.lubaki.common.security.CustomUserDetails;
 import com.lubaki.notification.mail.ReportMailComposer;
 import com.lubaki.notification.service.EmailService;
 import com.lubaki.statistics.service.StaticsManagerService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -34,6 +35,7 @@ import com.lubaki.statistics.dto.VoucherStatDTO;
 @RestController
 @RequestMapping("/api/manager/statics")
 @CrossOrigin(origins = "http://localhost:5173")
+@Tag(name = "10. Manager - Dashboard & Statistics", description = "Dashboard tổng quan, thống kê doanh thu, đánh giá, voucher và xuất báo cáo")
 public class StaticsManagerController {
     private final StaticsManagerService staticsManagerService;
     private final ReportAiService reportAiService;

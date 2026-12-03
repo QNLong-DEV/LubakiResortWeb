@@ -9,6 +9,7 @@ import com.lubaki.common.security.SecurityUtils;
 import com.lubaki.account.service.AccountService;
 import com.lubaki.account.service.RecaptchaService;
 import com.lubaki.activitylog.service.ActivityLogManagerService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,7 @@ import java.util.Map;
 @RequestMapping("/api/manager/profile")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "18. Manager - Profile", description = "Cập nhật hồ sơ và đổi mật khẩu quản lý")
 public class ProfileManagerController {
 
     private final AccountService accountService;

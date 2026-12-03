@@ -2,6 +2,7 @@ package com.lubaki.voucher.controller;
 
 import com.lubaki.voucher.entity.Voucher;
 import com.lubaki.voucher.service.VoucherManagerService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,6 +12,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/manager/vouchers")
 @CrossOrigin(origins = "http://localhost:5173")
+@Tag(name = "15. Manager - Vouchers", description = "Tạo, cập nhật và vô hiệu hóa mã khuyến mãi")
 public class VoucherManagerController {
     private final VoucherManagerService voucherManagerService;
 

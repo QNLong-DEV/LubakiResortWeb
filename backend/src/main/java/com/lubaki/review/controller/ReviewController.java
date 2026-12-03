@@ -7,6 +7,7 @@ import com.lubaki.review.dto.UpdateReviewRequest;
 import com.lubaki.common.security.CustomUserDetails;
 import com.lubaki.common.security.SecurityUtils;
 import com.lubaki.review.service.ReviewService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ import java.util.List;
 @RequestMapping("/api/reviews")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "07. Reviews (Khách hàng)", description = "Xem, tạo, sửa và xóa đánh giá phòng sau trả phòng")
 public class ReviewController {
 
     private final ReviewService reviewService;

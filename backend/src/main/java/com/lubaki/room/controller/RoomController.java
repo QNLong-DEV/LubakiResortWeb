@@ -5,6 +5,7 @@ import com.lubaki.review.service.ReviewService;
 import com.lubaki.room.dto.CustomerRoomResponse;
 import com.lubaki.room.dto.RoomAvailabilityResponse;
 import com.lubaki.room.service.CustomerRoomService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,7 @@ import java.util.List;
 @RequestMapping("/api/rooms")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "02. Rooms (Khách hàng)", description = "Tra cứu danh sách phòng, chi tiết phòng, tình trạng trống và đánh giá")
 public class RoomController {
 
     private final CustomerRoomService customerRoomService;

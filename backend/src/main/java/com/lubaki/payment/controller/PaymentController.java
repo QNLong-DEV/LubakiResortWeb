@@ -6,6 +6,7 @@ import com.lubaki.payment.dto.PaymentDtos.PaymentResultResponse;
 import com.lubaki.common.security.CustomUserDetails;
 import com.lubaki.common.security.SecurityUtils;
 import com.lubaki.payment.service.PaymentService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,6 +24,7 @@ import com.lubaki.payment.dto.PaymentDtos;
 @RestController
 @RequestMapping("/api/payments/vnpay")
 @CrossOrigin(origins = "http://localhost:5173")
+@Tag(name = "06. Payments - VNPay", description = "Tạo URL thanh toán VNPay, IPN callback và Return URL")
 public class PaymentController {
 
     private final PaymentService paymentService;

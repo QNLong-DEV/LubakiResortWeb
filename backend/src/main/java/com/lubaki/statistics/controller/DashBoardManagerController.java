@@ -4,6 +4,7 @@ import com.lubaki.statistics.dto.DashBoardDTO2;
 import com.lubaki.statistics.dto.StaticsDTO;
 import com.lubaki.statistics.repository.StaticsRepository;
 import com.lubaki.statistics.service.DashBoardManagerService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,6 +14,7 @@ import java.time.LocalDate;
 @RequestMapping("/api/manager/dashboard")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "10. Manager - Dashboard & Statistics", description = "Dashboard tổng quan, thống kê doanh thu, đánh giá, voucher và xuất báo cáo")
 public class DashBoardManagerController {
     private final DashBoardManagerService dashBoardManagerService;
     private final StaticsRepository staticsRepository;

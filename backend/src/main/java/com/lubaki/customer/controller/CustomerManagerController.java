@@ -6,6 +6,7 @@ import com.lubaki.booking.dto.BookingDTO;
 import com.lubaki.customer.dto.CreateCustomerRequest;
 import com.lubaki.customer.dto.CustomerDTO;
 import com.lubaki.customer.service.CustomerManagerService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,7 @@ import java.util.Map;
 @RequestMapping("/api/manager/customers")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "13. Manager - Customers", description = "Quản lý tài khoản khách hàng, lịch sử đặt phòng và khóa/mở tài khoản")
 public class CustomerManagerController {
 
     private final CustomerManagerService customerManagerService;

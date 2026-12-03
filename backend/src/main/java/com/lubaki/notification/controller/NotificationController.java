@@ -4,6 +4,7 @@ import com.lubaki.notification.dto.NotificationDtos.UnreadNotifications;
 import com.lubaki.common.security.CustomUserDetails;
 import com.lubaki.common.security.SecurityUtils;
 import com.lubaki.notification.service.NotificationService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,6 +19,7 @@ import com.lubaki.notification.dto.NotificationDtos;
 @RestController
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
+@Tag(name = "08. Notifications (Khách hàng)", description = "Thông báo trạng thái đơn chưa đọc và đánh dấu đã đọc")
 public class NotificationController {
 
     private final NotificationService notificationService;

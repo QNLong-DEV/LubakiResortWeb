@@ -75,6 +75,7 @@
                     .authorizeHttpRequests(auth -> auth
                             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                             .requestMatchers("/uploads/**", "/ws/chat/**", "/error").permitAll()
+                            .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                             .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/logout").permitAll()
                             .requestMatchers(HttpMethod.GET, "/api/rooms/**", "/api/services/**", "/api/vouchers/available").permitAll()
                             .requestMatchers(HttpMethod.POST, "/api/bookings/quote").permitAll()
