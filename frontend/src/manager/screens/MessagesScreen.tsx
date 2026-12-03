@@ -6,7 +6,7 @@ import { BOOKING_STATUS, CONVERSATION_STATUS, statusMeta } from '../statuses';
 import { connectChat, subscribeTopic, chatTopics, onChatReconnect } from '../../shared/chatSocket';
 import { API_URL, DEFAULT_MANAGER_ID, getErrorMessage, readManagerSession, removeAccents } from '../utils/managerAuth';
 
-type LocalMessage = ChatMessageDTO & { failed?: boolean };
+type LocalMessage = ChatMessageDTO & { delivery?: 'sending' | 'sent' | 'failed' };
 
 // Đổi gói tin WebSocket từ backend sang đúng kiểu ChatMessageDTO của màn hình quản lý
 function mapSocketMessage(raw: any, conv?: ConversationDTO): LocalMessage {
@@ -125,9 +125,20 @@ export function MessagesScreen({
 
       if (isOpen) {
         const incoming = mapSocketMessage(event.message);
-        setMessages(prev =>
-          prev.some(m => m.messageID === incoming.messageID) ? prev : [...prev, incoming]
-        );
+        setMessages(prev => {
+          if (prev.some(m => m.messageID === incoming.messageID)) return prev;
+          if (!fromCustomer) {
+            const sendingIdx = prev.findIndex(
+              m => m.delivery === 'sending' && m.conversationID === convId && m.content === incoming.content
+            );
+            if (sendingIdx !== -1) {
+              return prev.map((m, idx) =>
+                idx === sendingIdx ? { ...incoming, delivery: 'sent' } : m
+              );
+            }
+          }
+          return [...prev, incoming];
+        });
         if (fromCustomer) {
           axios.put(`${API_URL}/manager/messages/conversations/${convId}/read`).catch(() => {});
         }
@@ -177,64 +188,88 @@ export function MessagesScreen({
     }
   }, [messages]);
 
-  // 3. GỬI TIN NHẮN & ĐẨY CUỘC TRÒ CHUYỆN LÊN ĐẦU DANH SÁCH (hỗ trợ gửi lại khi lỗi)
+  // 3. GỬI TIN NHẮN LẠP TỨC (optimistic: hiện "Đang gửi..." -> "Đã gửi" / "Gửi thất bại")
   const handleSendMessage = (retryText?: string, retryTempId?: number) => {
     const text = (retryText ?? input).trim();
     if (!text || !selectedId) return;
     const targetConvId = selectedId;
+    const tempId = retryTempId ?? (-Date.now() - Math.floor(Math.random() * 1000));
+    const managerId = conversations.find(c => c.conversationID === targetConvId)?.managerID ?? 0;
+
     if (retryTempId === undefined) {
       setInput('');
+      const optimisticMsg: LocalMessage = {
+        messageID: tempId,
+        conversationID: targetConvId,
+        content: text,
+        isRead: true,
+        createdAt: new Date().toISOString(),
+        accountID: managerId,
+        senderName: 'Quản lý',
+        senderRole: 'MANAGER',
+        delivery: 'sending',
+      };
+      setMessages(prev => [...prev, optimisticMsg]);
+    } else {
+      setMessages(prev =>
+        prev.map(m => (m.messageID === tempId ? { ...m, delivery: 'sending' } : m))
+      );
     }
-    const managerId = conversations.find(c => c.conversationID === targetConvId)?.managerID ?? 0;
+
+    setConversations(prev => {
+      const current = prev.find(c => c.conversationID === targetConvId);
+      if (!current) return prev;
+      const updated = {
+        ...current,
+        lastMessage: text,
+        lastMessageAt: 'Vừa xong',
+        status: current.status === 'WAITING_FOR_REPLY' ? 'PROCESSING' : current.status,
+      };
+      return [updated, ...prev.filter(c => c.conversationID !== targetConvId)];
+    });
 
     axios.post(`${API_URL}/manager/messages/conversations/${targetConvId}`, {
       content: text
     }).then(res => {
-      const savedId = res.data?.messageID ?? Date.now();
-      const newMsg: LocalMessage = {
-        messageID: savedId,
-        conversationID: targetConvId,
-        content: text,
-        isRead: true,
-        createdAt: res.data?.createdAt || new Date().toISOString(),
-        accountID: managerId,
-        senderName: 'Quản lý',
-        senderRole: 'MANAGER'
-      };
-      // Xóa bong bóng lỗi cũ (nếu đang gửi lại) và tránh trùng với tin WebSocket
-      setMessages(prev => {
-        const cleaned = retryTempId !== undefined ? prev.filter(m => m.messageID !== retryTempId) : prev;
-        return cleaned.some(m => m.messageID === savedId) ? cleaned : [...cleaned, newMsg];
-      });
+      const savedId = res.data?.messageID ?? Math.abs(tempId);
+      const savedCreatedAt = res.data?.createdAt || new Date().toISOString();
 
-      setConversations(prev => {
-        const current = prev.find(c => c.conversationID === targetConvId);
-        if (!current) return prev;
-        const updated = {
-          ...current,
-          lastMessage: text,
-          lastMessageAt: newMsg.createdAt,
-          status: current.status === 'WAITING_FOR_REPLY' ? 'PROCESSING' : current.status
-        };
-        return [updated, ...prev.filter(c => c.conversationID !== targetConvId)];
-      });
-    }).catch(err => {
-      console.error('Lỗi khi gửi tin nhắn:', err);
-      // Nếu lỗi lần đầu thì giữ lại tin dưới dạng bong bóng lỗi để quản lý bấm Gửi lại
-      if (retryTempId === undefined) {
-        const failedMsg: LocalMessage = {
-          messageID: -Date.now(),
+      setMessages(prev => {
+        const hasReal = prev.some(m => m.messageID === savedId);
+        if (hasReal) {
+          return prev
+            .filter(m => m.messageID !== tempId)
+            .map(m => (m.messageID === savedId ? { ...m, delivery: 'sent' } : m));
+        }
+        const hasTemp = prev.some(m => m.messageID === tempId);
+        if (hasTemp) {
+          return prev.map(m =>
+            m.messageID === tempId
+              ? { ...m, messageID: savedId, createdAt: savedCreatedAt, delivery: 'sent' }
+              : m
+          );
+        }
+        return [...prev, {
+          messageID: savedId,
           conversationID: targetConvId,
           content: text,
           isRead: true,
-          createdAt: new Date().toISOString(),
+          createdAt: savedCreatedAt,
           accountID: managerId,
           senderName: 'Quản lý',
           senderRole: 'MANAGER',
-          failed: true,
-        };
-        setMessages(prev => [...prev, failedMsg]);
-      }
+          delivery: 'sent',
+        }];
+      });
+
+      setConversations(prev => prev.map(c =>
+        c.conversationID === targetConvId ? { ...c, lastMessageAt: savedCreatedAt } : c
+      ));
+    }).catch(err => {
+      console.error('Lỗi khi gửi tin nhắn:', err);
+      setMessages(prev =>
+        prev.map(m => (m.messageID === tempId ? { ...m, delivery: 'failed' } : m))
+      );
     });
   };
 
@@ -389,58 +424,70 @@ export function MessagesScreen({
 
               <div className="message-list" ref={messageListRef}>
                 <div className="day">LỊCH SỬ TIN NHẮN</div>
-                {messages.map(m => {
-                  const isMine = m.senderRole === 'MANAGER';
-                  const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
-                  return (
-                    <div key={m.messageID} className={`bubble ${isMine ? 'mine' : ''}`}>
-                      <p>{m.content}</p>
-                      {m.timeChangeRequestId && (
-                        <div style={{ marginTop: 8, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                          {m.timeChangeStatus === 'PENDING' ? (
-                            <>
-                              <Button onClick={() => handleTimeChangeDecision(m.timeChangeRequestId!, true)}>
-                                ✓ Chấp nhận
-                              </Button>
-                              <Button tone="danger" onClick={() => handleTimeChangeDecision(m.timeChangeRequestId!, false)}>
-                                ✕ Từ chối
-                              </Button>
-                            </>
-                          ) : (
-                            <Badge tone={m.timeChangeStatus === 'APPROVED' ? 'active' : 'danger'}>
-                              {m.timeChangeStatus === 'APPROVED' ? 'Đã chấp nhận đổi giờ' : 'Đã từ chối đổi giờ'}
-                            </Badge>
-                          )}
-                        </div>
-                      )}
-                      <small>
-                        {time} {isMine ? '· Quản lý' : ''}
-                        {m.failed && (
-                          <>
-                            {' · '}
-                            <span style={{ color: '#dc2626', fontWeight: 600 }}>Gửi thất bại</span>
-                            {' · '}
-                            <button
-                              type="button"
-                              onClick={() => handleSendMessage(m.content, m.messageID)}
-                              style={{
-                                border: 'none',
-                                background: 'transparent',
-                                color: '#2563eb',
-                                cursor: 'pointer',
-                                padding: 0,
-                                fontSize: 'inherit',
-                                textDecoration: 'underline',
-                              }}
-                            >
-                              Gửi lại
-                            </button>
-                          </>
+                {(() => {
+                  const lastSentMineId = [...messages]
+                    .reverse()
+                    .find(item => item.senderRole === 'MANAGER' && item.delivery !== 'sending' && item.delivery !== 'failed')
+                    ?.messageID;
+                  return messages.map(m => {
+                    const isMine = m.senderRole === 'MANAGER';
+                    const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+                    return (
+                      <div key={m.messageID} className={`bubble ${isMine ? 'mine' : ''}`}>
+                        <p style={m.delivery === 'sending' ? { opacity: 0.75 } : undefined}>{m.content}</p>
+                        {m.timeChangeRequestId && (
+                          <div style={{ marginTop: 8, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                            {m.timeChangeStatus === 'PENDING' ? (
+                              <>
+                                <Button onClick={() => handleTimeChangeDecision(m.timeChangeRequestId!, true)}>
+                                  ✓ Chấp nhận
+                                </Button>
+                                <Button tone="danger" onClick={() => handleTimeChangeDecision(m.timeChangeRequestId!, false)}>
+                                  ✕ Từ chối
+                                </Button>
+                              </>
+                            ) : (
+                              <Badge tone={m.timeChangeStatus === 'APPROVED' ? 'active' : 'danger'}>
+                                {m.timeChangeStatus === 'APPROVED' ? 'Đã chấp nhận đổi giờ' : 'Đã từ chối đổi giờ'}
+                              </Badge>
+                            )}
+                          </div>
                         )}
-                      </small>
-                    </div>
-                  );
-                })}
+                        <small>
+                          {time} {isMine ? '· Quản lý' : ''}
+                          {isMine && m.delivery === 'sending' && (
+                            <span style={{ color: '#64748b', fontWeight: 600 }}> · Đang gửi...</span>
+                          )}
+                          {isMine && m.delivery !== 'sending' && m.delivery !== 'failed' && m.messageID === lastSentMineId && (
+                            <span style={{ color: '#059669', fontWeight: 600 }}> · ✓ Đã gửi</span>
+                          )}
+                          {m.delivery === 'failed' && (
+                            <>
+                              {' · '}
+                              <span style={{ color: '#dc2626', fontWeight: 600 }}>Gửi thất bại</span>
+                              {' · '}
+                              <button
+                                type="button"
+                                onClick={() => handleSendMessage(m.content, m.messageID)}
+                                style={{
+                                  border: 'none',
+                                  background: 'transparent',
+                                  color: '#2563eb',
+                                  cursor: 'pointer',
+                                  padding: 0,
+                                  fontSize: 'inherit',
+                                  textDecoration: 'underline',
+                                }}
+                              >
+                                Gửi lại
+                              </button>
+                            </>
+                          )}
+                        </small>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
 
               {(aiLoading || aiError || aiSuggest) && (
