@@ -144,10 +144,11 @@ public class ReceiptBuilder {
                 BigDecimal oldTotal = newTotal.subtract(diff);
                 sums.add(new SumRow("Tổng đơn mới", vnd(newTotal), ""));
                 sums.add(new SumRow("Tổng đơn trước khi sửa (đã thanh toán)", vnd(oldTotal), "sub"));
-                sums.add(new SumRow(diff.signum() >= 0 ? "Chênh lệch khách trả thêm" : "Chênh lệch hoàn lại cho khách",
-                        signed(diff), "total"));
+                // Số tiền luôn ghi dương; chiều tiền (trả thêm / hoàn lại) thể hiện ở nhãn
+                sums.add(new SumRow(diff.signum() >= 0 ? "Chênh lệch khách trả thêm" : "Số tiền hoàn lại cho khách",
+                        vnd(diff.abs()), "total"));
                 wordsLabel = diff.signum() >= 0 ? "Số tiền trả thêm viết bằng chữ:" : "Số tiền hoàn lại viết bằng chữ:";
-                wordsValue = diff;
+                wordsValue = diff.abs();
                 stamp = "ĐÃ CẬP NHẬT";
                 stampSub = "chênh lệch xử lý tại quầy";
                 receiptNo = no(lastAdjustment.getId());
@@ -345,10 +346,6 @@ public class ReceiptBuilder {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols();
         symbols.setGroupingSeparator('.');
         return new DecimalFormat("#,##0", symbols).format(nz(amount).setScale(0, RoundingMode.HALF_UP));
-    }
-
-    private static String signed(BigDecimal amount) {
-        return (amount.signum() > 0 ? "+" : amount.signum() < 0 ? "−" : "") + vnd(amount.abs());
     }
 
     private static String pct(BigDecimal value) {

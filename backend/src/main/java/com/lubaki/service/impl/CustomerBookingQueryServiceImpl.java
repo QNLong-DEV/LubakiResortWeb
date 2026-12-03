@@ -165,7 +165,7 @@ public class CustomerBookingQueryServiceImpl implements CustomerBookingQueryServ
                 booking.getStatus().name(),
                 booking.getCreatedAt(),
                 booking.getStatus() == BookingStatus.PENDING
-                        ? booking.getCreatedAt().plusMinutes(CustomerBookingServiceImpl.HOLD_MINUTES) : null,
+                        ? booking.holdStart().plusMinutes(CustomerBookingServiceImpl.HOLD_MINUTES) : null,
                 booking.getAmountOfPeople(),
                 Boolean.TRUE.equals(booking.getIsModified()),
                 new Contact(booking.getNameOfCustomer(), booking.getPhoneOfCustomer(), booking.getEmailOfCustomer()),

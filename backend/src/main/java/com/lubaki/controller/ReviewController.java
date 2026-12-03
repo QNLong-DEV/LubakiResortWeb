@@ -57,4 +57,14 @@ public class ReviewController {
         SecurityUtils.requireSelf(principal, request.accountId());
         return reviewService.update(reviewId, request);
     }
+
+    // UC27: xóa đánh giá của chính mình
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable("id") Integer reviewId,
+                       @RequestParam("accountId") Integer accountId,
+                       @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, accountId);
+        reviewService.delete(reviewId, accountId);
+    }
 }

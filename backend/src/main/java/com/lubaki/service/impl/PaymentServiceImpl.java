@@ -207,7 +207,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional(readOnly = true)
     public List<Integer> findOverdueBookingIds() {
         LocalDateTime cutoff = LocalDateTime.now().minusMinutes(CustomerBookingServiceImpl.HOLD_MINUTES);
-        return bookingRepository.findByStatusAndCreatedAtBefore(BookingStatus.PENDING, cutoff).stream()
+        return bookingRepository.findHoldExpired(BookingStatus.PENDING, cutoff).stream()
                 .map(Booking::getId)
                 .toList();
     }
@@ -250,7 +250,7 @@ public class PaymentServiceImpl implements PaymentService {
     // =========================== HÀM PHỤ ===========================
 
     private static LocalDateTime holdExpiresAt(Booking booking) {
-        return booking.getCreatedAt().plusMinutes(CustomerBookingServiceImpl.HOLD_MINUTES);
+        return booking.holdStart().plusMinutes(CustomerBookingServiceImpl.HOLD_MINUTES);
     }
 
     private Invoice findBookingInvoice(Integer bookingId) {

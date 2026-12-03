@@ -1,5 +1,7 @@
 package com.lubaki.controller;
 
+import com.lubaki.dto.RepayBookingRequest;
+import com.lubaki.service.BookingRepayService;
 import com.lubaki.dto.BookingCancellationResponse;
 import com.lubaki.dto.BookingModificationResponse;
 import com.lubaki.dto.BookingQuoteRequest;
@@ -33,17 +35,20 @@ public class BookingController {
     private final CustomerBookingService customerBookingService;
     private final CustomerBookingQueryService customerBookingQueryService;
     private final BookingModificationService bookingModificationService;
+    private final BookingRepayService bookingRepayService;
 
     public BookingController(BookingQuoteService bookingQuoteService,
                              BookingCancellationService cancellationService,
                              CustomerBookingService customerBookingService,
                              CustomerBookingQueryService customerBookingQueryService,
-                             BookingModificationService bookingModificationService) {
+                             BookingModificationService bookingModificationService,
+                             BookingRepayService bookingRepayService) {
         this.bookingQuoteService = bookingQuoteService;
         this.cancellationService = cancellationService;
         this.customerBookingService = customerBookingService;
         this.customerBookingQueryService = customerBookingQueryService;
         this.bookingModificationService = bookingModificationService;
+        this.bookingRepayService = bookingRepayService;
     }
 
     @GetMapping
@@ -115,5 +120,23 @@ public class BookingController {
                                                      @AuthenticationPrincipal CustomUserDetails principal) {
         SecurityUtils.requireSelf(principal, request.accountId());
         return cancellationService.cancelByCustomer(id, request);
+    }
+
+    // UC18: xem giá mới trước khi thanh toán lại đơn hết hạn (voucher có lỗi thì trả voucherError, chưa đổi gì)
+    @PostMapping("/{id}/repay/quote")
+    public BookingQuoteResponse previewRepay(@PathVariable("id") Integer id,
+                                             @Valid @RequestBody RepayBookingRequest request,
+                                             @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, request.accountId());
+        return bookingRepayService.previewRepay(id, request);
+    }
+
+    // UC18: đưa đơn hết hạn về chờ thanh toán (giữ phòng 15 phút mới), sau đó khách thanh toán VNPay
+    @PostMapping("/{id}/repay")
+    public CreateBookingResponse repay(@PathVariable("id") Integer id,
+                                       @Valid @RequestBody RepayBookingRequest request,
+                                       @AuthenticationPrincipal CustomUserDetails principal) {
+        SecurityUtils.requireSelf(principal, request.accountId());
+        return bookingRepayService.repay(id, request);
     }
 }
