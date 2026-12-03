@@ -11,6 +11,9 @@ const RequireLogin = ({ children }) => {
     if (!user) {
         return <Navigate to="/login" replace state={{ from: location }} />;
     }
+    if (user.role === 'MANAGER') {
+        return <Navigate to="/manager" replace />;
+    }
     return children;
 };
 

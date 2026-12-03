@@ -6,6 +6,7 @@ import {
   RoomRatingStatDTO,
   VoucherStatDTO,
   RevenueSeriesDTO,
+  AiReportInsightResponse,
 } from './../types';
 import { ReportExportModal } from '../components/ReportExportModal';
 import {
@@ -21,7 +22,7 @@ import {
   extractPeriodTotals,
   formatMoneyVnd,
 } from '../utils/revenueStats';
-import { API_URL, toLocalDateString } from '../utils/managerAuth';
+import { API_URL, getErrorMessage, toLocalDateString } from '../utils/managerAuth';
 import axios from 'axios';
 
 export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
@@ -36,8 +37,35 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
   const [exportMode, setExportMode] = useState<'excel' | 'pdf' | null>(null);
   const [period, setPeriod] = useState<RevenuePeriod>('Tháng');
   const [selectedDate, setSelectedDate] = useState<string>(() => toLocalDateString());
+  const [aiInsight, setAiInsight] = useState<AiReportInsightResponse | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+
+  const periodCode = period === 'Ngày' ? 'DAY' : period === 'Quý' ? 'QUARTER' : period === 'Năm' ? 'YEAR' : 'MONTH';
+
+  const handleAnalyzeAi = () => {
+    if (aiLoading) return;
+    setAiLoading(true);
+    setAiError('');
+    axios.post<AiReportInsightResponse>(`${API_URL}/manager/statics/ai-insight`, null, {
+      params: { period: periodCode, date: selectedDate },
+    })
+      .then((res) => {
+        setAiInsight(res.data);
+      })
+      .catch((err) => {
+        const msg = getErrorMessage(err, 'Không thể phân tích báo cáo bằng AI lúc này.');
+        setAiError(msg);
+        toast?.(msg);
+      })
+      .finally(() => {
+        setAiLoading(false);
+      });
+  };
 
   useEffect(() => {
+    setAiInsight(null);
+    setAiError('');
     const controller = new AbortController();
     let active = true;
 
@@ -217,6 +245,14 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
         />
 
         <div className="spacer"/>
+        <button
+          type="button"
+          className="ai-suggest-btn"
+          disabled={seriesLoading || aiLoading}
+          onClick={handleAnalyzeAi}
+        >
+          {aiLoading ? 'Đang phân tích...' : '✨ Phân tích bằng AI'}
+        </button>
         <Button
           tone="secondary"
           icon="download"
@@ -251,6 +287,69 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
           );
         })}
       </div>
+
+      {(aiLoading || aiError || aiInsight) && (
+        <section className="card ai-report-card">
+          <div className="ai-suggest-head">
+            <div className="ai-suggest-title">
+              <b>✨ Nhận xét thống kê bằng AI</b>
+              <small style={{ color: 'var(--muted)' }}>Kỳ {period.toLowerCase()} ({selectedDate})</small>
+            </div>
+            <div className="ai-suggest-actions">
+              {!aiLoading && (
+                <button type="button" className="ai-mini-btn" onClick={handleAnalyzeAi}>
+                  ↻ Phân tích lại
+                </button>
+              )}
+              <button
+                type="button"
+                className="ai-mini-btn"
+                title="Đóng nhận xét AI"
+                onClick={() => { setAiInsight(null); setAiError(''); }}
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          {aiLoading && (
+            <p className="ai-suggest-status">Đang tổng hợp doanh thu, voucher và đánh giá khách hàng...</p>
+          )}
+
+          {!aiLoading && aiError && (
+            <p className="ai-suggest-error">{aiError}</p>
+          )}
+
+          {!aiLoading && aiInsight && (
+            <div className="ai-report-grid">
+              <div className="ai-report-box wide">
+                <h4>1. Nhận định tổng quan</h4>
+                <p>{aiInsight.summary}</p>
+              </div>
+              <div className="ai-report-box">
+                <h4>2. Điểm bất thường</h4>
+                {aiInsight.anomalies.length === 0 ? (
+                  <p className="muted">Không ghi nhận bất thường.</p>
+                ) : (
+                  <ul>
+                    {aiInsight.anomalies.map((item, idx) => <li key={idx}>{item}</li>)}
+                  </ul>
+                )}
+              </div>
+              <div className="ai-report-box">
+                <h4>3. Đề xuất hành động</h4>
+                {aiInsight.recommendations.length === 0 ? (
+                  <p className="muted">Chưa có đề xuất thêm.</p>
+                ) : (
+                  <ul>
+                    {aiInsight.recommendations.map((item, idx) => <li key={idx}>{item}</li>)}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {!seriesLoading && !hasRevenueData && (
         <div style={{ padding: '10px 14px', borderRadius: 8, background: '#f8fafc', border: '1px dashed #cbd5e1', color: '#64748b', fontSize: 13 }}>
@@ -427,7 +526,8 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
           data={exportStaticsData}
           roomTypeStats={sortedRoomTypeStats}
           ratingStats={sortedRatingStats}
-          voucherStats={filteredVoucherStats}
+          voucherStats={voucherStats}
+          aiInsight={aiInsight}
           toast={toast}
           close={() => setExportMode(null)}
         />

@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { Button, Badge, Search, ListPage } from '../components/UI';
-import { ConversationDTO, ChatMessageDTO, BookingDTO } from '../types';
+import { ConversationDTO, ChatMessageDTO, BookingDTO, AiChatSuggestResponse } from '../types';
 import { BOOKING_STATUS, CONVERSATION_STATUS, statusMeta } from '../statuses';
 import { connectChat, subscribeTopic, chatTopics, onChatReconnect } from '../../shared/chatSocket';
-import { API_URL, DEFAULT_MANAGER_ID, readManagerSession, removeAccents } from '../utils/managerAuth';
+import { API_URL, DEFAULT_MANAGER_ID, getErrorMessage, readManagerSession, removeAccents } from '../utils/managerAuth';
 
 type LocalMessage = ChatMessageDTO & { failed?: boolean };
 
@@ -26,7 +26,14 @@ function mapSocketMessage(raw: any, conv?: ConversationDTO): LocalMessage {
   };
 }
 
-export function MessagesScreen() {
+export function MessagesScreen({
+  onRefresh,
+  toast,
+}: {
+  onRefresh?: () => void;
+  toast?: (msg: string) => void;
+}) {
+  const notify = toast || ((msg: string) => alert(msg));
   const [conversations, setConversations] = useState<ConversationDTO[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [messages, setMessages] = useState<LocalMessage[]>([]);
@@ -35,8 +42,12 @@ export function MessagesScreen() {
   // Lọc theo từng trạng thái rõ ràng: Tất cả / Chờ phản hồi / Đang xử lý / Đã xong
   const [tab, setTab] = useState<'ALL' | 'WAITING_FOR_REPLY' | 'PROCESSING' | 'COMPLETED'>('ALL');
   const [bookings, setBookings] = useState<BookingDTO[]>([]);
+  const [aiSuggest, setAiSuggest] = useState<AiChatSuggestResponse | null>(null);
+  const [aiLoading, setAiLoading] = useState<boolean>(false);
+  const [aiError, setAiError] = useState<string>('');
 
   const messageListRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const selectedIdRef = useRef<number | null>(null);
   const conversationsRef = useRef<ConversationDTO[]>([]);
   useEffect(() => {
@@ -73,16 +84,21 @@ export function MessagesScreen() {
         setConversations(prev => prev.map(c => 
           c.conversationID === convId ? { ...c, unreadCount: 0 } : c
         ));
+        onRefresh?.();
       })
+      .catch(console.error);
+  };
+
+  const loadBookings = () => {
+    axios.get(`${API_URL}/manager/bookings`)
+      .then(res => setBookings(Array.isArray(res.data) ? res.data : []))
       .catch(console.error);
   };
 
   // Khởi động: Lấy danh sách hội thoại và danh sách đặt phòng
   useEffect(() => {
     loadConversations();
-    axios.get(`${API_URL}/manager/bookings`)
-      .then(res => setBookings(Array.isArray(res.data) ? res.data : []))
-      .catch(console.error);
+    loadBookings();
   }, []);
 
   // Kết nối WebSocket dùng tài khoản quản lý; tự tải lại nếu bị rớt mạng và nối lại
@@ -142,9 +158,15 @@ export function MessagesScreen() {
     };
   }, []);
 
-  // Đổi cuộc hội thoại thì tải lại tin nhắn
+  // Đổi cuộc hội thoại thì tải lại tin nhắn và đồng bộ danh sách đơn liên quan
   useEffect(() => {
-    if (selectedId) loadMessages(selectedId);
+    setAiSuggest(null);
+    setAiError('');
+    setAiLoading(false);
+    if (selectedId) {
+      loadMessages(selectedId);
+      loadBookings();
+    }
   }, [selectedId]);
 
   // Tự cuộn bên trong khung tin nhắn xuống tin mới nhất (không cuộn cả trang)
@@ -224,6 +246,7 @@ export function MessagesScreen() {
         setConversations(prev => prev.map(c => 
           c.conversationID === selectedId ? { ...c, status } : c
         ));
+        onRefresh?.();
       })
       .catch(console.error);
   };
@@ -238,11 +261,38 @@ export function MessagesScreen() {
             : m
         ));
         if (selectedId) loadMessages(selectedId);
+        if (approved) loadBookings();
+        notify(approved ? 'Đã chấp nhận yêu cầu đổi giờ!' : 'Đã từ chối yêu cầu đổi giờ!');
       })
       .catch(err => {
         console.error('Lỗi xử lý yêu cầu đổi giờ:', err);
-        alert(err?.response?.data?.message || 'Không thể xử lý yêu cầu đổi giờ!');
+        notify(err?.response?.data?.message || 'Không thể xử lý yêu cầu đổi giờ!');
       });
+  };
+
+  // Gọi Spring AI gợi ý câu trả lời nháp dựa trên dữ liệu thực từ DB
+  const handleAiSuggest = () => {
+    if (!selectedId || aiLoading) return;
+    setAiLoading(true);
+    setAiError('');
+    axios.post<AiChatSuggestResponse>(`${API_URL}/manager/messages/conversations/${selectedId}/ai-suggest`, {})
+      .then(res => {
+        setAiSuggest(res.data);
+      })
+      .catch(err => {
+        console.error('Lỗi AI gợi ý trả lời:', err);
+        const msg = getErrorMessage(err, 'Không thể tạo gợi ý AI lúc này.');
+        setAiError(msg);
+        notify(msg);
+      })
+      .finally(() => {
+        setAiLoading(false);
+      });
+  };
+
+  const handleUseDraft = (content: string) => {
+    setInput(content);
+    requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   // Lọc danh sách trò chuyện (tìm theo mã khách, tên, SĐT, tin nhắn và không phân biệt dấu)
@@ -357,7 +407,7 @@ export function MessagesScreen() {
                               </Button>
                             </>
                           ) : (
-                            <Badge tone={m.timeChangeStatus === 'APPROVED' ? 'confirmed' : 'rejected'}>
+                            <Badge tone={m.timeChangeStatus === 'APPROVED' ? 'active' : 'danger'}>
                               {m.timeChangeStatus === 'APPROVED' ? 'Đã chấp nhận đổi giờ' : 'Đã từ chối đổi giờ'}
                             </Badge>
                           )}
@@ -393,8 +443,84 @@ export function MessagesScreen() {
                 })}
               </div>
 
+              {(aiLoading || aiError || aiSuggest) && (
+                <div className="ai-suggest-panel">
+                  <div className="ai-suggest-head">
+                    <div className="ai-suggest-title">
+                      <b>✨ Gợi ý trả lời từ AI</b>
+                      {aiSuggest && (
+                        <>
+                          <Badge tone="checkedin">{aiSuggest.intent}</Badge>
+                          <Badge tone={aiSuggest.urgency === 'HIGH' ? 'danger' : aiSuggest.urgency === 'LOW' ? 'gray' : 'pending'}>
+                            {aiSuggest.urgency === 'HIGH' ? 'Ưu tiên cao' : aiSuggest.urgency === 'LOW' ? 'Thấp' : 'Bình thường'}
+                          </Badge>
+                        </>
+                      )}
+                    </div>
+                    <div className="ai-suggest-actions">
+                      {!aiLoading && (
+                        <button type="button" className="ai-mini-btn" onClick={handleAiSuggest}>
+                          ↻ Tạo lại
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="ai-mini-btn"
+                        title="Đóng gợi ý"
+                        onClick={() => { setAiSuggest(null); setAiError(''); }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+
+                  {aiLoading && (
+                    <p className="ai-suggest-status">Đang đọc ngữ cảnh hội thoại và tra cứu dữ liệu resort...</p>
+                  )}
+
+                  {!aiLoading && aiError && (
+                    <p className="ai-suggest-error">{aiError}</p>
+                  )}
+
+                  {!aiLoading && aiSuggest && (
+                    <>
+                      <p className="ai-suggest-summary">
+                        <b>Tóm tắt:</b> {aiSuggest.summary}
+                      </p>
+                      <div className="ai-draft-list">
+                        {aiSuggest.drafts.map((draft, idx) => (
+                          <div className="ai-draft-card" key={`${draft.label}-${idx}`}>
+                            <div className="ai-draft-top">
+                              <span>{draft.label}</span>
+                              <button
+                                type="button"
+                                className="ai-use-btn"
+                                onClick={() => handleUseDraft(draft.content)}
+                              >
+                                Chèn vào ô nhập
+                              </button>
+                            </div>
+                            <p>{draft.content}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
               <div className="composer">
+                <button
+                  type="button"
+                  className="ai-suggest-btn"
+                  onClick={handleAiSuggest}
+                  disabled={aiLoading}
+                  title="Tạo gợi ý trả lời từ dữ liệu thực của resort"
+                >
+                  {aiLoading ? 'Đang tạo...' : '✨ Gợi ý trả lời'}
+                </button>
                 <input
+                  ref={inputRef}
                   value={input}
                   onChange={e => setInput(e.target.value)}
                   placeholder="Nhập nội dung tin nhắn và nhấn Enter..."

@@ -1,5 +1,7 @@
 package com.lubaki.controller.manager;
 
+import com.lubaki.ai.AiChatSuggestResponse;
+import com.lubaki.ai.ChatAiService;
 import com.lubaki.enums.ConversationStatus;
 import com.lubaki.dto.ChatMessageDTO;
 import com.lubaki.dto.ConversationDTO;
@@ -8,9 +10,11 @@ import com.lubaki.entity.TimeChangeRequest;
 import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.manager.ChatMessageService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -22,6 +26,7 @@ import java.util.Map;
 public class ChatMessageController {
 
     private final ChatMessageService chatMessageService;
+    private final ChatAiService chatAiService;
 
     // 1. Lấy danh sách tất cả các cuộc trò chuyện (Cột 1)
     @GetMapping("/conversations")
@@ -80,7 +85,10 @@ public class ChatMessageController {
             @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
-        boolean approved = Boolean.TRUE.equals(body.get("approved"));
+        Object rawApproved = body.get("approved");
+        if (!(rawApproved instanceof Boolean approved)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng truyền trường approved (true hoặc false).");
+        }
         Integer managerId = principal != null ? principal.getAccountId() : null;
         TimeChangeRequest updated = chatMessageService.handleTimeChangeRequest(requestId, approved, managerId);
         return ResponseEntity.ok(Map.of(
@@ -88,5 +96,17 @@ public class ChatMessageController {
                 "status", updated.getStatus().name(),
                 "message", approved ? "Đã chấp nhận yêu cầu đổi giờ" : "Đã từ chối yêu cầu đổi giờ"
         ));
+    }
+
+    // 7. AI tóm tắt hội thoại & gợi ý câu trả lời nháp dựa trên dữ liệu thực từ DB
+    @PostMapping("/conversations/{id}/ai-suggest")
+    public AiChatSuggestResponse suggestReply(
+            @PathVariable("id") Integer conversationId,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        String extraInstruction = body != null && body.get("instruction") != null
+                ? body.get("instruction").toString()
+                : null;
+        return chatAiService.suggestReplies(conversationId, extraInstruction);
     }
 }

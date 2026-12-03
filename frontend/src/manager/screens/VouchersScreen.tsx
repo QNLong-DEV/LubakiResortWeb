@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Button, Badge, Search, ListPage, Pagination } from '../components/UI';
 import { VoucherDTO } from '../types';
 import { VOUCHER_STATUS, statusMeta, statusOptions } from '../statuses';
-import { API_URL, toLocalDateString } from '../utils/managerAuth';
+import { API_URL, removeAccents, toLocalDateString } from '../utils/managerAuth';
 
 export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
   const notify = toast || ((msg: string) => alert(msg));
@@ -185,7 +185,7 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
     axios.delete(`${API_URL}/manager/vouchers/${voucherId}`)
       .then(res => {
         if (res.data) {
-          notify(used ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa voucher khỏi hệ thống!');
+          notify(used ? 'Đã vô hiệu hóa voucher!' : 'Đã xóa hoặc vô hiệu hóa voucher!');
           setEditingVoucher(null);
           loadVouchers();
         } else {
@@ -269,9 +269,11 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
 
   // 6. Lọc voucher theo tìm kiếm, trạng thái và thời gian hiệu lực
   const filteredList = vouchers.filter(v => {
-    const q = search.toLowerCase().trim();
-    const matchCode = (v.voucherCode || '').toLowerCase().includes(q);
-    if (q && !matchCode) return false;
+    const q = removeAccents(search);
+    if (q) {
+      const target = removeAccents(`${v.voucherCode || ''} ${v.discountPercent ?? ''}%`);
+      if (!target.includes(q)) return false;
+    }
 
     if (statusFilter !== 'ALL' && v.status !== statusFilter) return false;
 
@@ -292,6 +294,13 @@ export function VouchersScreen({ toast }: { toast?: (msg: string) => void }) {
       action="Tạo voucher" 
       onAction={() => setIsCreating(true)}
     >
+      <div className="overview-strip">
+        <div><b>{vouchers.length}</b><span>Tổng số voucher</span></div>
+        <div><b>{vouchers.filter(v => v.status === 'ACTIVE').length}</b><span>Đang hoạt động</span></div>
+        <div><b>{vouchers.filter(v => v.status === 'UPCOMING').length}</b><span>Sắp diễn ra</span></div>
+        <div><b>{vouchers.filter(v => v.status === 'EXPIRED' || v.status === 'DISABLED').length}</b><span>Hết hạn / Vô hiệu hóa</span></div>
+      </div>
+
       <div className="filters">
         <Search 
           value={search}

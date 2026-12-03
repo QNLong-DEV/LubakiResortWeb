@@ -89,7 +89,8 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
             account.setLastName(c.getLastName().trim());
         }
         if (c.getPhone() != null) {
-            account.setPhone(c.getPhone().trim());
+            String trimmedPhone = c.getPhone().trim();
+            account.setPhone(trimmedPhone.isEmpty() ? null : trimmedPhone);
         }
         if (c.getEmail() != null && !c.getEmail().trim().isEmpty()) {
             String nextEmail = c.getEmail().trim();

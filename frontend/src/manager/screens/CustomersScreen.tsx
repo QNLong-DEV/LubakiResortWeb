@@ -7,7 +7,13 @@ import { ACCOUNT_STATUS, statusMeta, statusOptions } from '../statuses';
 import { CustomerDrawer } from '../components/CustomerDrawer';
 import { API_URL, removeAccents } from '../utils/managerAuth';
 
-export function CustomersScreen({ toast }: { toast?: (msg: string) => void }) {
+export function CustomersScreen({
+  toast,
+  openReservation,
+}: {
+  toast?: (msg: string) => void;
+  openReservation?: (b: any) => void;
+}) {
   const [customers, setCustomers] = useState<CustomerDTO[]>([]);
   const [search, setSearch] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -132,6 +138,7 @@ export function CustomersScreen({ toast }: { toast?: (msg: string) => void }) {
           customer={selectedCustomer}
           close={() => setSelectedCustomer(null)}
           toast={toast}
+          onOpenReservation={openReservation}
           onStatusChange={() => {
             loadCustomers();
             axios.get(`${API_URL}/manager/customers/${selectedCustomer.accountID}`)

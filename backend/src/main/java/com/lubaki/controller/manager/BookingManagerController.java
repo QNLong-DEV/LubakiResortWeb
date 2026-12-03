@@ -85,6 +85,12 @@ public class BookingManagerController {
         return bookingService.getInvoices(id);
     }
 
+    // Danh sách từng dịch vụ bổ sung trong đơn (UC31, UC36)
+    @GetMapping("/{id}/services")
+    public List<Map<String, Object>> getBookingServices(@PathVariable("id") Integer id) {
+        return bookingService.getBookingServices(id);
+    }
+
     // Xác nhận đã thu thêm hoặc đã hoàn tiền cho hóa đơn chênh lệch (ADJUSTMENT) tại quầy
     @PutMapping("/{id}/invoices/{invoiceId}/settle")
     public ResponseEntity<Map<String, String>> settleAdjustmentInvoice(
@@ -127,6 +133,13 @@ public class BookingManagerController {
 
         bookingService.addExtraFee(id, typeOfFeeId, amount, note, evidenceImgUrl);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", "Thêm chi phí phát sinh thành công"));
+    }
+
+    // Gom các phụ phí chưa lập hóa đơn ở trạng thái CHECKED_OUT thành 1 hóa đơn EXTRA_FEE đã thanh toán
+    @PostMapping("/{id}/extra-fees/settle")
+    public ResponseEntity<Map<String, String>> settleExtraFees(@PathVariable("id") Integer id) {
+        bookingService.settleExtraFees(id);
+        return ResponseEntity.ok(Map.of("message", "Đã xác nhận thu toàn bộ phụ phí phát sinh"));
     }
 
     /** Tải ảnh minh chứng phụ phí (JPG, PNG, WEBP <= 2MB), trả về /uploads/evidence/... */

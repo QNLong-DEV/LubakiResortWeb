@@ -34,10 +34,14 @@ public class ServiceManagerImpl implements ServiceManagerService {
         if (s.getServiceName() == null || s.getServiceName().trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên dịch vụ không được để trống.");
         }
+        String trimmedName = s.getServiceName().trim();
+        if (serviceRepository.existsByServiceNameIgnoreCase(trimmedName)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tên dịch vụ '" + trimmedName + "' đã tồn tại.");
+        }
         if (s.getServicePrice() == null || s.getServicePrice().signum() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đơn giá dịch vụ phải lớn hơn 0.");
         }
-        s.setServiceName(s.getServiceName().trim());
+        s.setServiceName(trimmedName);
         if (s.getStatus() == null) {
             s.setStatus(ServiceStatus.ACTIVE);
         }
@@ -67,6 +71,12 @@ public class ServiceManagerImpl implements ServiceManagerService {
     }
 
     @Override
+    public List<TypeOfService> getServiceTypes() {
+        return entityManager.createQuery("SELECT t FROM TypeOfService t ORDER BY t.id ASC", TypeOfService.class)
+                .getResultList();
+    }
+
+    @Override
     @Transactional
     public ServiceEntity update(Integer id, ServiceEntity s) {
         ServiceEntity existing = serviceRepository.findById(id)
@@ -74,10 +84,14 @@ public class ServiceManagerImpl implements ServiceManagerService {
 
         String beforeData = describe(existing);   // dữ liệu trước khi thay đổi, cho nhật ký thao tác
         if (s.getServiceName() != null) {
-            if (s.getServiceName().trim().isEmpty()) {
+            String trimmedName = s.getServiceName().trim();
+            if (trimmedName.isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên dịch vụ không được để trống.");
             }
-            existing.setServiceName(s.getServiceName().trim());
+            if (serviceRepository.existsByServiceNameIgnoreCaseAndIdNot(trimmedName, id)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Tên dịch vụ '" + trimmedName + "' đã tồn tại.");
+            }
+            existing.setServiceName(trimmedName);
         }
         if (s.getServicePrice() != null) {
             if (s.getServicePrice().signum() <= 0) {

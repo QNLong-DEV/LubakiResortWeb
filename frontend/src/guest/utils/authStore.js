@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { API_URL } from '../api/client';
 import { getAccessToken, setAccessToken, setUnauthorizedHandler } from '../../shared/httpAuth';
+import { disconnectChat } from '../../shared/chatSocket';
 import { createLocalStore } from './localStore';
 
 // Giữ export cũ để các file đang import API_URL từ authStore vẫn chạy
@@ -13,6 +14,7 @@ export const logout = () => {
     if (getAccessToken()) {
         axios.post(`${API_URL}/auth/logout`).catch(() => {});
     }
+    disconnectChat();
     setAccessToken(null);
     sessionStore.set(null);
 };
