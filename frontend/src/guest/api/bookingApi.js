@@ -95,8 +95,9 @@ export const fetchMyBooking = async (bookingId, accountId) => {
 
 // ---------- UC13: cập nhật đơn đặt phòng ----------
 
-// Dữ liệu gửi lên khi sửa đơn: mọi phòng dùng chung thời gian lưu trú mới. Không gửi voucher (đơn giữ voucher cũ)
-export const toUpdateBookingPayload = ({ accountId, contact, amountOfPeople, rooms, stay, services }) => ({
+// Dữ liệu gửi lên khi sửa đơn: mỗi phòng có ngày nhận / trả riêng (room.checkIn, room.checkOut).
+// Không gửi voucher (đơn giữ voucher cũ)
+export const toUpdateBookingPayload = ({ accountId, contact, amountOfPeople, rooms, services }) => ({
     accountId,
     nameOfCustomer: contact.fullName.trim(),
     phoneOfCustomer: contact.phone.trim() || null,
@@ -104,8 +105,8 @@ export const toUpdateBookingPayload = ({ accountId, contact, amountOfPeople, roo
     amountOfPeople: parseInt(amountOfPeople, 10) || 0,
     rooms: rooms.map((room) => ({
         roomId: room.roomId,
-        checkInDate: stay.checkIn,
-        checkOutDate: stay.checkOut,
+        checkInDate: room.checkIn,
+        checkOutDate: room.checkOut,
     })),
     services: services
         .filter((service) => (parseInt(service.quantity, 10) || 0) > 0)

@@ -1,23 +1,24 @@
 package com.lubaki;
 
-import com.lubaki.entity.Account;
-import com.lubaki.entity.Booking;
-import com.lubaki.entity.Invoice;
-import com.lubaki.entity.PaymentTransaction;
-import com.lubaki.event.BookingChangedEvent;
-import com.lubaki.enums.BookingStatus;
-import com.lubaki.enums.InvoiceStatus;
-import com.lubaki.enums.InvoiceType;
-import com.lubaki.enums.PaymentMethod;
-import com.lubaki.enums.PaymentTransactionStatus;
-import com.lubaki.payment.VnPayGateway;
-import com.lubaki.payment.VnPayProperties;
-import com.lubaki.payment.VnPaySigner;
-import com.lubaki.repository.BookingRepository;
-import com.lubaki.repository.InvoiceRepository;
-import com.lubaki.repository.PaymentTransactionRepository;
-import com.lubaki.repository.VoucherRepository;
-import com.lubaki.service.impl.PaymentServiceImpl;
+import com.lubaki.payment.dto.PaymentDtos.PaymentResultResponse;
+import com.lubaki.account.entity.Account;
+import com.lubaki.booking.entity.Booking;
+import com.lubaki.payment.entity.Invoice;
+import com.lubaki.payment.entity.PaymentTransaction;
+import com.lubaki.booking.event.BookingChangedEvent;
+import com.lubaki.booking.enums.BookingStatus;
+import com.lubaki.payment.enums.InvoiceStatus;
+import com.lubaki.payment.enums.InvoiceType;
+import com.lubaki.payment.enums.PaymentMethod;
+import com.lubaki.payment.enums.PaymentTransactionStatus;
+import com.lubaki.payment.vnpay.VnPayGateway;
+import com.lubaki.payment.vnpay.VnPayProperties;
+import com.lubaki.payment.vnpay.VnPaySigner;
+import com.lubaki.booking.repository.BookingRepository;
+import com.lubaki.payment.repository.InvoiceRepository;
+import com.lubaki.payment.repository.PaymentTransactionRepository;
+import com.lubaki.voucher.repository.VoucherRepository;
+import com.lubaki.payment.service.impl.PaymentServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
@@ -176,6 +177,24 @@ class VnPayPaymentTest {
         assertEquals(PaymentTransactionStatus.SUCCESS, tx.getStatus());
         assertTrue(tx.getNeedsRefund());
         assertEquals(BookingStatus.EXPIRED, booking.getStatus());
+    }
+
+    @Test
+    void paymentAtOldAmountAfterBookingWasEditedIsNotConfirmed() {
+        // Khách mở VNPay (giao dịch 2.160.000đ) rồi quay lại sửa đơn chưa thanh toán: hóa đơn thành 2.500.000đ
+        invoice.setAmount(new BigDecimal("2500000"));
+
+        Map<String, String> res = service.handleVnPayIpn(vnpCallback("LBK7T1", 2_160_000, "00"));
+
+        assertEquals("00", res.get("RspCode"), "Đã ghi nhận kết quả, VNPay không cần gọi lại");
+        assertEquals(PaymentTransactionStatus.SUCCESS, tx.getStatus());
+        assertTrue(tx.getNeedsRefund(), "Khoản trả theo giá cũ phải được đánh dấu hoàn tiền");
+        assertEquals(BookingStatus.PENDING, booking.getStatus(), "Đơn vẫn chờ thanh toán theo giá mới");
+        assertEquals(InvoiceStatus.UNPAID, invoice.getStatus());
+        verify(events, never()).publishEvent(any(Object.class));
+
+        PaymentResultResponse result = service.handleVnPayReturn(vnpCallback("LBK7T1", 2_160_000, "00"), 5);
+        assertTrue(result.message().contains("số tiền mới"), result.message());
     }
 
     @Test

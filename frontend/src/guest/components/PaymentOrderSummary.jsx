@@ -96,7 +96,7 @@ const PaymentOrderSummary = ({ order }) => {
                 {voucherCode && (
                     <div className="summary-row">
                         <span>Voucher {voucherCode}</span>
-                        <strong className="summary-gold">-{formatPrice(discountAmount)}</strong>
+                        <strong className="summary-gold">{Number(discountAmount) > 0 && '-'}{formatPrice(discountAmount)}</strong>
                     </div>
                 )}
                 <div className="summary-row">

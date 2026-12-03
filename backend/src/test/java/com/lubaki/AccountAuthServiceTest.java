@@ -1,15 +1,15 @@
 package com.lubaki;
 
-import com.lubaki.enums.AccountRole;
-import com.lubaki.enums.AccountStatus;
-import com.lubaki.dto.AccountResponse;
-import com.lubaki.dto.ChangePasswordRequest;
-import com.lubaki.dto.LoginRequest;
-import com.lubaki.dto.RegisterRequest;
-import com.lubaki.entity.Account;
-import com.lubaki.repository.AccountRepository;
-import com.lubaki.service.AccountService;
-import com.lubaki.service.impl.AccountServiceImpl;
+import com.lubaki.account.enums.AccountRole;
+import com.lubaki.account.enums.AccountStatus;
+import com.lubaki.account.dto.AccountResponse;
+import com.lubaki.account.dto.ChangePasswordRequest;
+import com.lubaki.account.dto.LoginRequest;
+import com.lubaki.account.dto.RegisterRequest;
+import com.lubaki.account.entity.Account;
+import com.lubaki.account.repository.AccountRepository;
+import com.lubaki.account.service.AccountService;
+import com.lubaki.account.service.impl.AccountServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

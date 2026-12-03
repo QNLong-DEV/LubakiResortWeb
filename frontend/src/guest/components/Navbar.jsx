@@ -20,6 +20,8 @@ const navItems = [
 const Navbar = () => {
     const [isChoose, setIsChoose] = useState('Home');
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    // Điện thoại / máy tính bảng: các mục Navbar gom vào nút menu (☰)
+    const [isNavOpen, setIsNavOpen] = useState(false);
     const menuRef = useRef(null);
     const user = useCurrentUser();
     const { pathname } = useLocation();
@@ -68,6 +70,11 @@ const Navbar = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    // Đổi trang thì đóng menu trên điện thoại
+    useEffect(() => {
+        setIsNavOpen(false);
+    }, [pathname]);
+
     // Tải lại trang để RequireLogin không chuyển hướng sang /login khi đang ở trang cần đăng nhập
     const handleLogout = () => {
         logout();
@@ -77,13 +84,23 @@ const Navbar = () => {
     return (
         <header className="navbar">
             <Link to="/home" className="navbar-logo">LUBAKI RESORT</Link>
-            <nav className="navbar-links">
+            <button
+                type="button"
+                className="navbar-toggle"
+                aria-label={isNavOpen ? 'Đóng menu' : 'Mở menu'}
+                aria-expanded={isNavOpen}
+                aria-controls="navbar-links"
+                onClick={() => setIsNavOpen((open) => !open)}
+            >
+                <span aria-hidden="true">{isNavOpen ? '✕' : '☰'}</span>
+            </button>
+            <nav id="navbar-links" className={`navbar-links${isNavOpen ? ' open' : ''}`}>
                 {navItems.map((item) => (
                     <Link
                         key={item.id}
                         to={`/home#${item.id}`}
                         className={pathname === '/home' && isChoose === item.name ? 'active' : ''}
-                        onClick={() => setIsChoose(item.name)}
+                        onClick={() => { setIsChoose(item.name); setIsNavOpen(false); }}
                     >
                         {item.name}
                     </Link>

@@ -184,3 +184,103 @@
     justify-content: space-between;
     gap: 10px;
 }
+
+/* Nút menu (☰) chỉ hiện trên màn hình nhỏ */
+.navbar-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    color: #d4af37;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.navbar-toggle:focus-visible {
+    outline: 2px solid #f2d675;
+    outline-offset: 2px;
+}
+
+/* Máy tính bảng: thu gọn khoảng cách */
+@media (max-width: 1100px) {
+    .navbar {
+        padding: 16px 28px;
+    }
+
+    .navbar-links {
+        gap: 20px;
+    }
+
+    .navbar-links a {
+        font-size: 16px;
+    }
+}
+
+/* Điện thoại / máy tính bảng dọc: các mục gom vào menu thả xuống dưới Navbar */
+@media (max-width: 900px) {
+    .navbar {
+        padding: 12px 16px;
+        gap: 10px;
+    }
+
+    .navbar-logo {
+        font-size: 20px;
+        margin-right: auto;
+        white-space: nowrap;
+    }
+
+    .navbar-toggle {
+        display: inline-flex;
+        order: 3;
+    }
+
+    .navbar-links {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        gap: 0;
+        padding: 8px 16px 12px;
+        background-color: #111111;
+        border-bottom: 1px solid #222222;
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .navbar-links.open {
+        display: flex;
+    }
+
+    .navbar-links a {
+        padding: 12px 4px;
+        font-size: 16px;
+        border-bottom: 1px solid #1e1e1e;
+    }
+
+    .navbar-links a:last-child {
+        border-bottom: none;
+    }
+
+    .navbar-btn {
+        padding: 7px 14px;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+}
+
+/* Điện thoại hẹp: chỉ hiện ảnh đại diện, ẩn tên tài khoản */
+@media (max-width: 520px) {
+    .navbar-user-name,
+    .navbar-user-arrow {
+        display: none;
+    }
+
+    .navbar-user-btn {
+        padding: 6px 8px;
+    }
+}

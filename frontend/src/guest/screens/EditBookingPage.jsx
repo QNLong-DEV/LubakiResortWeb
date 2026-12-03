@@ -25,7 +25,6 @@ import '../styles/StayPriceBreakdown.css';
 import { formatDate, formatPrice } from '../utils/format';
 import { bookingStatusLabels, formatBookingCode, getOrderCosts } from '../utils/bookingFormat';
 import { EMAIL_PATTERN, PHONE_PATTERN } from '../utils/validators';
-import { LockIcon } from '../components/common/Icons';
 import '../styles/BookingPage.css';
 import '../styles/EditBookingPage.css';
 
@@ -44,7 +43,8 @@ const STEPS = ['Chỉnh sửa thông tin', 'Xem chênh lệch', 'Xác nhận c�
 const StatusNote = ({ status }) =>
     status ? <p className={`edit-status edit-status-${status.type}`} role={status.type === 'error' ? 'alert' : 'status'}>{status.message}</p> : null;
 
-// Dòng phòng dùng trong trang: roomId (số) để kiểm tra lịch, code là "Phòng 101" để hiển thị
+// Dòng phòng dùng trong trang: roomId (số) để kiểm tra lịch, code là "Phòng 101" để hiển thị.
+// Mỗi phòng có ngày nhận / trả riêng (checkIn, checkOut), không dùng chung cho cả đơn.
 const toRoomRow = (room, catalog) => {
     const info = catalog.find((item) => item.id === room.roomId);
     return {
@@ -55,10 +55,13 @@ const toRoomRow = (room, catalog) => {
         typeName: info?.typeName ?? '',
         floorLabel: info?.floorLabel ?? '',
         maxCapacity: info?.maxCapacity ?? null,
+        checkIn: room.checkIn,
+        checkOut: room.checkOut,
     };
 };
 
-const fromCatalogRoom = (room) => ({
+// Phòng mới thêm lấy sẵn ngày của phòng cuối danh sách (khách sửa lại nếu cần)
+const fromCatalogRoom = (room, stay) => ({
     roomId: room.id,
     code: room.code,
     name: room.name,
@@ -66,8 +69,19 @@ const fromCatalogRoom = (room) => ({
     typeName: room.typeName,
     floorLabel: room.floorLabel,
     maxCapacity: room.maxCapacity,
+    checkIn: stay.checkIn,
+    checkOut: stay.checkOut,
     isNew: true,
 });
+
+// Kiểm tra ngày lưu trú của một phòng. Quy tắc 72 giờ chỉ áp cho đơn cũ (điều kiện được sửa);
+// ngày nhận phòng mới chỉ cần từ hôm nay trở đi, phòng còn trống hay không do lịch phòng và backend quyết định.
+const checkStay = (room, today) => {
+    if (!room.checkIn || !room.checkOut) return { type: 'error', message: 'Vui lòng chọn đủ ngày nhận phòng và trả phòng.' };
+    if (room.checkOut <= room.checkIn) return { type: 'error', message: 'Ngày trả phòng phải sau ngày nhận phòng.' };
+    if (room.checkIn < today) return { type: 'error', message: 'Ngày nhận phòng mới không được ở trong quá khứ.' };
+    return null;
+};
 
 const EditBookingPage = () => {
     const { id } = useParams();
@@ -100,7 +114,6 @@ const EditBookingForm = ({ order, accountId }) => {
     const isPaid = order.invoice?.status === 'PAID';
 
     // ----- Dữ liệu khách đang chỉnh sửa -----
-    const [stay, setStay] = useState({ checkIn: originalCheckIn, checkOut: originalCheckOut });
     const [amountOfPeople, setAmountOfPeople] = useState(String(order.amountOfPeople));
     const [contact, setContact] = useState({
         fullName: order.contact?.fullName ?? '',
@@ -151,35 +164,25 @@ const EditBookingForm = ({ order, accountId }) => {
     }, [roomKey]);
 
     // ----- Kiểm tra dữ liệu ở trình duyệt (bước 7–18 của UC13) -----
-    const nights = countNights(stay.checkIn, stay.checkOut);
-    // Quy tắc 72 giờ chỉ áp cho đơn cũ (điều kiện được sửa). Ngày nhận phòng mới chỉ cần từ hôm nay trở đi,
-    // phòng còn trống hay không do bước kiểm tra lịch bên dưới và backend quyết định.
     const minCheckIn = getToday();
 
-    let stayStatus;
-    if (!stay.checkIn || !stay.checkOut) {
-        stayStatus = { type: 'error', message: 'Vui lòng chọn đủ ngày nhận phòng và trả phòng.' };
-    } else if (stay.checkOut <= stay.checkIn) {
-        stayStatus = { type: 'error', message: 'Ngày trả phòng phải sau ngày nhận phòng.' };
-    } else if (stay.checkIn < minCheckIn) {
-        stayStatus = { type: 'error', message: 'Ngày nhận phòng mới không được ở trong quá khứ.' };
-    } else {
-        stayStatus = { type: 'success', message: `Thời gian lưu trú hợp lệ · ${nights} đêm.` };
-    }
-
-    // Lịch của phòng có chứa chính đơn này: bỏ khoảng ngày cũ của phòng đó khi kiểm tra trùng
+    // Trạng thái của từng phòng: ngày lưu trú hợp lệ chưa, rồi phòng có trống trong khoảng ngày của chính nó không.
+    // Lịch của phòng có chứa chính đơn này: bỏ khoảng ngày cũ của phòng đó khi kiểm tra trùng.
     const getRoomStatus = (room) => {
-        if (stayStatus.type === 'error') return null;
+        const stayError = checkStay(room, minCheckIn);
+        if (stayError) return { ...stayError, invalidStay: true };
+
+        const nights = countNights(room.checkIn, room.checkOut);
         const schedule = schedules[room.roomId];
         if (!schedule || schedule.status === 'loading') return { type: 'info', message: 'Đang kiểm tra lịch phòng...' };
         if (schedule.status === 'error') return { type: 'info', message: 'Chưa kiểm tra được lịch phòng, hệ thống sẽ kiểm tra lại khi tính đơn mới.' };
 
         const own = order.rooms.find((item) => item.roomId === room.roomId);
         const ranges = schedule.ranges.filter((range) => !(own && range.checkIn === own.checkIn && range.checkOut === own.checkOut));
-        const conflict = findConflict(ranges, stay.checkIn, stay.checkOut);
+        const conflict = findConflict(ranges, room.checkIn, room.checkOut);
         return conflict
             ? { type: 'error', conflict: true, message: `Phòng đã có khách từ ${formatDate(conflict.checkIn)} đến ${formatDate(conflict.checkOut)}.` }
-            : { type: 'success', message: 'Phòng còn trống trong thời gian lưu trú mới.' };
+            : { type: 'success', message: `Phòng còn trống · ${nights} đêm.` };
     };
 
     const capacity = rooms.every((room) => room.maxCapacity != null)
@@ -209,32 +212,31 @@ const EditBookingForm = ({ order, accountId }) => {
     // ----- Có thay đổi gì không -----
     const snapshot = (value) => JSON.stringify(value);
     const initialState = useMemo(() => snapshot({
-        stay: { checkIn: originalCheckIn, checkOut: originalCheckOut },
         people: String(order.amountOfPeople),
         contact: { fullName: order.contact?.fullName ?? '', phone: order.contact?.phone ?? '', email: order.contact?.email ?? '' },
-        rooms: order.rooms.map((room) => room.roomId),
+        rooms: order.rooms.map((room) => [room.roomId, room.checkIn, room.checkOut]),
         services: order.services.map((srv) => [srv.serviceId, String(srv.quantity)]),
-    }), [order, originalCheckIn, originalCheckOut]);
+    }), [order]);
     const hasChanges = initialState !== snapshot({
-        stay,
         people: amountOfPeople,
         contact,
-        rooms: rooms.map((room) => room.roomId),
+        rooms: rooms.map((room) => [room.roomId, room.checkIn, room.checkOut]),
         services: services.map((srv) => [srv.serviceId, srv.quantity]),
     });
 
     const roomStatuses = rooms.map(getRoomStatus);
+    const invalidStayRooms = rooms.filter((_, index) => roomStatuses[index]?.invalidStay).map((room) => room.code);
     const localProblems = [
-        stayStatus.type === 'error' && stayStatus.message,
+        invalidStayRooms.length > 0 && `Ngày lưu trú chưa hợp lệ ở ${invalidStayRooms.join(', ')}.`,
         peopleStatus.type === 'error' && peopleStatus.message,
         contactStatus.type === 'error' && contactStatus.message,
         rooms.length === 0 && 'Đơn cần có ít nhất một phòng.',
-        roomStatuses.some((status) => status?.conflict) && 'Có phòng không còn trống trong thời gian lưu trú mới. Vui lòng bỏ phòng đó rồi thêm phòng khác, hoặc chọn ngày khác.',
+        roomStatuses.some((status) => status?.conflict) && 'Có phòng không còn trống trong thời gian lưu trú đã chọn. Vui lòng đổi ngày của phòng đó, hoặc bỏ phòng rồi thêm phòng khác.',
     ].filter(Boolean);
     const canPreview = eligible && hasChanges && localProblems.length === 0;
 
     // ----- Xem trước bằng backend: chạy lại mỗi khi dữ liệu đổi, đợi khách ngừng sửa một chút -----
-    const payload = toUpdateBookingPayload({ accountId, contact, amountOfPeople, rooms, stay, services });
+    const payload = toUpdateBookingPayload({ accountId, contact, amountOfPeople, rooms, services });
     const payloadKey = JSON.stringify(payload);
 
     useEffect(() => {
@@ -278,13 +280,21 @@ const EditBookingForm = ({ order, accountId }) => {
 
     // ----- Thao tác phòng -----
     const handleAddRooms = (selected) => {
-        setRooms((prev) => [...prev, ...selected.filter((room) => !prev.some((item) => item.roomId === room.id)).map(fromCatalogRoom)]);
+        setRooms((prev) => {
+            const last = prev.at(-1);
+            const stay = last ? { checkIn: last.checkIn, checkOut: last.checkOut } : { checkIn: originalCheckIn, checkOut: originalCheckOut };
+            const added = selected.filter((room) => !prev.some((item) => item.roomId === room.id)).map((room) => fromCatalogRoom(room, stay));
+            return [...prev, ...added];
+        });
         setIsPickerOpen(false);
     };
     const handleRemoveRoom = (roomId) => setRooms((prev) => prev.filter((room) => room.roomId !== roomId));
+    // Đổi ngày nhận / trả của MỘT phòng, các phòng khác giữ nguyên
+    const handleRoomDate = (roomId, field, value) =>
+        setRooms((prev) => prev.map((room) => (room.roomId === roomId ? { ...room, [field]: value } : room)));
 
-    // Phòng bị trùng lịch: không tự đề xuất phòng thay thế, khách bỏ phòng đó rồi tự chọn phòng khác (nút "Thêm phòng")
-    // hoặc đổi ngày lưu trú.
+    // Phòng bị trùng lịch: không tự đề xuất phòng thay thế, khách đổi ngày của phòng đó,
+    // hoặc bỏ phòng rồi tự chọn phòng khác (nút "Thêm phòng").
 
     const goBack = () => navigate(`/bookings/${order.id}`);
 
@@ -339,7 +349,9 @@ const EditBookingForm = ({ order, accountId }) => {
                         <span className="edit-done-icon" aria-hidden="true">✓</span>
                         <h1 className="edit-done-title">Đã cập nhật đơn đặt phòng {orderCode}</h1>
                         <p className="edit-muted">
-                            Đơn đã được lưu với thông tin mới và đã dùng lượt chỉnh sửa duy nhất nên không thể sửa thêm.
+                            {isPaid
+                                ? 'Đơn đã được lưu với thông tin mới và đã dùng lượt chỉnh sửa duy nhất nên không thể sửa thêm.'
+                                : 'Đơn đã được lưu với thông tin mới. Đơn chưa thanh toán nên bạn vẫn có thể chỉnh sửa tiếp trước khi thanh toán.'}
                         </p>
                         <DifferenceBox modification={savedResult} isPaid={isPaid} />
                         {savedResult.voucherMessage && <p className="edit-status edit-status-info">{savedResult.voucherMessage}</p>}
@@ -386,49 +398,7 @@ const EditBookingForm = ({ order, accountId }) => {
                     <EligibilityList rules={rules} compact />
                 </section>
 
-                {/* 1. Thời gian lưu trú */}
-                <section className="booking-card edit-section">
-                    <div className="booking-card-header">
-                        <div>
-                            <h2 className="booking-card-title">Thời gian lưu trú</h2>
-                            <p className="booking-card-sub">Áp dụng cho tất cả phòng trong đơn · giờ nhận và trả phòng theo quy định</p>
-                        </div>
-                    </div>
-                    <div className="edit-stay-grid">
-                        <label className="edit-field">
-                            <span>Ngày nhận phòng</span>
-                            <input
-                                type="date"
-                                className="edit-input"
-                                min={minCheckIn}
-                                value={stay.checkIn}
-                                onChange={(e) => setStay((prev) => ({ ...prev, checkIn: e.target.value }))}
-                            />
-                        </label>
-                        <label className="edit-field">
-                            <span>Giờ nhận phòng <LockIcon className="edit-lock" size={15} /></span>
-                            <input type="text" className="edit-input" value={CHECK_IN_TIME} disabled />
-                        </label>
-                        <label className="edit-field">
-                            <span>Ngày trả phòng</span>
-                            <input
-                                type="date"
-                                className="edit-input"
-                                min={stay.checkIn ? addDays(stay.checkIn, 1) : minCheckIn}
-                                value={stay.checkOut}
-                                onChange={(e) => setStay((prev) => ({ ...prev, checkOut: e.target.value }))}
-                            />
-                        </label>
-                        <label className="edit-field">
-                            <span>Giờ trả phòng <LockIcon className="edit-lock" size={15} /></span>
-                            <input type="text" className="edit-input" value={CHECK_OUT_TIME} disabled />
-                        </label>
-                    </div>
-                    <StatusNote status={stayStatus} />
-                    <p className="edit-hint">Muốn đổi giờ nhận phòng hoặc trả phòng, vui lòng nhắn tin với nhân viên quản lý sau khi cập nhật đơn.</p>
-                </section>
-
-                {/* 2. Người đặt và số khách: dùng lại khối của form đặt phòng */}
+                {/* 1. Người đặt và số khách: dùng lại khối của form đặt phòng */}
                 <BookingContactInfo
                     contact={contact}
                     setContact={setContact}
@@ -440,12 +410,15 @@ const EditBookingForm = ({ order, accountId }) => {
                     <StatusNote status={contactStatus} />
                 </div>
 
-                {/* 3. Danh sách phòng */}
+                {/* 2. Danh sách phòng, mỗi phòng có ngày nhận / trả riêng */}
                 <section className="booking-card edit-section">
                     <div className="booking-card-header">
                         <div>
-                            <h2 className="booking-card-title">Phòng trong đơn</h2>
-                            <p className="booking-card-sub">Thêm, bỏ hoặc đổi phòng. Phòng mới phải còn trống trong toàn bộ thời gian lưu trú (QTE-03)</p>
+                            <h2 className="booking-card-title">Phòng và thời gian lưu trú</h2>
+                            <p className="booking-card-sub">
+                                Mỗi phòng có ngày nhận và trả riêng. Thêm, bỏ hoặc đổi ngày từng phòng; phòng phải còn trống trong khoảng ngày đã chọn (QTE-03).
+                                Giờ nhận phòng {CHECK_IN_TIME}, trả phòng {CHECK_OUT_TIME}.
+                            </p>
                         </div>
                         <button type="button" className="btn-outline-add" onClick={() => setIsPickerOpen(true)}>
                             <span>+</span> Thêm phòng
@@ -454,32 +427,60 @@ const EditBookingForm = ({ order, accountId }) => {
 
                     {rooms.length === 0 && <p className="edit-muted">Đơn chưa có phòng nào.</p>}
                     <div className="edit-room-list">
-                        {rooms.length > 0 && getSurchargeNights(rooms[0].pricePerNight, stay.checkIn, stay.checkOut).length > 0 && (
-                            <div className="stay-price-note" role="note">
-                                <strong>Vì sao giá tăng?</strong>
-                                <ul>
-                                    {getSurchargeNights(rooms[0].pricePerNight, stay.checkIn, stay.checkOut).map((n) => (
-                                        <li key={n.date}>Đêm {n.label}: {n.reason}</li>
-                                    ))}
-                                </ul>
-                                <p>{PRICE_RULE_TEXT}</p>
-                            </div>
-                        )}
                         {rooms.map((room, index) => {
                             const status = roomStatuses[index];
+                            const validStay = !status?.invalidStay;
+                            const nights = validStay ? countNights(room.checkIn, room.checkOut) : 0;
+                            const surcharge = validStay ? getSurchargeNights(room.pricePerNight, room.checkIn, room.checkOut) : [];
                             return (
-                                <article key={room.roomId} className={`edit-room${status?.conflict ? ' has-conflict' : ''}`}>
+                                <article key={room.roomId} className={`edit-room${status?.conflict || status?.invalidStay ? ' has-conflict' : ''}`}>
                                     <div className="edit-room-main">
                                         <div className="edit-room-title">
                                             <strong>{room.code} · {room.name}</strong>
                                             {room.isNew && <span className="edit-badge">Mới thêm</span>}
                                         </div>
                                         <small>{[room.typeName, room.floorLabel, room.maxCapacity && `Tối đa ${room.maxCapacity} khách`].filter(Boolean).join(' · ')}</small>
+                                        <div className="edit-room-dates">
+                                            <label className="edit-field">
+                                                <span>Ngày nhận phòng <small>· {CHECK_IN_TIME}</small></span>
+                                                <input
+                                                    type="date"
+                                                    className="edit-input"
+                                                    min={minCheckIn}
+                                                    value={room.checkIn ?? ''}
+                                                    onChange={(e) => handleRoomDate(room.roomId, 'checkIn', e.target.value)}
+                                                />
+                                            </label>
+                                            <label className="edit-field">
+                                                <span>Ngày trả phòng <small>· {CHECK_OUT_TIME}</small></span>
+                                                <input
+                                                    type="date"
+                                                    className="edit-input"
+                                                    min={room.checkIn ? addDays(room.checkIn, 1) : minCheckIn}
+                                                    value={room.checkOut ?? ''}
+                                                    onChange={(e) => handleRoomDate(room.roomId, 'checkOut', e.target.value)}
+                                                />
+                                            </label>
+                                        </div>
                                         <StatusNote status={status} />
+                                        {surcharge.length > 0 && (
+                                            <div className="stay-price-note" role="note">
+                                                <strong>Vì sao giá tăng?</strong>
+                                                <ul>
+                                                    {surcharge.map((n) => <li key={n.date}>Đêm {n.label}: {n.reason}</li>)}
+                                                </ul>
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="edit-room-side">
-                                        <span>{summarizeStayPrice(room.pricePerNight, stay.checkIn, stay.checkOut) || `${formatPrice(room.pricePerNight)} × ${nights} đêm`}</span>
-                                        <strong>{formatPrice(calculateRoomStayTotal(room.pricePerNight, stay.checkIn, stay.checkOut).total)}</strong>
+                                        {validStay ? (
+                                            <>
+                                                <span>{summarizeStayPrice(room.pricePerNight, room.checkIn, room.checkOut) || `${formatPrice(room.pricePerNight)} × ${nights} đêm`}</span>
+                                                <strong>{formatPrice(calculateRoomStayTotal(room.pricePerNight, room.checkIn, room.checkOut).total)}</strong>
+                                            </>
+                                        ) : (
+                                            <span>{formatPrice(room.pricePerNight)} / đêm</span>
+                                        )}
                                         <div className="edit-room-actions">
                                             <button
                                                 type="button"
@@ -496,12 +497,17 @@ const EditBookingForm = ({ order, accountId }) => {
                             );
                         })}
                     </div>
+                    {rooms.some((room, index) => !roomStatuses[index]?.invalidStay
+                        && getSurchargeNights(room.pricePerNight, room.checkIn, room.checkOut).length > 0) && (
+                        <p className="edit-hint">{PRICE_RULE_TEXT}</p>
+                    )}
+                    <p className="edit-hint">Muốn đổi giờ nhận phòng hoặc trả phòng, vui lòng nhắn tin với nhân viên quản lý sau khi cập nhật đơn.</p>
                 </section>
 
-                {/* 4. Dịch vụ bổ sung: dùng lại khối của form đặt phòng */}
+                {/* 3. Dịch vụ bổ sung: dùng lại khối của form đặt phòng */}
                 <BookingExtraServices services={services} setServices={setServices} />
 
-                {/* 5. So sánh và chênh lệch (số liệu của đơn mới do backend tính) */}
+                {/* 4. So sánh và chênh lệch (số liệu của đơn mới do backend tính) */}
                 <section className="edit-card edit-compare-card">
                     <h2 className="edit-card-title">So sánh giá trị đơn</h2>
                     <div className="edit-compare-grid">
@@ -557,7 +563,9 @@ const EditBookingForm = ({ order, accountId }) => {
                         </ul>
                     ) : (
                         <p className="edit-muted">
-                            {previewing ? 'Đang tính giá trị đơn mới...' : 'Mỗi đơn chỉ được cập nhật một lần. Vui lòng kiểm tra kỹ trước khi tiếp tục.'}
+                            {previewing ? 'Đang tính giá trị đơn mới...' : isPaid
+                                ? 'Đơn đã thanh toán chỉ được cập nhật một lần. Vui lòng kiểm tra kỹ trước khi tiếp tục.'
+                                : 'Đơn chưa thanh toán: bạn có thể cập nhật nhiều lần trước khi thanh toán.'}
                         </p>
                     )}
                     <div className="edit-footer-actions">
@@ -586,10 +594,14 @@ const EditBookingForm = ({ order, accountId }) => {
             {step === 1 && modification && (
                 <div className="edit-overlay" onMouseDown={(e) => e.target === e.currentTarget && !submitting && setStep(0)}>
                     <div className="edit-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-                        <h2 id="confirm-title" className="edit-card-title">Xác nhận cập nhật đơn {orderCode}</h2>
+                        <h2 id="confirm-title" className="edit-card-title">Bạn có muốn cập nhật đơn {orderCode} không?</h2>
                         <dl className="edit-cost-list">
-                            <div><dt>Thời gian lưu trú</dt><dd>{formatDate(stay.checkIn)} – {formatDate(stay.checkOut)} · {nights} đêm</dd></div>
-                            <div><dt>Phòng</dt><dd>{rooms.map((room) => room.code).join(', ')}</dd></div>
+                            {rooms.map((room) => (
+                                <div key={room.roomId}>
+                                    <dt>{room.code}</dt>
+                                    <dd>{formatDate(room.checkIn)} – {formatDate(room.checkOut)} · {countNights(room.checkIn, room.checkOut)} đêm</dd>
+                                </div>
+                            ))}
                             <div><dt>Số khách</dt><dd>{people} khách</dd></div>
                             <div><dt>Tổng đơn cũ</dt><dd>{formatPrice(modification.oldTotal)}</dd></div>
                             <div><dt>Tổng đơn mới</dt><dd className="edit-gold">{formatPrice(modification.newTotal)}</dd></div>
@@ -600,7 +612,11 @@ const EditBookingForm = ({ order, accountId }) => {
                             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
                             <span>
                                 <strong>Tôi đồng ý cập nhật đơn đặt phòng</strong>
-                                <small>Sau khi xác nhận, đơn không thể chỉnh sửa thêm (QTE-02).</small>
+                                <small>
+                                    {isPaid
+                                        ? 'Đơn đã thanh toán: sau khi xác nhận, đơn không thể chỉnh sửa thêm (QTE-02).'
+                                        : 'Đơn chưa thanh toán: hóa đơn được cập nhật theo số tiền mới, bạn vẫn có thể sửa tiếp trước khi thanh toán.'}
+                                </small>
                             </span>
                         </label>
                         {submitError && <p className="edit-status edit-status-error" role="alert">{submitError}</p>}
@@ -609,7 +625,7 @@ const EditBookingForm = ({ order, accountId }) => {
                                 Quay lại chỉnh sửa
                             </button>
                             <button type="button" className="edit-btn-confirm" disabled={!agreed || submitting} onClick={handleConfirm}>
-                                {submitting ? 'Đang cập nhật...' : 'Xác nhận cập nhật'}
+                                {submitting ? 'Đang cập nhật...' : 'Đồng ý cập nhật'}
                             </button>
                         </div>
                     </div>
@@ -633,7 +649,7 @@ const PageHeader = ({ orderCode }) => (
     <header className="edit-header">
         <span className="booking-kicker">CẬP NHẬT ĐƠN · {orderCode}</span>
         <h1>Cập nhật thông tin đơn đặt phòng</h1>
-        <p>Thay đổi thời gian lưu trú, số khách, thông tin người đặt, phòng và dịch vụ. Mỗi đơn chỉ được cập nhật một lần và trước giờ check-in ít nhất {EDIT_LOCK_HOURS} giờ.</p>
+        <p>Thay đổi ngày nhận / trả của từng phòng, số khách, thông tin người đặt, phòng và dịch vụ. Chỉ được cập nhật trước giờ check-in ít nhất {EDIT_LOCK_HOURS} giờ; đơn đã thanh toán chỉ được cập nhật một lần.</p>
     </header>
 );
 
@@ -655,7 +671,7 @@ const CostColumn = ({ title, rows, total, highlight = false }) => (
             {rows.map(([label, amount]) => (
                 <div key={label}>
                     <dt>{label}</dt>
-                    <dd>{amount < 0 ? `-${formatPrice(-amount)}` : formatPrice(amount)}</dd>
+                    <dd>{amount < 0 ? `-${formatPrice(-amount)}` : formatPrice(amount || 0)}</dd>
                 </div>
             ))}
         </dl>

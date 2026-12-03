@@ -36,8 +36,11 @@ const PaymentResultPage = () => {
     }, [search, user.accountID]);
 
     const { loading, error, result } = state;
-    const [iconClass, iconChar] = ICONS[result?.status] ?? ICONS.PENDING;
     const paid = result?.status === 'SUCCESS' && !result.needsRefund;
+    // Tiền đã trừ nhưng phải hoàn (đơn hết hạn, hoặc đơn đã sửa sang số tiền mới): không hiện dấu thành công
+    const [iconClass, iconChar] = result?.needsRefund ? ICONS.PENDING : (ICONS[result?.status] ?? ICONS.PENDING);
+    // Đơn vẫn chờ thanh toán (giao dịch lỗi, hoặc trả theo giá cũ sau khi sửa đơn): mời thanh toán lại
+    const canPayAgain = result?.bookingStatus === 'PENDING' && (result.status === 'FAILED' || result.needsRefund);
 
     return (
         <div className="payment-page">
@@ -69,9 +72,10 @@ const PaymentResultPage = () => {
                         {result && (
                             <Link to={`/bookings/${result.bookingId}`} className="payment-action-link primary">Xem chi tiết đơn</Link>
                         )}
-                        {/* Thất bại mà đơn còn chờ thanh toán: quay lại trang thanh toán để thử lại */}
-                        {result?.status === 'FAILED' && result.bookingStatus === 'PENDING' && (
-                            <Link to={`/payment/${result.bookingId}`} className="payment-action-link">Thanh toán lại</Link>
+                        {canPayAgain && (
+                            <Link to={`/payment/${result.bookingId}`} className="payment-action-link">
+                                {result.needsRefund ? 'Thanh toán theo số tiền mới' : 'Thanh toán lại'}
+                            </Link>
                         )}
                         <Link to="/bookinghistory" className="payment-action-link">Lịch sử đặt phòng</Link>
                     </div>

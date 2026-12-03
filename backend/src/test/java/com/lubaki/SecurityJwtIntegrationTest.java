@@ -2,10 +2,10 @@ package com.lubaki;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lubaki.entity.Account;
-import com.lubaki.enums.AccountRole;
-import com.lubaki.enums.AccountStatus;
-import com.lubaki.repository.AccountRepository;
+import com.lubaki.account.entity.Account;
+import com.lubaki.account.enums.AccountRole;
+import com.lubaki.account.enums.AccountStatus;
+import com.lubaki.account.repository.AccountRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

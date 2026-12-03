@@ -161,8 +161,31 @@ mvn test
 
 | Thư mục | Nội dung |
 |---|---|
-| `backend/` | REST API Spring Boot: controller, service, repository, entity, dto |
+| `backend/` | REST API Spring Boot, chia package theo chức năng (xem bảng dưới) |
 | `frontend/` | React: `src/guest` (khách hàng), `src/manager` (quản lý) |
 | `database/` | `schema.sql`, `data.sql`, `migrations/` |
 | `documents/` | Đặc tả, báo cáo, tài liệu luồng code |
 | `docker-compose.yml` | Chạy toàn bộ hệ thống bằng Docker |
+
+### Backend: package theo chức năng (`backend/src/main/java/com/lubaki/`)
+
+Mỗi chức năng có các thư mục con theo tầng (chỉ có thư mục nào cần): `controller/`, `service/` (+ `impl/`), `repository/`, `entity/`, `enums/`, `dto/`. Lớp có chữ `Manager` trong tên là của phía quản lý, còn lại là của phía khách.
+
+| Package | Chức năng | Use case |
+|---|---|---|
+| `common/` | `config/` (Security, WebSocket, Async...), `security/` (JWT, khóa đăng nhập), `util/` (tính giá phòng, lưu ảnh) | Dùng chung |
+| `account/` | Đăng ký, đăng nhập, hồ sơ, đổi mật khẩu, reCAPTCHA | UC01–UC10 |
+| `customer/` | Quản lý khách hàng | UC28–UC30 |
+| `room/` | Xem phòng, khu vực · quản lý phòng, lịch phòng | UC11–UC12, UC37–UC41 |
+| `booking/` | Báo giá, đặt, sửa, hủy, thanh toán lại · quản lý đơn, no-show, đổi giờ; `event/` sự kiện đổi trạng thái đơn | UC13–UC19, UC31–UC35 |
+| `fee/` | Phụ phí phát sinh, ảnh minh chứng (entity, repository; API nằm trong `booking`) | UC34 |
+| `payment/` | VNPay (`vnpay/`), hóa đơn, giao dịch, hết hạn giữ phòng (`job/`) | UC16, UC18 |
+| `receipt/` | Phiếu thanh toán PDF | UC36 |
+| `notification/` | Thông báo trên Navbar, email (`mail/`) | — |
+| `review/` | Đánh giá phòng | UC24–UC27 |
+| `amenity/` | Dịch vụ, tiện ích | UC42–UC45 |
+| `voucher/` | Áp mã · quản lý voucher | UC46–UC50 |
+| `chat/` | Chat khách – quản lý, duyệt đổi giờ; `realtime/` WebSocket | UC20–UC23, UC51–UC53 |
+| `statistics/` | Dashboard, báo cáo thống kê, xuất báo cáo | UC54–UC58 |
+| `activitylog/` | Nhật ký thao tác quản lý | BM-09 |
+| `ai/` | Gợi ý trả lời chat, phân tích báo cáo (Gemini) | — |
