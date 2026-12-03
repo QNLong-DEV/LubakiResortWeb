@@ -20,6 +20,7 @@ public interface BookingService {
     void updateStatus(Integer bookingId, BookingStatus status, String reason);
     // Mọi hóa đơn của đơn: BOOKING (có thuế) và EXTRA_FEE (phụ thu)
     List<CustomerOrderResponse.InvoiceLine> getInvoices(Integer bookingId);
+    List<Map<String, Object>> getBookingServices(Integer bookingId);
     void settleAdjustmentInvoice(Integer bookingId, Integer invoiceId);
     List<Map<String, Object>> getTypeOfFees();
     List<Map<String, Object>> getExtraFeesByBookingId(Integer bookingId);
@@ -27,6 +28,7 @@ public interface BookingService {
         addExtraFee(bookingId, typeOfFeeId, amount, note, null);
     }
     void addExtraFee(Integer bookingId, Integer typeOfFeeId, BigDecimal amount, String note, String evidenceImgUrl);
+    void settleExtraFees(Integer bookingId);
     Integer createBooking(
         String nameOfCustomer,
         String phone,

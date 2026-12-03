@@ -89,6 +89,14 @@ export interface ExtraFeeItem {
   evidenceImgUrl?: string | null;
 }
 
+export interface BookingServiceItem {
+  id: number;
+  serviceName: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
 export interface BookingCancellationInfo {
   bookingId: number;
   reason: string;
@@ -323,4 +331,22 @@ export interface VoucherStatDTO {
   usedCount: number;
   totalRevenue: number;
   totalDiscount: number;
+}
+
+export interface AiChatDraft {
+  label: string;
+  content: string;
+}
+
+export interface AiChatSuggestResponse {
+  summary: string;
+  intent: string;
+  urgency: 'HIGH' | 'NORMAL' | 'LOW' | string;
+  drafts: AiChatDraft[];
+}
+
+export interface AiReportInsightResponse {
+  summary: string;
+  anomalies: string[];
+  recommendations: string[];
 }

@@ -6,6 +6,7 @@ import { ManagerAccount, Page, Reservation, BookingDTO } from './types';
 import { Icon } from './components/Icon';
 import { ReservationDrawer } from './components/ReservationDrawer';
 import { logout } from '../guest/utils/authStore';
+import { connectChat, subscribeTopic, chatTopics } from '../shared/chatSocket';
 import {
   API_URL,
   DEFAULT_MANAGER_FALLBACK,
@@ -92,7 +93,7 @@ export default function ManagerApp() {
   }, []);
 
   // Tải danh sách thông báo thực tế (đơn chờ thanh toán + tin nhắn chờ phản hồi)
-  useEffect(() => {
+  const loadNotifications = () => {
     Promise.allSettled([
       axios.get(`${API_URL}/manager/bookings`),
       axios.get(`${API_URL}/manager/messages/conversations`),
@@ -126,6 +127,10 @@ export default function ManagerApp() {
       }
       setNotifications(items);
     });
+  };
+
+  useEffect(() => {
+    loadNotifications();
   }, [refreshKey, page]);
 
   // Đóng menu dropdown ở góc trên phải khi bấm ra ngoài
@@ -139,7 +144,23 @@ export default function ManagerApp() {
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  // Lắng nghe tin nhắn mới real-time ở mọi màn hình để chấm chuông thông báo tự cập nhật
+  useEffect(() => {
+    const managerId = readManagerSession()?.accountID ?? DEFAULT_MANAGER_ID;
+    connectChat(managerId);
+    const unsub = subscribeTopic(chatTopics.managerConversations(), (event: any) => {
+      if (event?.type === 'MESSAGE') {
+        loadNotifications();
+      }
+    });
+    return () => {
+      unsub();
+    };
   }, []);
 
   const handleAccountUpdated = (updated: ManagerAccount) => {
@@ -177,13 +198,13 @@ export default function ManagerApp() {
       case 'Quản lý phòng':
         return <RoomsScreen openReservation={setDrawer} toast={showToast} refreshKey={refreshKey} />;
       case 'Quản lý khách hàng':
-        return <CustomersScreen toast={showToast} />;
+        return <CustomersScreen toast={showToast} openReservation={setDrawer} />;
       case 'Quản lý dịch vụ':
         return <ServicesScreen toast={showToast} />;
       case 'Quản lý voucher':
         return <VouchersScreen toast={showToast} />;
       case 'Tin nhắn khách hàng':
-        return <MessagesScreen />;
+        return <MessagesScreen onRefresh={() => setRefreshKey((k) => k + 1)} toast={showToast} />;
       case 'Báo cáo thống kê':
         return <ReportsScreen toast={showToast} />;
       case 'Nhật ký hoạt động':

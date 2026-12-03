@@ -1,4 +1,4 @@
-import { BookingDetailDTO, ExtraFeeItem, InvoiceItem } from '../types';
+import { BookingDetailDTO, BookingServiceItem, ExtraFeeItem, InvoiceItem } from '../types';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
 import { Button } from './UI';
 
@@ -6,16 +6,18 @@ interface InvoicePrintModalProps {
   detail: BookingDetailDTO;
   extraFees: ExtraFeeItem[];
   invoices?: InvoiceItem[];
+  services?: BookingServiceItem[];
   close: () => void;
 }
 
 const formatVND = (val?: number | null) => `${Number(val || 0).toLocaleString('vi-VN')} ₫`;
 
-export function InvoicePrintModal({ detail, extraFees, invoices = [], close }: InvoicePrintModalProps) {
+export function InvoicePrintModal({ detail, extraFees, invoices = [], services = [], close }: InvoicePrintModalProps) {
   const grandTotal = Number(detail.grandTotalAmount ?? detail.totalOfBooking ?? 0);
   const paidAmount = Number(detail.paidAmount ?? 0);
   const remaining = grandTotal - paidAmount;
   const adjustments = invoices.filter(inv => inv.invoiceType === 'ADJUSTMENT');
+  const isMultiRoom = (detail.roomNumber || '').includes(',');
   return (
     <div
       className="overlay print-invoice-overlay"
@@ -60,18 +62,33 @@ export function InvoicePrintModal({ detail, extraFees, invoices = [], close }: I
             <tbody>
               <tr>
                 <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1' }}>
-                  Tiền phòng ({detail.numberOfNight} đêm × {formatVND(detail.pricePerNight)})
+                  {isMultiRoom
+                    ? `Tiền phòng (${detail.roomNumber} · ${detail.numberOfNight} đêm)`
+                    : `Tiền phòng (${detail.numberOfNight} đêm × ${formatVND(detail.pricePerNight)})`}
                 </td>
                 <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1', textAlign: 'right' }}>
                   {formatVND(detail.roomTotalAmount)}
                 </td>
               </tr>
-              <tr>
-                <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1' }}>Dịch vụ bổ sung</td>
-                <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1', textAlign: 'right' }}>
-                  {formatVND(detail.serviceTotalAmount)}
-                </td>
-              </tr>
+              {services.length > 0 ? (
+                services.map(sv => (
+                  <tr key={`sv-${sv.id}`}>
+                    <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1' }}>
+                      Dịch vụ: {sv.serviceName} ({sv.quantity} × {formatVND(sv.unitPrice)})
+                    </td>
+                    <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1', textAlign: 'right' }}>
+                      {formatVND(sv.lineTotal)}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1' }}>Dịch vụ bổ sung</td>
+                  <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1', textAlign: 'right' }}>
+                    {formatVND(detail.serviceTotalAmount)}
+                  </td>
+                </tr>
+              )}
               {Number(detail.discountAmount || 0) > 0 && (
                 <tr>
                   <td style={{ padding: '8px 10px', border: '1px solid #cbd5e1' }}>Giảm giá voucher</td>

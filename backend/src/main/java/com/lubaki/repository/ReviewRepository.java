@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -48,4 +49,15 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
             ORDER BY d.checkOutDate DESC, d.id DESC
             """)
     List<BookingDetail> findPendingReviewDetails(@Param("accountId") Integer accountId);
+
+    /** Lấy danh sách đánh giá kèm hạng phòng & số phòng trong kỳ cho AI phân tích (không lấy PII) */
+    @Query("""
+            SELECT r FROM Review r
+            JOIN FETCH r.bookingDetail bd
+            JOIN FETCH bd.room rm
+            JOIN FETCH rm.roomType rt
+            WHERE r.createAt BETWEEN :startAt AND :endAt
+            ORDER BY r.createAt DESC
+            """)
+    List<Review> findForAiInsight(@Param("startAt") LocalDateTime startAt, @Param("endAt") LocalDateTime endAt);
 }

@@ -32,6 +32,10 @@ public interface ServiceRepository extends JpaRepository<ServiceEntity, Integer>
     @EntityGraph(attributePaths = "serviceType")
     List<ServiceEntity> findByStatusOrderByServiceType_IdAscServiceNameAsc(ServiceStatus status);
 
+    boolean existsByServiceNameIgnoreCase(String serviceName);
+
+    boolean existsByServiceNameIgnoreCaseAndIdNot(String serviceName, Integer id);
+
     @Modifying
     @Transactional
     @Query(value = "UPDATE Services s\n" +

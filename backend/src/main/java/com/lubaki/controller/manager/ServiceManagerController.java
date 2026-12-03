@@ -2,6 +2,7 @@ package com.lubaki.controller.manager;
 
 import com.lubaki.dto.ServiceDTO;
 import com.lubaki.entity.ServiceEntity;
+import com.lubaki.entity.TypeOfService;
 import com.lubaki.service.manager.ServiceManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +23,11 @@ public class ServiceManagerController {
     @GetMapping
     public List<ServiceDTO> getAll(){
         return serviceManagerService.getAllServiceManager();
+    }
+
+    @GetMapping("/types")
+    public List<TypeOfService> getTypes() {
+        return serviceManagerService.getServiceTypes();
     }
 
     @GetMapping("/{id}")

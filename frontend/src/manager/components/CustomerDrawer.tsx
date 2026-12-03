@@ -9,12 +9,14 @@ export function CustomerDrawer({
   customer,
   close,
   toast,
-  onStatusChange
+  onStatusChange,
+  onOpenReservation,
 }: {
   customer: CustomerDTO;
   close: () => void;
   toast?: (msg: string) => void;
   onStatusChange: () => void;
+  onOpenReservation?: (b: BookingDTO) => void;
 }) {
   const notify = toast || ((msg: string) => alert(msg));
   const [bookings, setBookings] = useState<BookingDTO[]>([]);
@@ -226,7 +228,15 @@ export function CustomerDrawer({
                 </div>
                 <div>
                   <label>Giới tính</label>
-                  <b>{customer.gender === 'MALE' ? 'Nam' : customer.gender === 'FEMALE' ? 'Nữ' : 'Chưa cập nhật'}</b>
+                  <b>
+                    {customer.gender === 'MALE'
+                      ? 'Nam'
+                      : customer.gender === 'FEMALE'
+                        ? 'Nữ'
+                        : customer.gender === 'OTHER'
+                          ? 'Khác'
+                          : 'Chưa cập nhật'}
+                  </b>
                 </div>
                 <div>
                   <label>Ngày sinh</label>
@@ -255,7 +265,22 @@ export function CustomerDrawer({
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {bookings.map(b => (
-                      <div key={b.bookingID} style={{ background: '#f8fafc', padding: 12, borderRadius: 8, border: '1px solid #e2e8f0' }}>
+                      <div
+                        key={b.bookingID}
+                        onClick={() => {
+                          if (!onOpenReservation) return;
+                          close();
+                          onOpenReservation(b);
+                        }}
+                        title={onOpenReservation ? 'Bấm để xem chi tiết đơn đặt phòng' : undefined}
+                        style={{
+                          background: '#f8fafc',
+                          padding: 12,
+                          borderRadius: 8,
+                          border: '1px solid #e2e8f0',
+                          cursor: onOpenReservation ? 'pointer' : 'default',
+                        }}
+                      >
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                           <b>Đơn #{b.bookingID} · Phòng {b.roomNumber}</b>
                           <Badge tone={statusMeta(BOOKING_STATUS, b.status).tone}>

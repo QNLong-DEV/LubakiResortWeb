@@ -31,6 +31,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
@@ -99,13 +100,14 @@ public class BookingDetailServiceImpl implements BookingDetailService {
                 .toList();
         roomRepository.lockRoomsForBooking(roomIds);
 
-        // Kiểm tra trùng lịch với các đơn khác (bỏ qua chính đơn này)
+        // Kiểm tra trùng lịch theo ngày và trùng giờ nhận/trả cùng ngày với các đơn khác
         for (BookingDetail detail : details) {
             if (bookingDetailRepository.existsOverlapExcludingBooking(
                     detail.getRoom().getId(), checkInDate, checkOutDate, bookingId)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Phòng " + detail.getRoom().getRoomNumber() + " đã có khách khác đặt trong khoảng thời gian mới.");
             }
+            checkSameDayTimeConflict(detail, checkInDate, checkInTime, checkOutDate, checkOutTime);
         }
 
         String beforeData = String.format("checkIn=%s %s, checkOut=%s %s",
@@ -235,6 +237,36 @@ public class BookingDetailServiceImpl implements BookingDetailService {
                 adjustment.setCreateAt(LocalDateTime.now());
             }
             invoiceRepository.save(adjustment);
+        }
+    }
+
+    /** Kiểm tra giờ nhận/trả phòng mới không đè lên giờ trả/nhận của đơn khác trong cùng ngày. */
+    private void checkSameDayTimeConflict(BookingDetail detail, LocalDate newCheckInDate, LocalTime newCheckInTime,
+                                          LocalDate newCheckOutDate, LocalTime newCheckOutTime) {
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("HH:mm");
+        Integer roomId = detail.getRoom().getId();
+        String roomNumber = detail.getRoom().getRoomNumber();
+        LocalTime effectiveIn = newCheckInTime != null ? newCheckInTime : LocalTime.of(14, 0);
+        LocalTime effectiveOut = newCheckOutTime != null ? newCheckOutTime : LocalTime.of(12, 0);
+
+        for (BookingDetail other : bookingDetailRepository.findSameDayDepartures(
+                roomId, newCheckInDate, detail.getId(), BookingStatus.HOLDING_ROOM)) {
+            LocalTime otherOut = other.getCheckOutTime() != null ? other.getCheckOutTime() : LocalTime.of(12, 0);
+            if (!effectiveIn.isAfter(otherOut)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, String.format(
+                        "Phòng %s có đơn #%d trả phòng lúc %s ngày %s, giờ nhận phòng mới phải sau %s.",
+                        roomNumber, other.getBooking().getId(), otherOut.format(fmt), newCheckInDate, otherOut.format(fmt)));
+            }
+        }
+
+        for (BookingDetail other : bookingDetailRepository.findSameDayArrivals(
+                roomId, newCheckOutDate, detail.getId(), BookingStatus.HOLDING_ROOM)) {
+            LocalTime otherIn = other.getCheckInTime() != null ? other.getCheckInTime() : LocalTime.of(14, 0);
+            if (!effectiveOut.isBefore(otherIn)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, String.format(
+                        "Phòng %s có đơn #%d nhận phòng lúc %s ngày %s, giờ trả phòng mới phải trước %s.",
+                        roomNumber, other.getBooking().getId(), otherIn.format(fmt), newCheckOutDate, otherIn.format(fmt)));
+            }
         }
     }
 }
