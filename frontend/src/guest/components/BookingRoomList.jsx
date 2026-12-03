@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import RoomPickerModal from './RoomPickerModal';
+import StayPriceBreakdown from './StayPriceBreakdown';
 import { toBookingRoom } from '../utils/bookingPayment';
 import { addDays, countNights, getStayStatus, getToday } from '../utils/roomAvailability';
 import { formatPrice } from '../utils/format';
@@ -132,12 +133,20 @@ const BookingRoomList = ({ rooms, setRooms }) => {
                                 </label>
 
                                 <div className="room-detail-cell">
-                                    <span className="cell-label">Đơn giá</span>
+                                    <span className="cell-label">Giá cơ bản</span>
                                     <div className="cell-value">
                                         <strong className="gold-text">{formatPrice(room.pricePerNight)} / đêm</strong>
                                     </div>
                                 </div>
                             </div>
+
+                            {stayStatus.type !== 'error' && (
+                                <StayPriceBreakdown
+                                    basePrice={room.pricePerNight}
+                                    checkIn={room.checkIn}
+                                    checkOut={room.checkOut}
+                                />
+                            )}
                         </div>
                     </section>
                 );

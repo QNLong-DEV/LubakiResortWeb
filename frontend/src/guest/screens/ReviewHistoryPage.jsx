@@ -52,6 +52,12 @@ const ReviewHistoryPage = () => {
         load();
     };
 
+    // UC27: xóa xong thì phòng quay lại tab "Chờ đánh giá"
+    const handleDeleted = () => {
+        setTab('pending');
+        load();
+    };
+
     return (
         <div className="rv-page">
             <Navbar />
@@ -142,6 +148,7 @@ const ReviewHistoryPage = () => {
                     review={modal.review}
                     onClose={() => setModal(null)}
                     onSaved={handleSaved}
+                    onDeleted={handleDeleted}
                 />
             )}
         </div>

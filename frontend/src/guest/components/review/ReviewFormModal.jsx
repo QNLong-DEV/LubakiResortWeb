@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import StarRating from './StarRating';
-import { createReview, updateReview } from '../../api/reviewApi';
+import { createReview, deleteReview, updateReview } from '../../api/reviewApi';
 import { getErrorMessage } from '../../api/client';
 import '../../styles/Review.css';
 
@@ -11,14 +11,29 @@ const RATING_TEXT = { 1: 'Rất tệ', 2: 'Chưa tốt', 3: 'Bình thường', 4
  * Hộp thoại viết hoặc sửa đánh giá cho một phòng trong đơn đã trả phòng.
  * - Viết mới (UC24): truyền target = { bookingDetailId, roomLabel, bookingCode }.
  * - Sửa (UC26): truyền thêm review = { id, rating, comment }. Mỗi lần sửa backend lưu lịch sử.
- * onSaved(review) chạy sau khi lưu thành công.
+ * - Xóa (UC27): khi sửa có nút "Xóa đánh giá", bấm xong hỏi lại một lần rồi mới xóa.
+ * onSaved(review) chạy sau khi lưu thành công; onDeleted() chạy sau khi xóa (không truyền thì gọi onSaved).
  */
-const ReviewFormModal = ({ accountId, target, review, onClose, onSaved }) => {
+const ReviewFormModal = ({ accountId, target, review, onClose, onSaved, onDeleted }) => {
     const isEdit = Boolean(review);
     const [rating, setRating] = useState(review?.rating ?? 5);
     const [comment, setComment] = useState(review?.comment ?? '');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [confirmDelete, setConfirmDelete] = useState(false);
+
+    const handleDelete = async () => {
+        setSaving(true);
+        setError('');
+        try {
+            await deleteReview(review.id, accountId);
+            (onDeleted ?? onSaved)?.(null);
+            onClose();
+        } catch (err) {
+            setError(getErrorMessage(err, 'Không xóa được đánh giá, vui lòng thử lại.'));
+            setSaving(false);
+        }
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -63,12 +78,29 @@ const ReviewFormModal = ({ accountId, target, review, onClose, onSaved }) => {
                 {isEdit && <p className="rv-note">Bạn có thể sửa nhiều lần; đánh giá sẽ hiện nhãn "Đã chỉnh sửa".</p>}
                 {error && <p className="rv-error" role="alert">{error}</p>}
 
-                <div className="rv-modal-actions">
-                    <button type="button" className="rv-btn-dark" onClick={onClose} disabled={saving}>Hủy</button>
-                    <button type="submit" className="rv-btn-gold" disabled={saving}>
-                        {saving ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Gửi đánh giá'}
-                    </button>
-                </div>
+                {confirmDelete ? (
+                    <div className="rv-delete-confirm" role="alertdialog" aria-labelledby="rv-delete-text">
+                        <p id="rv-delete-text">Xóa đánh giá này? Thao tác không hoàn tác được; bạn có thể viết đánh giá mới cho phòng sau đó.</p>
+                        <div className="rv-modal-actions">
+                            <button type="button" className="rv-btn-dark" onClick={() => setConfirmDelete(false)} disabled={saving}>Không xóa</button>
+                            <button type="button" className="rv-btn-danger" onClick={handleDelete} disabled={saving}>
+                                {saving ? 'Đang xóa...' : 'Xóa đánh giá'}
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="rv-modal-actions">
+                        {isEdit && (
+                            <button type="button" className="rv-btn-link-danger" onClick={() => setConfirmDelete(true)} disabled={saving}>
+                                Xóa đánh giá
+                            </button>
+                        )}
+                        <button type="button" className="rv-btn-dark" onClick={onClose} disabled={saving}>Hủy</button>
+                        <button type="submit" className="rv-btn-gold" disabled={saving}>
+                            {saving ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Gửi đánh giá'}
+                        </button>
+                    </div>
+                )}
             </form>
         </div>
     );

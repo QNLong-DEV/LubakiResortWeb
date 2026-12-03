@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import OrderActionModal from './OrderActionModal';
+import { PRICE_RULE_TEXT, getSurchargeNights, summarizeStayPrice } from './StayPriceBreakdown';
 import {
     TAX_PERCENT,
     calculateTotals,
@@ -55,6 +56,17 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
     }, [loadVouchers]);
 
     const billableServices = services.filter((srv) => getServiceQuantity(srv) > 0);
+
+    // Ghi chú lý do tăng giá (QTA-05): mỗi phòng một dòng, liệt kê các đêm cuối tuần / lễ
+    const surchargeNotes = rooms
+        .filter((room) => !getRoomProblem(room))
+        .map((room) => {
+            const raised = getSurchargeNights(room.pricePerNight, room.checkIn, room.checkOut);
+            return raised.length === 0
+                ? null
+                : `${room.id}: ${raised.map((n) => `đêm ${n.label} – ${n.reason}`).join('; ')}`;
+        })
+        .filter(Boolean);
     // Chỉ báo giá khi mọi phòng đã có ngày hợp lệ, phòng lỗi thì backend báo lỗi cả đơn
     const canQuote = rooms.length > 0 && rooms.every((room) => !getRoomProblem(room));
     const quoteKey = JSON.stringify(toQuotePayload({
@@ -213,13 +225,23 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                                 detail={
                                     problem
                                         ? `Chưa tính tiền. ${problem}`
-                                        : `${formatPrice(room.pricePerNight)} × ${nights} đêm`
+                                        : summarizeStayPrice(room.pricePerNight, room.checkIn, room.checkOut)
+                                            || `${formatPrice(room.pricePerNight)} × ${nights} đêm`
                                 }
                                 amount={getRoomCost(room)}
                                 hasProblem={Boolean(problem)}
                             />
                         );
                     })}
+                    {surchargeNotes.length > 0 && (
+                        <div className="cost-surcharge-note" role="note">
+                            <strong>Lý do tăng giá</strong>
+                            <ul>
+                                {surchargeNotes.map((note) => <li key={note}>{note}</li>)}
+                            </ul>
+                            <p>{PRICE_RULE_TEXT}</p>
+                        </div>
+                    )}
                     {services.map((srv) => (
                         <CostLine
                             key={srv.serviceId}
