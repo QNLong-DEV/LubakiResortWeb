@@ -161,6 +161,7 @@ CREATE TABLE IF NOT EXISTS `Bookings` (
         phoneOfCustomer VARCHAR(30) NULL,
         emailOfCustomer VARCHAR(255) NULL,
         createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        holdStartedAt DATETIME NULL,          -- UC18: mốc giữ phòng khi thanh toán lại đơn hết hạn
         accountID INT NOT NULL,
         voucherID INT NULL,
         CONSTRAINT FK_Bookings_Accounts FOREIGN KEY (accountID) REFERENCES Accounts(accountID),

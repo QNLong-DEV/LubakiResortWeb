@@ -3,10 +3,12 @@ import '../styles/OrderActionFooter.css';
 
 const OrderActionFooter = ({
     canPay,
+    canRepay = false,
     canEdit,
     canCancel,
     cancelDisabledReason = '',
     onPay,
+    onRepay,
     onEditOrder,
     onCancelOrder,
 }) => {
@@ -14,6 +16,13 @@ const OrderActionFooter = ({
         <div className="order-action-footer">
             {canPay && (
                 <button type="button" className="btn-order-gold" onClick={onPay}>
+                    Thanh toán
+                </button>
+            )}
+
+            {/* UC18: đơn đã hết hạn giữ phòng */}
+            {canRepay && (
+                <button type="button" className="btn-order-gold" onClick={onRepay}>
                     Thanh toán lại
                 </button>
             )}

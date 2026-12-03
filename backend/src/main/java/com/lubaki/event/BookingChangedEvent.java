@@ -29,7 +29,8 @@ public record BookingChangedEvent(
         EXPIRED,             // quá 15 phút chưa thanh toán: PENDING -> EXPIRED (BookingExpiryJob)
         CANCELLED,           // khách tự hủy, hoặc quản lý ghi nhận khách không đến
         MODIFIED,            // khách sửa đơn (UC13), trạng thái giữ nguyên
-        STATUS_CHANGED       // quản lý đổi trạng thái: xác nhận, từ chối, nhận phòng, trả phòng
+        STATUS_CHANGED,      // quản lý đổi trạng thái: xác nhận, từ chối, nhận phòng, trả phòng
+        REACTIVATED          // khách thanh toán lại đơn hết hạn (UC18): EXPIRED -> PENDING
     }
 
     /** Ai làm thay đổi. Thông báo trên Navbar chỉ dành cho thay đổi khách không tự làm (SYSTEM, MANAGER) */

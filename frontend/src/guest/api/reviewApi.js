@@ -31,3 +31,8 @@ export const updateReview = async (reviewId, body) => {
     const { data } = await api.put(`/reviews/${reviewId}`, body);
     return data;
 };
+
+// UC27: xóa đánh giá của mình; phòng quay lại danh sách chờ đánh giá
+export const deleteReview = async (reviewId, accountId) => {
+    await api.delete(`/reviews/${reviewId}`, { params: { accountId } });
+};

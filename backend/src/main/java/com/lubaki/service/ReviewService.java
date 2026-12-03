@@ -8,12 +8,15 @@ import com.lubaki.dto.UpdateReviewRequest;
 
 import java.util.List;
 
-/** Đánh giá phòng (UC24 viết, UC25 xem lịch sử, UC26 sửa). Xóa đánh giá (UC27) làm sau. */
+/** Đánh giá phòng (UC24 viết, UC25 xem lịch sử, UC26 sửa, UC27 xóa). */
 public interface ReviewService {
 
     ReviewResponse create(CreateReviewRequest request);
 
     ReviewResponse update(Integer reviewId, UpdateReviewRequest request);
+
+    /** UC27: khách xóa đánh giá của chính mình; phòng đó quay lại danh sách chờ đánh giá */
+    void delete(Integer reviewId, Integer accountId);
 
     List<ReviewResponse> getMyReviews(Integer accountId);
 

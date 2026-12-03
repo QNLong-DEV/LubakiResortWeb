@@ -165,3 +165,15 @@ export const cancelBooking = async (bookingId, payload) => {
         refundAmount: Number(data.refundAmount),
     };
 };
+
+// UC18: thanh toán lại đơn hết hạn. Xem trước giá mới (voucherError khác null nghĩa là mã không còn dùng được)
+export const previewRepay = async (bookingId, accountId, voucherCode) => {
+    const { data } = await api.post(`/bookings/${bookingId}/repay/quote`, { accountId, voucherCode: voucherCode || null });
+    return data;
+};
+
+// UC18: đưa đơn về chờ thanh toán, giữ phòng thêm 15 phút; xong thì sang trang thanh toán VNPay
+export const repayBooking = async (bookingId, accountId, voucherCode) => {
+    const { data } = await api.post(`/bookings/${bookingId}/repay`, { accountId, voucherCode: voucherCode || null });
+    return data;
+};

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import OrderRoomSection from '../components/OrderRoomSection';
+import OrderContactSection from '../components/OrderContactSection';
 import OrderCostSection from '../components/OrderCostSection';
 import OrderActionFooter from '../components/OrderActionFooter';
 import ReviewFormModal from '../components/review/ReviewFormModal';
+import RepayBookingModal from '../components/RepayBookingModal';
 import { useCurrentUser } from '../utils/authStore';
 import { canCancelOrder } from '../utils/cancellationPolicy';
 import { checkEditEligibility } from '../utils/editBookingPolicy';
@@ -36,13 +38,17 @@ const cancellationColumns = ['Nội dung', 'Thông tin'];
  *   3. Hiện: phòng (kèm nút đánh giá khi đã trả phòng), dịch vụ, phụ thu, tổng tiền, các hóa đơn, thông tin hủy.
  *   4. Nút cuối trang: "Cập nhật đơn" (nếu đạt QTE-01, QTE-02) và "Hủy đơn" (nếu canCancelOrder).
  *   5. Đánh giá phòng: mở ReviewFormModal; lưu xong thì reload() để hiện số sao mới.
+ *   6. Đơn hết hạn: nút "Thanh toán lại" mở RepayBookingModal (UC18); xác nhận xong sang trang thanh toán.
+ *      Trang thanh toán của đơn hết hạn dẫn về đây kèm state.openRepay để mở sẵn hộp thoại.
  */
 const BookingDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
     const user = useCurrentUser();
     // Phòng đang mở hộp thoại đánh giá (null = đóng)
     const [reviewRoom, setReviewRoom] = useState(null);
+    const [repayOpen, setRepayOpen] = useState(Boolean(location.state?.openRepay));
 
     // Đơn lấy từ database (API #9); đơn không thuộc tài khoản thì backend trả 404
     const { order, loading, error, notFound, reload } = useMyBooking(id, user.accountID);
@@ -83,6 +89,9 @@ const BookingDetailPage = () => {
                         {bookingStatusLabels[order.status]} · {order.amountOfPeople} khách · Đặt ngày {new Date(order.createdAt).toLocaleDateString('vi-VN')}
                     </p>
                 </header>
+
+                {/* Thông tin người đặt tại thời điểm đặt đơn */}
+                <OrderContactSection order={order} />
 
                 {/* 1. Các loại phòng */}
                 <OrderRoomSection
@@ -231,6 +240,7 @@ const BookingDetailPage = () => {
                 {/* Cụm nút hành động dưới cùng */}
                 <OrderActionFooter
                     canPay={order.status === 'PENDING'}
+                    canRepay={order.status === 'EXPIRED'}
                     // UC13: chỉ hiện nút khi đơn còn được sửa (trạng thái, trước 72 giờ, chưa sửa lần nào)
                     canEdit={checkEditEligibility(order).eligible}
                     canCancel={canCancelOrder(order)}
@@ -240,10 +250,21 @@ const BookingDetailPage = () => {
                             : 'Đơn đã quá ngày check-in nên không thể tự hủy.'
                     }
                     onPay={() => navigate(`/payment/${order.id}`)}
+                    onRepay={() => setRepayOpen(true)}
                     onEditOrder={() => navigate(`/bookings/${order.id}/edit`)}
                     onCancelOrder={() => navigate(`/bookings/${order.id}/cancel`)}
                 />
             </main>
+
+            {/* UC18: thanh toán lại đơn hết hạn */}
+            {repayOpen && order.status === 'EXPIRED' && (
+                <RepayBookingModal
+                    order={order}
+                    accountId={user.accountID}
+                    onClose={() => setRepayOpen(false)}
+                    onDone={(bookingId) => navigate(`/payment/${bookingId}`)}
+                />
+            )}
 
             {/* Hộp thoại viết / sửa đánh giá của một phòng */}
             {reviewRoom && (

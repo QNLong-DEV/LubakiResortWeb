@@ -82,6 +82,21 @@ public class ReviewServiceImpl implements ReviewService {
 
     // ======================= UC26: sửa đánh giá (có lưu lịch sử) =======================
 
+    /**
+     * UC27: xóa hẳn đánh giá (và lịch sử sửa của nó) để khách viết lại được cho phòng đó:
+     * khóa UNIQUE theo dòng phòng của đơn chỉ chặn hai đánh giá cùng tồn tại.
+     * Đánh giá của người khác trả 404 như lúc sửa, không lộ là đánh giá có tồn tại.
+     */
+    @Override
+    @Transactional
+    public void delete(Integer reviewId, Integer accountId) {
+        Review review = reviewRepository.findById(reviewId)
+                .filter(r -> r.getAccount().getId().equals(accountId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá của bạn."));
+        reviewEditLogRepository.deleteByReviewId(review.getId());
+        reviewRepository.delete(review);
+    }
+
     @Override
     @Transactional
     public ReviewResponse update(Integer reviewId, UpdateReviewRequest request) {

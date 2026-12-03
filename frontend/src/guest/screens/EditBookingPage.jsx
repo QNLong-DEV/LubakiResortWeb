@@ -20,6 +20,8 @@ import {
 } from '../utils/editBookingPolicy';
 import { addDays, countNights, getToday } from '../utils/roomAvailability';
 import { calculateRoomStayTotal } from '../../shared/roomPricing';
+import { PRICE_RULE_TEXT, getSurchargeNights, summarizeStayPrice } from '../components/StayPriceBreakdown';
+import '../styles/StayPriceBreakdown.css';
 import { formatDate, formatPrice } from '../utils/format';
 import { bookingStatusLabels, formatBookingCode, getOrderCosts } from '../utils/bookingFormat';
 import { EMAIL_PATTERN, PHONE_PATTERN } from '../utils/validators';
@@ -452,6 +454,17 @@ const EditBookingForm = ({ order, accountId }) => {
 
                     {rooms.length === 0 && <p className="edit-muted">Đơn chưa có phòng nào.</p>}
                     <div className="edit-room-list">
+                        {rooms.length > 0 && getSurchargeNights(rooms[0].pricePerNight, stay.checkIn, stay.checkOut).length > 0 && (
+                            <div className="stay-price-note" role="note">
+                                <strong>Vì sao giá tăng?</strong>
+                                <ul>
+                                    {getSurchargeNights(rooms[0].pricePerNight, stay.checkIn, stay.checkOut).map((n) => (
+                                        <li key={n.date}>Đêm {n.label}: {n.reason}</li>
+                                    ))}
+                                </ul>
+                                <p>{PRICE_RULE_TEXT}</p>
+                            </div>
+                        )}
                         {rooms.map((room, index) => {
                             const status = roomStatuses[index];
                             return (
@@ -465,8 +478,8 @@ const EditBookingForm = ({ order, accountId }) => {
                                         <StatusNote status={status} />
                                     </div>
                                     <div className="edit-room-side">
-                                        <span>{formatPrice(room.pricePerNight)} × {nights} đêm (QTA-05)</span>
-                                        <strong>{formatPrice(calculateRoomStayTotal(room.pricePerNight, checkIn, checkOut).total)}</strong>
+                                        <span>{summarizeStayPrice(room.pricePerNight, stay.checkIn, stay.checkOut) || `${formatPrice(room.pricePerNight)} × ${nights} đêm`}</span>
+                                        <strong>{formatPrice(calculateRoomStayTotal(room.pricePerNight, stay.checkIn, stay.checkOut).total)}</strong>
                                         <div className="edit-room-actions">
                                             <button
                                                 type="button"

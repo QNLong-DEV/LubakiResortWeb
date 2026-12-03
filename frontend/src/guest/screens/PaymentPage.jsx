@@ -73,11 +73,18 @@ const PaymentPage = () => {
                         <h2>Đơn {orderCode} không còn chờ thanh toán</h2>
                         <p>
                             {expired
-                                ? 'Đã hết thời hạn giữ phòng 15 phút nên phòng đã được trả lại. Vui lòng tạo đơn mới nếu muốn tiếp tục.'
+                                ? 'Đã hết thời hạn giữ phòng 15 phút nên phòng đã được trả lại. Nếu phòng còn trống, bạn có thể thanh toán lại đơn này với giá hiện tại.'
                                 : 'Vui lòng xem chi tiết đơn để biết trạng thái hiện tại.'}
                         </p>
                         <div className="payment-closed-actions">
-                            <Link to="/rooms" className="payment-action-link primary">Chọn phòng lại</Link>
+                            {/* UC18: backend đã chuyển đơn sang EXPIRED thì cho thanh toán lại (mở sẵn hộp thoại ở trang chi tiết) */}
+                            {order.status === 'EXPIRED' ? (
+                                <Link to={`/bookings/${order.id}`} state={{ openRepay: true }} className="payment-action-link primary">
+                                    Thanh toán lại
+                                </Link>
+                            ) : (
+                                <Link to="/rooms" className="payment-action-link primary">Chọn phòng lại</Link>
+                            )}
                             <Link to={`/bookings/${order.id}`} className="payment-action-link">Xem chi tiết đơn</Link>
                         </div>
                     </section>

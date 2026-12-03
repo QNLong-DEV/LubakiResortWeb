@@ -55,6 +55,37 @@ public class EmailServiceImpl implements EmailService {
                 && mailSenderProvider.getIfAvailable() != null;
     }
 
+    /** Bản chữ thường của email HTML: bỏ phần head/style, xuống dòng theo khối, bỏ thẻ, gom dòng trống. */
+    static String htmlToPlainText(String html) {
+        if (html == null) {
+            return "";
+        }
+        String text = html
+                .replaceAll("(?is)<(head|style|script)[^>]*>.*?</\\1>", "")
+                .replaceAll("(?is)<a[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", "$2 ($1)")
+                .replaceAll("(?i)<br\\s*/?>", "\n")
+                .replaceAll("(?i)</(p|div|tr|h[1-6]|li|table)>", "\n")
+                .replaceAll("(?i)</t[dh]>", "  ")
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+                .replace("&quot;", "\"").replace("&#39;", "'");
+        StringBuilder out = new StringBuilder();
+        boolean lastBlank = true;
+        for (String line : text.split("\n")) {
+            String trimmed = line.replaceAll("[ \\t]+", " ").trim();
+            if (trimmed.isEmpty()) {
+                if (!lastBlank) {
+                    out.append('\n');
+                }
+                lastBlank = true;
+            } else {
+                out.append(trimmed).append('\n');
+                lastBlank = false;
+            }
+        }
+        return out.toString().trim();
+    }
+
     private static boolean notBlank(String value) {
         return value != null && !value.isBlank();
     }
@@ -74,13 +105,15 @@ public class EmailServiceImpl implements EmailService {
         try {
             JavaMailSender sender = mailSenderProvider.getObject();
             MimeMessage message = sender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, attachment != null, StandardCharsets.UTF_8.name());
+            // multipart: có cả bản chữ thường lẫn bản HTML (thư chỉ có HTML dễ bị bộ lọc thư rác chấm điểm xấu)
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
             if (fromAddress != null && !fromAddress.isBlank()) {
                 helper.setFrom(fromAddress.trim(), senderName != null ? senderName : "Lubaki Resort");
+                helper.setReplyTo(fromAddress.trim());
             }
             helper.setTo(to.trim());
             helper.setSubject(subject);
-            helper.setText(html, true);
+            helper.setText(htmlToPlainText(html), html);
             if (attachment != null && attachmentName != null) {
                 helper.addAttachment(attachmentName, new ByteArrayResource(attachment), "application/pdf");
             }

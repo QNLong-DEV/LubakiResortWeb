@@ -23,8 +23,11 @@ import java.util.Map;
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Integer> {
 
-    // QTC-01: các đơn còn ở trạng thái cho trước và tạo trước thời điểm cutoff (dùng để tìm đơn PENDING quá 15 phút)
-    java.util.List<Booking> findByStatusAndCreatedAtBefore(com.lubaki.enums.BookingStatus status, java.time.LocalDateTime cutoff);
+    // QTC-01: đơn ở trạng thái cho trước đã giữ phòng từ trước cutoff (đơn PENDING quá 15 phút).
+    // Mốc giữ phòng là holdStartedAt (lần thanh toán lại, UC18), chưa có thì là createdAt.
+    @Query("SELECT b FROM Booking b WHERE b.status = :status AND COALESCE(b.holdStartedAt, b.createdAt) < :cutoff")
+    java.util.List<Booking> findHoldExpired(@Param("status") com.lubaki.enums.BookingStatus status,
+                                            @Param("cutoff") java.time.LocalDateTime cutoff);
 
     // UC13: khóa đơn khi khách xác nhận cập nhật, để hai lần bấm cùng lúc không cùng sửa được (QTE-02)
     @Lock(LockModeType.PESSIMISTIC_WRITE)

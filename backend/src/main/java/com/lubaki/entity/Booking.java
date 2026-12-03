@@ -58,6 +58,13 @@ public class Booking {
     @Column(name = "createdAt", nullable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
 
+    /**
+     * UC18: lúc bắt đầu giữ phòng lần gần nhất. null = tính từ createdAt (đơn chưa thanh toán lại lần nào).
+     * Thanh toán lại đơn hết hạn đặt cột này = now, nên ngày đặt (createdAt) khách thấy không đổi.
+     */
+    @Column(name = "holdStartedAt")
+    private LocalDateTime holdStartedAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "accountID", nullable = false, foreignKey = @ForeignKey(name = "FK_Bookings_Accounts"))
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "passWord"})
@@ -69,6 +76,11 @@ public class Booking {
     @JoinColumn(name = "voucherID", foreignKey = @ForeignKey(name = "FK_Bookings_Vouchers"))
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private Voucher voucher;
+    /** Mốc bắt đầu giữ phòng 15 phút (QTC-01): lần thanh toán lại gần nhất, nếu chưa có thì lúc tạo đơn */
+    public LocalDateTime holdStart() {
+        return holdStartedAt != null ? holdStartedAt : createdAt;
+    }
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) {
