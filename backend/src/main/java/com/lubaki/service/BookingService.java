@@ -1,11 +1,11 @@
 package com.lubaki.service;
 
-import com.lubaki.entity.BookingDetail;
-import com.lubaki.entity.BookingServiceEntity;
-import com.lubaki.entity.Voucher;
-import com.lubaki.enums.BookingStatus;
 import com.lubaki.dto.BookingDTO;
+import com.lubaki.dto.BookingQuoteRequest;
+import com.lubaki.dto.CreateBookingRequest;
+import com.lubaki.dto.CreateBookingResponse;
 import com.lubaki.dto.CustomerOrderResponse;
+import com.lubaki.enums.BookingStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -29,7 +29,9 @@ public interface BookingService {
     }
     void addExtraFee(Integer bookingId, Integer typeOfFeeId, BigDecimal amount, String note, String evidenceImgUrl);
     void settleExtraFees(Integer bookingId);
-    Integer createBooking(
+    CreateBookingResponse createBooking(CreateBookingRequest request);
+
+    default Integer createBooking(
         String nameOfCustomer,
         String phone,
         String email,
@@ -38,7 +40,18 @@ public interface BookingService {
         LocalDate checkOutDate,
         Integer amountOfPeople,
         Integer accountID
-    );
+    ) {
+        return createBooking(new CreateBookingRequest(
+                accountID,
+                nameOfCustomer,
+                phone,
+                email,
+                amountOfPeople != null && amountOfPeople > 0 ? amountOfPeople : 2,
+                List.of(new BookingQuoteRequest.RoomItem(roomId, checkInDate, checkOutDate)),
+                List.of(),
+                null
+        )).bookingId();
+    }
     List<Map<String, Object>> getRooms();
 
     List<BookingDTO> getBookingsByCreatedAtDESC();

@@ -1,11 +1,14 @@
 package com.lubaki.controller.manager;
 
-import com.lubaki.enums.AccountStatus;
 import com.lubaki.dto.BookingDTO;
+import com.lubaki.dto.CreateCustomerRequest;
 import com.lubaki.dto.CustomerDTO;
 import com.lubaki.entity.Account;
+import com.lubaki.enums.AccountStatus;
 import com.lubaki.service.manager.CustomerManagerService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -61,5 +64,12 @@ public class CustomerManagerController {
                 "message", "Cập nhật thông tin khách hàng thành công",
                 "customer", updated
         ));
+    }
+
+    // 6. POST /api/manager/customers: Tạo nhanh tài khoản khách hàng mới tại quầy
+    @PostMapping
+    public ResponseEntity<CustomerDTO> createCustomer(@Valid @RequestBody CreateCustomerRequest request) {
+        CustomerDTO created = customerManagerService.createCustomer(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 }

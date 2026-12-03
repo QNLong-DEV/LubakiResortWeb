@@ -1,5 +1,14 @@
 package com.lubaki.service.impl.manager;
 
+import com.lubaki.repository.AccountRepository;
+import com.lubaki.repository.BookingCancellationRepository;
+import com.lubaki.repository.BookingDetailRepository;
+import com.lubaki.repository.BookingRepository;
+import com.lubaki.repository.BookingServiceRepository;
+import com.lubaki.repository.EvidenceImgRepository;
+import com.lubaki.repository.ExtraFeeRepository;
+import com.lubaki.repository.InvoiceRepository;
+import com.lubaki.repository.RoomRepository;
 import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.impl.BookingQuoteServiceImpl;
 import com.lubaki.service.impl.CustomerBookingQueryServiceImpl;
@@ -14,24 +23,16 @@ import com.lubaki.enums.InvoiceStatus;
 import com.lubaki.enums.InvoiceType;
 import com.lubaki.enums.PaymentMethod;
 import com.lubaki.enums.RefundStatus;
-import com.lubaki.enums.RoomStatus;
 import com.lubaki.dto.BookingDTO;
-import com.lubaki.repository.AccountRepository;
-import com.lubaki.repository.BookingCancellationRepository;
-import com.lubaki.repository.BookingDetailRepository;
-import com.lubaki.repository.BookingRepository;
-import com.lubaki.repository.BookingServiceRepository;
-import com.lubaki.repository.EvidenceImgRepository;
-import com.lubaki.repository.ExtraFeeRepository;
-import com.lubaki.repository.InvoiceRepository;
-import com.lubaki.repository.RoomRepository;
+import com.lubaki.dto.CreateBookingRequest;
+import com.lubaki.dto.CreateBookingResponse;
 import com.lubaki.dto.CustomerOrderResponse;
 import com.lubaki.event.BookingChangedEvent;
 import com.lubaki.security.CustomUserDetails;
+import com.lubaki.service.BookingService;
+import com.lubaki.service.CustomerBookingService;
 import com.lubaki.service.EmailService;
 import com.lubaki.service.manager.ActivityLogManagerService;
-import com.lubaki.service.BookingService;
-import com.lubaki.util.RoomPriceCalculator;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
@@ -41,10 +42,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 
@@ -65,6 +64,7 @@ public class BookingManagerServiceImpl implements BookingService {
     private final ActivityLogManagerService activityLogManagerService;
     private final VoucherRepository voucherRepository;
     private final EmailService emailService;
+    private final CustomerBookingService customerBookingService;
     private final ApplicationEventPublisher eventPublisher;
     @PersistenceContext
     private EntityManager entityManager;
@@ -377,103 +377,29 @@ public class BookingManagerServiceImpl implements BookingService {
 
     @Override
     @Transactional
-    public Integer createBooking(
-        String nameOfCustomer,
-        String phone,
-        String email,
-        Integer roomId,
-        LocalDate checkInDate,
-        LocalDate checkOutDate,
-        Integer amountOfPeople,
-        Integer accountID
-    ) {
-        if (accountID == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tài khoản khách hàng (accountId) cho đơn đặt phòng.");
-        }
-        Account customerAccount = accountRepository.findById(accountID)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản khách hàng #" + accountID));
-        if (customerAccount.getRole() != AccountRole.CUSTOMER) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ được tạo đơn đặt phòng cho tài khoản khách hàng.");
-        }
-        if (customerAccount.getStatus() != AccountStatus.ACTIVE) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tài khoản khách hàng đang bị khóa hoặc ngưng hoạt động.");
-        }
-        if (checkInDate == null || checkOutDate == null || !checkOutDate.isAfter(checkInDate)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày trả phòng phải sau ngày nhận phòng.");
-        }
-        if (checkInDate.isBefore(LocalDate.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày nhận phòng không được ở trong quá khứ.");
-        }
+    public CreateBookingResponse createBooking(CreateBookingRequest request) {
+        // Dùng chung nghiệp vụ tạo đơn nhiều phòng, dịch vụ & voucher; hóa đơn quầy để paymentMethod = null đến khi thu tiền
+        CreateBookingResponse response = customerBookingService.createBooking(request, null);
 
-        // Khóa dòng phòng đến hết transaction để tránh hai đơn đặt trùng cùng lúc
-        Room room = roomRepository.lockRoomsForBooking(List.of(roomId)).stream()
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng #" + roomId));
-
-        if (room.getStatus() != RoomStatus.ACTIVE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phòng hiện đang bảo trì hoặc tạm ngưng, không thể nhận đặt.");
-        }
-        if (amountOfPeople != null && room.getRoomType() != null
-                && room.getRoomType().getMaxCapacity() != null
-                && amountOfPeople > room.getRoomType().getMaxCapacity()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Số lượng khách vượt quá sức chứa tối đa của phòng (" + room.getRoomType().getMaxCapacity() + " khách).");
-        }
-        if (bookingDetailRepository.existsOverlap(roomId, checkInDate, checkOutDate)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Phòng này đã có khách đặt trong khoảng thời gian đã chọn.");
-        }
-
-        // tính số đêm
-        long nights = ChronoUnit.DAYS.between(checkInDate, checkOutDate);
-        int numberOfNight = (int) nights;
-
-        // QTA-05: tính tổng tiền phòng theo từng đêm (ngày thường 100%, T6-CN 120%, lễ/Tết 150%)
-        BigDecimal basePrice = room.getBasePrice() != null
-                ? room.getBasePrice()
-                : new BigDecimal("1000000");
-
-        // Bookings lưu giá trị chưa thuế, hóa đơn đặt phòng lưu số tiền đã gồm thuế
-        BigDecimal roomCost = RoomPriceCalculator.calculateRoomTotal(basePrice, checkInDate, checkOutDate);
-        BigDecimal pricePerNight = RoomPriceCalculator.averagePricePerNight(roomCost, numberOfNight);
-
-        BigDecimal invoiceAmount = roomCost
-                .multiply(BigDecimal.valueOf(100).add(BookingQuoteServiceImpl.TAX_PERCENT))
-                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-
-        // Đơn mới luôn chờ thanh toán; manager xác nhận sau bằng PUT /{id}/status
-        BookingStatus bookingStatus = BookingStatus.PENDING;
-
-        bookingRepository.insertBooking(
-                1,
-                amountOfPeople != null && amountOfPeople > 0 ? amountOfPeople : 2,
-                roomCost,
-                bookingStatus.name(),
-                nameOfCustomer,
-                phone,
-                email,
-                accountID
-        );
-
-        Integer bookingId = bookingRepository.getLastInsertId();
-
-        bookingRepository.insertBookingDetail(
-                pricePerNight,
-                numberOfNight,
-                checkInDate,
-                checkOutDate,
-                roomId,
-                bookingId
-        );
-
-        bookingRepository.insertInvoice(BookingQuoteServiceImpl.TAX_PERCENT, invoiceAmount, bookingId);
-
-        // Thêm mới: không có dữ liệu trước, dữ liệu sau là thông tin đơn vừa tạo
+        int roomCount = response.quote().rooms().size();
+        int serviceCount = response.quote().services().size();
         String afterData = String.format(
-                "status=%s, accountId=%d, roomId=%d, checkIn=%s, checkOut=%s, amountOfPeople=%s, totalOfBooking=%s, invoiceAmount=%s",
-                bookingStatus, accountID, roomId, checkInDate, checkOutDate, amountOfPeople, roomCost, invoiceAmount);
-        activityLogManagerService.record(actionNameOf(bookingStatus), "Đơn #" + bookingId,
-                "Tạo đơn đặt phòng tại quầy", null, afterData);
-        return bookingId;
+                "status=%s, accountId=%d, rooms=%d, services=%d, voucher=%s, amountOfPeople=%d, totalOfBooking=%s, invoiceAmount=%s",
+                response.status(),
+                request.accountId(),
+                roomCount,
+                serviceCount,
+                response.quote().voucherCode() != null ? response.quote().voucherCode() : "NONE",
+                request.amountOfPeople(),
+                response.totalOfBooking(),
+                response.invoiceAmount());
+        activityLogManagerService.record(
+                actionNameOf(BookingStatus.PENDING),
+                "Đơn #" + response.bookingId(),
+                "Tạo đơn đặt phòng tại quầy",
+                null,
+                afterData);
+        return response;
     }
 
     @Override

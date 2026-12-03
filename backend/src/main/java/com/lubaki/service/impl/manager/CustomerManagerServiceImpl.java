@@ -1,10 +1,11 @@
 package com.lubaki.service.impl.manager;
 
-import com.lubaki.enums.AccountRole;
-import com.lubaki.enums.AccountStatus;
 import com.lubaki.dto.BookingDTO;
+import com.lubaki.dto.CreateCustomerRequest;
 import com.lubaki.dto.CustomerDTO;
 import com.lubaki.entity.Account;
+import com.lubaki.enums.AccountRole;
+import com.lubaki.enums.AccountStatus;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.service.manager.ActivityLogManagerService;
@@ -12,10 +13,12 @@ import com.lubaki.service.manager.CustomerManagerService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +27,7 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
     private final AccountRepository accountRepository;
     private final BookingRepository bookingRepository;
     private final ActivityLogManagerService activityLogManagerService;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public List<CustomerDTO> getAllCustomers() {
@@ -113,6 +117,44 @@ public class CustomerManagerServiceImpl implements CustomerManagerService {
         activityLogManagerService.record(actionNameOf(account.getStatus()), "Khách hàng #" + id,
                 "Cập nhật thông tin khách hàng", beforeData, describeCustomer(account));
         return accountRepository.findCustomerDetailById(id);
+    }
+
+    @Override
+    @Transactional
+    public CustomerDTO createCustomer(CreateCustomerRequest request) {
+        String fullName = request.fullName().trim();
+        String phone = request.phone() == null || request.phone().isBlank() ? null : request.phone().trim();
+        String email = request.email() == null || request.email().isBlank() ? null : request.email().trim();
+
+        if (email != null && accountRepository.existsByEmail(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email '" + email + "' đã được sử dụng.");
+        }
+
+        // Tách họ và tên để CONCAT(firstName, ' ', lastName) hiển thị đúng đầy đủ họ tên
+        int lastSpace = fullName.lastIndexOf(' ');
+        String firstName = lastSpace > 0 ? fullName.substring(0, lastSpace).trim() : fullName;
+        String lastName = lastSpace > 0 ? fullName.substring(lastSpace + 1).trim() : "";
+
+        // Tạo userName tự động không trùng cho khách tạo nhanh tại quầy
+        String userName;
+        do {
+            userName = "kh_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        } while (accountRepository.existsByUserName(userName));
+
+        Account account = new Account();
+        account.setUserName(userName);
+        account.setPassWord(passwordEncoder.encode(UUID.randomUUID().toString()));
+        account.setRole(AccountRole.CUSTOMER);
+        account.setStatus(AccountStatus.ACTIVE);
+        account.setFirstName(firstName);
+        account.setLastName(lastName);
+        account.setPhone(phone);
+        account.setEmail(email);
+
+        Account saved = accountRepository.saveAndFlush(account);
+        activityLogManagerService.record("Tạo khách hàng mới", "Khách hàng #" + saved.getId(),
+                "Tạo nhanh tài khoản khách hàng tại quầy", null, describeCustomer(saved));
+        return accountRepository.findCustomerDetailById(saved.getId());
     }
 
     private static String describeCustomer(Account account) {

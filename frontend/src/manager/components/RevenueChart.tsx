@@ -312,7 +312,7 @@ export function RevenueChart({ series, period, loading, error }: RevenueChartPro
   const hoveredPrevTotal = hoveredPrev ? pointTotal(hoveredPrev) : 0;
   const hoveredDelta =
     hoveredPoint != null
-      ? computeDeltaBadge(hoveredCurrTotal, hoveredPrev ? hoveredPrevTotal : null, period)
+      ? computeDeltaBadge(hoveredCurrTotal, hoveredPrevTotal, period)
       : null;
 
   const tooltipLeftPct =
@@ -704,7 +704,7 @@ function RevenueDataTable({
             const curr = pointTotal(p);
             const prevPoint = previousPoints[idx];
             const prev = prevPoint ? pointTotal(prevPoint) : 0;
-            const delta = computeDeltaBadge(curr, prevPoint ? prev : null, period);
+            const delta = computeDeltaBadge(curr, prev, period);
             return (
               <tr key={`${p.label}-${idx}`}>
                 <td><b>{p.label}</b></td>

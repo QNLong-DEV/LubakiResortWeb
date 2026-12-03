@@ -7,6 +7,8 @@ import com.lubaki.entity.BookingCancellation;
 import com.lubaki.entity.Conversation;
 import com.lubaki.entity.Invoice;
 import com.lubaki.entity.Room;
+import com.lubaki.entity.ServiceEntity;
+import com.lubaki.entity.Voucher;
 import com.lubaki.enums.AccountRole;
 import com.lubaki.enums.AccountStatus;
 import com.lubaki.enums.BookingStatus;
@@ -16,13 +18,19 @@ import com.lubaki.enums.InvoiceType;
 import com.lubaki.enums.PaymentMethod;
 import com.lubaki.enums.RefundStatus;
 import com.lubaki.enums.RoomStatus;
+import com.lubaki.enums.ServiceStatus;
+import com.lubaki.enums.VoucherStatus;
 import com.lubaki.repository.AccountRepository;
 import com.lubaki.repository.ActivityLogRepository;
 import com.lubaki.repository.BookingCancellationRepository;
+import com.lubaki.repository.BookingDetailRepository;
 import com.lubaki.repository.BookingRepository;
+import com.lubaki.repository.BookingServiceRepository;
 import com.lubaki.repository.ConversationRepository;
 import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.repository.RoomRepository;
+import com.lubaki.repository.ServiceRepository;
+import com.lubaki.repository.VoucherRepository;
 import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.BookingService;
 import com.lubaki.util.RoomPriceCalculator;
@@ -63,6 +71,10 @@ public class ManagerPriorityOneTest {
     @Autowired private InvoiceRepository invoiceRepository;
     @Autowired private BookingCancellationRepository cancellationRepository;
     @Autowired private RoomRepository roomRepository;
+    @Autowired private BookingDetailRepository bookingDetailRepository;
+    @Autowired private BookingServiceRepository bookingServiceRepository;
+    @Autowired private ServiceRepository serviceRepository;
+    @Autowired private VoucherRepository voucherRepository;
     @Autowired private BookingService bookingService;
     @Autowired private ActivityLogRepository activityLogRepository;
     @Autowired private ConversationRepository conversationRepository;
@@ -217,5 +229,121 @@ public class ManagerPriorityOneTest {
         Booking created = bookingRepository.findById(bookingId).orElseThrow();
         BigDecimal expected = room.getBasePrice().multiply(new BigDecimal("1.20")).setScale(0, java.math.RoundingMode.HALF_UP);
         assertEquals(0, expected.compareTo(created.getTotalOfBooking()));
+    }
+
+    @Test
+    void createManagerBooking_supportsMultipleRoomsServicesAndVoucher() throws Exception {
+        List<Room> activeRooms = roomRepository.findByStatusOrderByRoomNumberAsc(RoomStatus.ACTIVE);
+        assertTrue(activeRooms.size() >= 2, "Cần ít nhất 2 phòng ACTIVE để test đặt nhiều phòng");
+        Room r1 = activeRooms.get(0);
+        Room r2 = activeRooms.get(1);
+
+        ServiceEntity srv = serviceRepository.findAll().stream()
+                .filter(s -> s.getStatus() == ServiceStatus.ACTIVE)
+                .findFirst().orElseThrow();
+
+        Voucher v = new Voucher();
+        v.setVoucherCode("MGRTEST10");
+        v.setDiscountPercent(new BigDecimal("10"));
+        v.setMaxDiscountValue(new BigDecimal("500000"));
+        v.setMinValueOfBooking(BigDecimal.ZERO);
+        v.setStartAt(LocalDateTime.now().minusDays(1));
+        v.setEndAt(LocalDateTime.now().plusDays(10));
+        v.setUsageLimit(5);
+        v.setUsageCount(0);
+        v.setStatus(VoucherStatus.ACTIVE);
+        v = voucherRepository.saveAndFlush(v);
+
+        LocalDate checkIn = LocalDate.now().plusYears(1).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+        while (RoomPriceCalculator.isHoliday(checkIn) || RoomPriceCalculator.isHoliday(checkIn.plusDays(1))) {
+            checkIn = checkIn.plusWeeks(1);
+        }
+        LocalDate checkOut = checkIn.plusDays(1);
+
+        String payload = """
+                {
+                  "accountId": %d,
+                  "nameOfCustomer": "Khách Quầy Nhiều Phòng",
+                  "phoneOfCustomer": "0909888777",
+                  "emailOfCustomer": "multi@lubaki.test",
+                  "amountOfPeople": 2,
+                  "rooms": [
+                    { "roomId": %d, "checkInDate": "%s", "checkOutDate": "%s" },
+                    { "roomId": %d, "checkInDate": "%s", "checkOutDate": "%s" }
+                  ],
+                  "services": [
+                    { "serviceId": %d, "quantity": 2 }
+                  ],
+                  "voucherCode": "MGRTEST10"
+                }
+                """.formatted(customer.getId(), r1.getId(), checkIn, checkOut, r2.getId(), checkIn, checkOut, srv.getId());
+
+        CustomUserDetails principal = new CustomUserDetails(manager);
+
+        mockMvc.perform(post("/api/manager/bookings/quote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload)
+                        .with(user(principal)))
+                .andExpect(status().isOk());
+
+        String responseBody = mockMvc.perform(post("/api/manager/bookings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload)
+                        .with(user(principal)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        Integer bookingId = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(responseBody).get("bookingID").asInt();
+
+        Booking created = bookingRepository.findById(bookingId).orElseThrow();
+        assertEquals(2, created.getAmountOfRoom());
+        assertNotNull(created.getVoucher());
+        assertEquals("MGRTEST10", created.getVoucher().getVoucherCode());
+        assertTrue(created.getDiscountAmount().signum() > 0);
+        assertEquals(2, bookingDetailRepository.findByBooking_IdInOrderByIdAsc(List.of(bookingId)).size());
+        assertEquals(1, bookingServiceRepository.findByBooking_IdInOrderByIdAsc(List.of(bookingId)).size());
+
+        List<Invoice> invoices = invoiceRepository.findByBooking_IdInOrderByIdAsc(List.of(bookingId));
+        assertEquals(1, invoices.size());
+        assertEquals(InvoiceStatus.UNPAID, invoices.get(0).getStatus());
+        assertNull(invoices.get(0).getPaymentMethod());
+        assertEquals(1, voucherRepository.findById(v.getId()).orElseThrow().getUsageCount());
+    }
+
+    @Test
+    void createCustomer_createsActiveCustomerAndReturnsDto() throws Exception {
+        CustomUserDetails principal = new CustomUserDetails(manager);
+        String body = """
+                {
+                  "fullName": "Trần Minh Quân",
+                  "phone": "0912345678",
+                  "email": "quan.tran@lubaki.test"
+                }
+                """;
+
+        String resp = mockMvc.perform(post("/api/manager/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .with(user(principal)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        var json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(resp);
+        int accountId = json.get("accountID").asInt();
+        assertEquals("Trần Minh Quân", json.get("customerName").asText());
+        assertEquals("0912345678", json.get("phone").asText());
+        assertEquals("quan.tran@lubaki.test", json.get("email").asText());
+
+        Account saved = accountRepository.findById(accountId).orElseThrow();
+        assertEquals(AccountRole.CUSTOMER, saved.getRole());
+        assertEquals(AccountStatus.ACTIVE, saved.getStatus());
+
+        // Email trùng phải trả 409 Conflict
+        mockMvc.perform(post("/api/manager/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .with(user(principal)))
+                .andExpect(status().isConflict());
     }
 }

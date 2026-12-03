@@ -198,6 +198,8 @@ export function MessagesScreen({
 
     if (retryTempId === undefined) {
       setInput('');
+      setAiSuggest(null);
+      setAiError('');
       const optimisticMsg: LocalMessage = {
         messageID: tempId,
         conversationID: targetConvId,

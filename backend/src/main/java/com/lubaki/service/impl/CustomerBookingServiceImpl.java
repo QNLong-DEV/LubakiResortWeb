@@ -65,6 +65,12 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
     @Override
     @Transactional
     public CreateBookingResponse createBooking(CreateBookingRequest request) {
+        return createBooking(request, PaymentMethod.BANK_TRANSFER);
+    }
+
+    @Override
+    @Transactional
+    public CreateBookingResponse createBooking(CreateBookingRequest request, PaymentMethod initialPaymentMethod) {
         Account account = findBookingAccount(request.accountId());
 
         // 1. Khóa phòng và voucher trước khi kiểm tra, để đơn khác tạo cùng lúc phải chờ
@@ -128,12 +134,12 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
             bookingServiceRepository.addBookingService(booking.getId(), line.serviceId(), line.quantity(), line.unitPrice());
         }
 
-        // 6. Hóa đơn đặt phòng: amount = (tiền phòng + dịch vụ - giảm giá) x (1 + 8%), chờ khách chuyển khoản
+        // 6. Hóa đơn đặt phòng: amount = (tiền phòng + dịch vụ - giảm giá) x (1 + 8%)
         Invoice invoice = new Invoice();
         invoice.setInvoiceType(InvoiceType.BOOKING);
         invoice.setTaxPercent(quote.taxPercent());
         invoice.setAmount(quote.total());
-        invoice.setPaymentMethod(PaymentMethod.BANK_TRANSFER);
+        invoice.setPaymentMethod(initialPaymentMethod);
         invoice.setNote(null);
         invoice.setStatus(InvoiceStatus.UNPAID);
         invoice.setCreateAt(now);
@@ -154,7 +160,7 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
                 totalOfBooking,
                 invoice.getId(),
                 invoice.getStatus().name(),
-                invoice.getPaymentMethod().name(),
+                invoice.getPaymentMethod() != null ? invoice.getPaymentMethod().name() : null,
                 invoice.getAmount(),
                 quote
         );
