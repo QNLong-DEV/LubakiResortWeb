@@ -1,7 +1,6 @@
 package com.lubaki.service.impl;
 
 import com.lubaki.entity.Booking;
-import com.lubaki.entity.BookingCancellation;
 import com.lubaki.service.EmailService;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -18,16 +17,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
+/**
+ * Gửi email qua SMTP (Gmail của project: MAIL_HOST, MAIL_USERNAME, MAIL_PASSWORD trong file bí mật / .env).
+ *   - send(...)                        email HTML cho khách, có thể kèm phiếu PDF (BookingMailListener gọi)
+ *   - sendBookingConfirmed/Rejected    email chữ khi quản lý xác nhận / từ chối đơn
+ *   - sendReportEmail                  báo cáo thống kê cho quản lý, báo lỗi rõ ràng nếu SMTP sai
+ * Email cho khách: chưa cấu hình SMTP thì bỏ qua và ghi log, để máy chưa có mật khẩu mail vẫn chạy mọi chức năng.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class EmailServiceImpl implements EmailService {
 
-    private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
 
     @Value("${spring.mail.username:}")
@@ -39,12 +44,53 @@ public class EmailServiceImpl implements EmailService {
     @Value("${spring.mail.password:}")
     private String mailPassword;
 
+    /** Tên người gửi hiển thị trong hộp thư (mặc định giống ResortInfo) */
+    @Value("${RESORT_NAME:Lubaki Resort}")
+    private String senderName;
+
+    /** Host mặc định là smtp.gmail.com nên phải có đủ tài khoản và mật khẩu ứng dụng mới coi là đã cấu hình */
     @Override
-    public boolean sendCancellationEmail(Booking booking, BookingCancellation cancellation) {
-        String bookingCode = CustomerBookingServiceImpl.formatBookingCode(booking);
-        String subject = "[Lubaki Resort] Xác nhận hủy đơn đặt phòng " + bookingCode;
-        String body = buildCancellationBody(booking, cancellation, bookingCode);
-        return sendTextEmail(booking, subject, body);
+    public boolean isConfigured() {
+        return notBlank(mailHost) && notBlank(fromAddress) && notBlank(mailPassword)
+                && mailSenderProvider.getIfAvailable() != null;
+    }
+
+    private static boolean notBlank(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    // ============================ email cho khách ============================
+
+    @Override
+    public boolean send(String to, String subject, String html, String attachmentName, byte[] attachment) {
+        if (!isConfigured()) {
+            log.info("[Email] Bỏ qua \"{}\" vì chưa cấu hình đủ MAIL_HOST / MAIL_USERNAME / MAIL_PASSWORD", subject);
+            return false;
+        }
+        if (to == null || to.isBlank()) {
+            log.warn("[Email] Không có địa chỉ người nhận cho \"{}\"", subject);
+            return false;
+        }
+        try {
+            JavaMailSender sender = mailSenderProvider.getObject();
+            MimeMessage message = sender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, attachment != null, StandardCharsets.UTF_8.name());
+            if (fromAddress != null && !fromAddress.isBlank()) {
+                helper.setFrom(fromAddress.trim(), senderName != null ? senderName : "Lubaki Resort");
+            }
+            helper.setTo(to.trim());
+            helper.setSubject(subject);
+            helper.setText(html, true);
+            if (attachment != null && attachmentName != null) {
+                helper.addAttachment(attachmentName, new ByteArrayResource(attachment), "application/pdf");
+            }
+            sender.send(message);
+            log.info("[Email] Đã gửi \"{}\"", subject);
+            return true;
+        } catch (Exception ex) {
+            log.warn("[Email] Gửi \"{}\" thất bại: {}", subject, ex.getMessage());
+            return false;
+        }
     }
 
     @Override
@@ -86,11 +132,11 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private boolean sendTextEmail(Booking booking, String subject, String body) {
-        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null || mailHost == null || mailHost.isBlank()) {
-            log.info("[EmailService] Bỏ qua gửi email đơn #{} vì chưa cấu hình spring.mail.host.", booking.getId());
+        if (!isConfigured()) {
+            log.info("[EmailService] Bỏ qua gửi email đơn #{} vì chưa cấu hình đủ SMTP.", booking.getId());
             return false;
         }
+        JavaMailSender mailSender = mailSenderProvider.getObject();
 
         String recipient = resolveRecipient(booking);
         if (recipient == null) {
@@ -113,6 +159,8 @@ public class EmailServiceImpl implements EmailService {
             return false;
         }
     }
+
+    // ============================ báo cáo cho quản lý ============================
 
     @Override
     public void sendReportEmail(String toEmail, String managerName, String subject, String body,
@@ -159,6 +207,8 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
+    // ============================ tiện ích ============================
+
     private static String resolveRecipient(Booking booking) {
         if (booking.getEmailOfCustomer() != null && !booking.getEmailOfCustomer().isBlank()) {
             return booking.getEmailOfCustomer().trim();
@@ -168,44 +218,6 @@ public class EmailServiceImpl implements EmailService {
             return booking.getAccount().getEmail().trim();
         }
         return null;
-    }
-
-    private static String buildCancellationBody(Booking booking, BookingCancellation cancellation, String bookingCode) {
-        String customerName = booking.getNameOfCustomer() != null ? booking.getNameOfCustomer() : "Quý khách";
-        String cancelledAt = cancellation.getCancelledAt() != null
-                ? cancellation.getCancelledAt().format(DATE_TIME_FMT)
-                : "";
-        String refundLine = cancellation.getRefundAmount().signum() > 0
-                ? String.format("- Số tiền hoàn lại: %s (dự kiến hoàn về tài khoản đã thanh toán trong 5-10 ngày)%n",
-                        formatVnd(cancellation.getRefundAmount()))
-                : "- Số tiền hoàn lại: 0 đ (không có khoản hoàn lại)\n";
-
-        String noteLine = cancellation.getNote() != null && !cancellation.getNote().isBlank()
-                ? "- Ghi chú: " + cancellation.getNote() + "\n"
-                : "";
-
-        return String.format(
-                "Kính chào %s,%n%n"
-                        + "Lubaki Resort xác nhận đơn đặt phòng %s của Quý khách đã được hủy thành công.%n%n"
-                        + "Thông tin chi tiết:%n"
-                        + "- Thời điểm hủy: %s%n"
-                        + "- Lý do hủy: %s%n"
-                        + "%s"
-                        + "- Số tiền đã thanh toán: %s%n"
-                        + "- Phí hủy phòng (%s%%): %s%n"
-                        + "%s%n"
-                        + "Trân trọng,%n"
-                        + "Lubaki Resort",
-                customerName,
-                bookingCode,
-                cancelledAt,
-                cancellation.getReason(),
-                noteLine,
-                formatVnd(cancellation.getPaidAmount()),
-                cancellation.getPenaltyPercent().stripTrailingZeros().toPlainString(),
-                formatVnd(cancellation.getPenaltyAmount()),
-                refundLine
-        );
     }
 
     private static String formatVnd(BigDecimal amount) {

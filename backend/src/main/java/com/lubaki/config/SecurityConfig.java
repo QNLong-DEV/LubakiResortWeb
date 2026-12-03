@@ -85,7 +85,8 @@
 
                             // Khách hàng
                             .requestMatchers("/api/bookings/**", "/api/conversations/**",
-                                    "/api/reviews/**", "/api/payments/vnpay/create", "/api/payments/vnpay/return")
+                                    "/api/reviews/**", "/api/payments/vnpay/create", "/api/payments/vnpay/return",
+                                    "/api/notifications/**")
                             .hasRole("CUSTOMER")
 
                             // Hồ sơ & đổi mật khẩu (cả CUSTOMER lẫn MANAGER)

@@ -10,6 +10,7 @@ import com.lubaki.enums.InvoiceStatus;
 import com.lubaki.enums.InvoiceType;
 import com.lubaki.enums.PaymentMethod;
 import com.lubaki.enums.PaymentTransactionStatus;
+import com.lubaki.event.BookingChangedEvent;
 import com.lubaki.payment.VnPayGateway;
 import com.lubaki.payment.VnPayProperties;
 import com.lubaki.payment.VnPayResult;
@@ -21,6 +22,7 @@ import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.PaymentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,16 +50,19 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentTransactionRepository transactionRepository;
     private final VnPayGateway vnPayGateway;
     private final VnPayProperties vnPayProperties;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PaymentServiceImpl(BookingRepository bookingRepository, InvoiceRepository invoiceRepository,
                               VoucherRepository voucherRepository, PaymentTransactionRepository transactionRepository,
-                              VnPayGateway vnPayGateway, VnPayProperties vnPayProperties) {
+                              VnPayGateway vnPayGateway, VnPayProperties vnPayProperties,
+                              ApplicationEventPublisher eventPublisher) {
         this.bookingRepository = bookingRepository;
         this.invoiceRepository = invoiceRepository;
         this.voucherRepository = voucherRepository;
         this.transactionRepository = transactionRepository;
         this.vnPayGateway = vnPayGateway;
         this.vnPayProperties = vnPayProperties;
+        this.eventPublisher = eventPublisher;
     }
 
     // =========================== 1. TẠO GIAO DỊCH ===========================
@@ -188,6 +193,8 @@ public class PaymentServiceImpl implements PaymentService {
         invoice.setStatus(InvoiceStatus.PAID);
         invoice.setPaymentMethod(PaymentMethod.VNPAY);
         booking.setStatus(BookingStatus.CONFIRMED);
+        eventPublisher.publishEvent(BookingChangedEvent.of(booking, BookingStatus.PENDING, BookingStatus.CONFIRMED,
+                BookingChangedEvent.Type.PAYMENT_CONFIRMED, BookingChangedEvent.Actor.SYSTEM));
         // Lưu ý: dòng log này in TRƯỚC khi commit; database từ chối lúc commit thì sẽ có log lỗi ngay sau
         log.info("VNPay {}: đánh dấu đơn #{} đã thanh toán {}đ -> CONFIRMED (lưu khi transaction commit)",
                 tx.getTxnRef(), booking.getId(), tx.getAmount());
@@ -214,13 +221,7 @@ public class PaymentServiceImpl implements PaymentService {
                 || LocalDateTime.now().isBefore(holdExpiresAt(booking))) {
             return;
         }
-        // (2) Khách đã báo chuyển khoản tay, nhân viên đang đối soát -> để nhân viên quyết định, không tự hủy
-        Invoice invoice = findBookingInvoice(bookingId);
-        if (invoice.getPayerBankName() != null) {
-            return;
-        }
-
-        // (3) Trước khi hủy, hỏi VNPay các giao dịch còn treo: lỡ khách đã trả mà IPN chưa tới
+        // (2) Trước khi hủy, hỏi VNPay các giao dịch còn treo: lỡ khách đã trả mà IPN chưa tới
         for (PaymentTransaction tx : transactionRepository.findByBooking_IdAndStatus(bookingId, PaymentTransactionStatus.PENDING)) {
             PaymentTransaction locked = transactionRepository.lockByTxnRef(tx.getTxnRef()).orElseThrow();
             vnPayGateway.queryTransaction(locked.getTxnRef(), locked.getCreatedAt())
@@ -234,8 +235,11 @@ public class PaymentServiceImpl implements PaymentService {
             return; // vừa xác nhận được qua QueryDR
         }
 
-        // (4) Thật sự chưa trả: đơn EXPIRED, hóa đơn EXPIRED, trả lượt voucher (QTB-01) -> phòng được mở lại
+        // (3) Thật sự chưa trả: đơn EXPIRED, hóa đơn EXPIRED, trả lượt voucher (QTB-01) -> phòng được mở lại
+        Invoice invoice = findBookingInvoice(bookingId);
         booking.setStatus(BookingStatus.EXPIRED);
+        eventPublisher.publishEvent(BookingChangedEvent.of(booking, BookingStatus.PENDING, BookingStatus.EXPIRED,
+                BookingChangedEvent.Type.EXPIRED, BookingChangedEvent.Actor.SYSTEM));
         invoice.setStatus(InvoiceStatus.EXPIRED);
         if (booking.getVoucher() != null) {
             voucherRepository.releaseUsage(booking.getVoucher().getId());

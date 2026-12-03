@@ -685,26 +685,15 @@ body {
   overflow-x: auto;
 }
 
-/* .table-wrap có overflow-x: auto nên tạo scroll container riêng;
-   bỏ sticky top: 72px để thead không trôi xuống đè lên dòng đầu tiên */
-.table-wrap th {
-  position: static;
-  top: auto;
-}
-
-/* Giảm nhẹ padding cột trong bảng Đặt phòng gần đây trên Dashboard để đỡ tràn ngang */
-.bottom-grid .table-card th,
-.bottom-grid .table-card td {
-  padding: 11px 12px;
-}
-
-table {
+/* Chỉ áp cho bảng bên trong trang quản lý (.app). :where() giữ độ ưu tiên như selector thẻ thuần,
+   nên giao diện quản lý không đổi, còn bảng phía khách (giỏ hàng, lịch sử...) không bị th sticky / td nowrap đè lên. */
+:where(.app) table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
 }
 
-th {
+:where(.app) th {
   background: #fafaf7;
   color: var(--muted);
   font-size: 10px;
@@ -718,29 +707,29 @@ th {
   z-index: 2;
 }
 
-td {
+:where(.app) td {
   padding: 12px 16px;
   border-bottom: 1px solid #eceeea;
   font-size: 11px;
   white-space: nowrap;
 }
 
-td b {
+:where(.app) td b {
   font-weight: 600;
 }
 
-td small {
+:where(.app) td small {
   display: block;
   color: var(--muted);
   font-size: 9px;
   margin-top: 4px;
 }
 
-tbody tr {
+:where(.app) tbody tr {
   cursor: pointer;
 }
 
-tbody tr:hover {
+:where(.app) tbody tr:hover {
   background: #fbfcf9;
 }
 

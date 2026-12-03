@@ -55,7 +55,10 @@ export const useConversations = (accountId) => {
     useEffect(() => {
         if (!accountId) return undefined;
         load();
-        const unsubscribe = subscribeTopic(chatTopics.customer(accountId), (event) => applyConversation(event.conversation));
+        // Kênh này còn nhận thông báo đơn đổi trạng thái (type BOOKING_NOTIFICATION, không có conversation): bỏ qua
+        const unsubscribe = subscribeTopic(chatTopics.customer(accountId), (event) => {
+            if (event?.conversation) applyConversation(event.conversation);
+        });
         const offReconnect = onChatReconnect(load);
         return () => {
             unsubscribe();

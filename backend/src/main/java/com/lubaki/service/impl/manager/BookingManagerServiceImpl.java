@@ -3,6 +3,7 @@ package com.lubaki.service.impl.manager;
 import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.impl.BookingQuoteServiceImpl;
 import com.lubaki.service.impl.CustomerBookingQueryServiceImpl;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import com.lubaki.entity.*;
@@ -25,6 +26,7 @@ import com.lubaki.repository.ExtraFeeRepository;
 import com.lubaki.repository.InvoiceRepository;
 import com.lubaki.repository.RoomRepository;
 import com.lubaki.dto.CustomerOrderResponse;
+import com.lubaki.event.BookingChangedEvent;
 import com.lubaki.security.CustomUserDetails;
 import com.lubaki.service.EmailService;
 import com.lubaki.service.manager.ActivityLogManagerService;
@@ -63,6 +65,7 @@ public class BookingManagerServiceImpl implements BookingService {
     private final ActivityLogManagerService activityLogManagerService;
     private final VoucherRepository voucherRepository;
     private final EmailService emailService;
+    private final ApplicationEventPublisher eventPublisher;
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -158,6 +161,9 @@ public class BookingManagerServiceImpl implements BookingService {
         }
         activityLogManagerService.record(actionNameOf(status), "Đơn #" + bookingId,
                 desc, "status=" + oldStatus, "status=" + status);
+        // Thông báo cho khách (Navbar, email) sau khi commit, xem BookingEventListener
+        eventPublisher.publishEvent(BookingChangedEvent.of(booking, oldStatus, status,
+                BookingChangedEvent.Type.STATUS_CHANGED, BookingChangedEvent.Actor.MANAGER));
     }
 
     /**

@@ -147,7 +147,8 @@ npm run dev
 | Chức năng | Cần cấu hình | Không cấu hình thì |
 |---|---|---|
 | Thanh toán online VNPay (sandbox) | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | Nút VNPay báo chưa cấu hình, khách không tự thanh toán được (VNPay là cách thanh toán duy nhất); nhân viên vẫn xác nhận đơn được ở trang quản lý |
-| Email khi hủy đơn | `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Bỏ qua bước gửi email |
+| Email kèm phiếu PDF khi thanh toán, sửa đơn, hủy đơn, trả phòng | `MAIL_HOST=smtp.gmail.com`, `MAIL_USERNAME` (Gmail riêng của project), `MAIL_PASSWORD` (App Password 16 ký tự, cần bật xác minh 2 bước) | Bỏ qua bước gửi email, ghi log; mọi chức năng khác chạy bình thường |
+| Thông tin resort in trên phiếu | `RESORT_NAME`, `RESORT_LEGAL_NAME`, `RESORT_TAX_CODE`, `RESORT_ADDRESS`, `RESORT_PHONE`, `FRONTEND_URL` | Dùng giá trị mẫu có sẵn trong `ResortInfo.java` |
 
 ## Kiểm thử
 

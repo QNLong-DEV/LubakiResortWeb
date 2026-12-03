@@ -21,6 +21,8 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "recaptcha.enabled=false")
@@ -139,6 +141,35 @@ public class SecurityJwtIntegrationTest {
                         .param("accountId", String.valueOf(manager.getId()))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void notificationApi_onlyOwnerCustomerCanReadAndMarkRead() throws Exception {
+        String customerToken = loginAndGetToken(customer.getUserName(), "Test@12345");
+        String managerToken = loginAndGetToken(manager.getUserName(), "Test@12345");
+
+        // Khách mới chưa có thông báo nào
+        mockMvc.perform(get("/api/notifications/unread")
+                        .param("accountId", String.valueOf(customer.getId()))
+                        .header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(0));
+        mockMvc.perform(put("/api/notifications/read")
+                        .param("accountId", String.valueOf(customer.getId()))
+                        .header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isNoContent());
+
+        // Xem thông báo của khách khác -> 403; quản lý gọi API của khách -> 403; chưa đăng nhập -> 401
+        mockMvc.perform(get("/api/notifications/unread")
+                        .param("accountId", String.valueOf(otherCustomer.getId()))
+                        .header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/notifications/unread")
+                        .param("accountId", String.valueOf(manager.getId()))
+                        .header("Authorization", "Bearer " + managerToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/notifications/unread").param("accountId", String.valueOf(customer.getId())))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

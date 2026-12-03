@@ -1,7 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getAvatarUrl, getDisplayName, logout, useCurrentUser } from '../utils/authStore';
+import { startNotifications, stopNotifications, useBookingNotifications } from '../utils/notificationStore';
 import '../styles/Navbar.css';
+
+// Số trên huy hiệu: quá 9 thì hiện "9+" cho gọn
+const badgeText = (count) => (count > 9 ? '9+' : String(count));
 
 // Danh sách các mục trên Navbar và id tương ứng của từng section
 const navItems = [
@@ -19,6 +23,13 @@ const Navbar = () => {
     const menuRef = useRef(null);
     const user = useCurrentUser();
     const { pathname } = useLocation();
+    const { count: unreadCount } = useBookingNotifications();
+
+    // Yêu cầu 8: số đơn vừa đổi trạng thái mà khách chưa xem (chỉ tài khoản khách hàng)
+    useEffect(() => {
+        if (user?.accountID && user.role === 'CUSTOMER') startNotifications(user.accountID);
+        else stopNotifications();
+    }, [user?.accountID, user?.role]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -85,8 +96,12 @@ const Navbar = () => {
                         type="button"
                         className="navbar-user-btn"
                         aria-expanded={isMenuOpen}
+                        aria-label={unreadCount > 0 ? `${getDisplayName(user)}, ${unreadCount} đơn vừa đổi trạng thái` : undefined}
                         onClick={() => setIsMenuOpen((prev) => !prev)}
                     >
+                        {unreadCount > 0 && (
+                            <span className="navbar-badge navbar-badge-avatar" aria-hidden="true">{badgeText(unreadCount)}</span>
+                        )}
                         <span className="navbar-user-avatar" aria-hidden="true">
                             {getAvatarUrl(user) ? (
                                 <img src={getAvatarUrl(user)} alt="" className="navbar-user-avatar-img" />
@@ -105,7 +120,14 @@ const Navbar = () => {
                         <div className="navbar-user-menu">
                             <Link to="/profile" onClick={() => setIsMenuOpen(false)}>Thông tin cá nhân</Link>
                             <Link to="/bookingcart" onClick={() => setIsMenuOpen(false)}>Giỏ hàng</Link>
-                            <Link to="/bookinghistory" onClick={() => setIsMenuOpen(false)}>Lịch sử đặt phòng</Link>
+                            <Link to="/bookinghistory" className="navbar-menu-with-badge" onClick={() => setIsMenuOpen(false)}>
+                                <span>Lịch sử đặt phòng</span>
+                                {unreadCount > 0 && (
+                                    <span className="navbar-badge" aria-label={`${unreadCount} đơn vừa đổi trạng thái`}>
+                                        {badgeText(unreadCount)}
+                                    </span>
+                                )}
+                            </Link>
                             <Link to="/reviews" onClick={() => setIsMenuOpen(false)}>Lịch sử đánh giá</Link>
                             <button type="button" onClick={handleLogout}>Đăng xuất</button>
                         </div>

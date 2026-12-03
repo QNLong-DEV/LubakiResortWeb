@@ -4,6 +4,7 @@ import com.lubaki.entity.Account;
 import com.lubaki.entity.Booking;
 import com.lubaki.entity.Invoice;
 import com.lubaki.entity.PaymentTransaction;
+import com.lubaki.event.BookingChangedEvent;
 import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.InvoiceStatus;
 import com.lubaki.enums.InvoiceType;
@@ -19,6 +20,7 @@ import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.impl.PaymentServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -89,6 +91,7 @@ class VnPayPaymentTest {
 
     private BookingRepository bookingRepository;
     private PaymentTransactionRepository transactionRepository;
+    private ApplicationEventPublisher events;
     private PaymentServiceImpl service;
     private Booking booking;
     private Invoice invoice;
@@ -98,8 +101,9 @@ class VnPayPaymentTest {
     void setUp() {
         bookingRepository = mock(BookingRepository.class);
         transactionRepository = mock(PaymentTransactionRepository.class);
+        events = mock(ApplicationEventPublisher.class);
         service = new PaymentServiceImpl(bookingRepository, mock(InvoiceRepository.class), mock(VoucherRepository.class),
-                transactionRepository, mock(VnPayGateway.class), props());
+                transactionRepository, mock(VnPayGateway.class), props(), events);
 
         Account account = new Account();
         account.setId(5);
@@ -132,6 +136,11 @@ class VnPayPaymentTest {
         assertEquals(BookingStatus.CONFIRMED, booking.getStatus());
         assertEquals(InvoiceStatus.PAID, invoice.getStatus());
         assertEquals(PaymentMethod.VNPAY, invoice.getPaymentMethod());
+        // Phát đúng một sự kiện để gửi thông báo / email sau khi commit
+        verify(events).publishEvent(argThat((Object e) -> e instanceof BookingChangedEvent ev
+                && ev.bookingId() == 7 && ev.type() == BookingChangedEvent.Type.PAYMENT_CONFIRMED
+                && ev.fromStatus() == BookingStatus.PENDING && ev.toStatus() == BookingStatus.CONFIRMED
+                && ev.actor() == BookingChangedEvent.Actor.SYSTEM));
     }
 
     @Test
@@ -139,6 +148,7 @@ class VnPayPaymentTest {
         service.handleVnPayIpn(vnpCallback("LBK7T1", 2_160_000, "00"));
         Map<String, String> again = service.handleVnPayIpn(vnpCallback("LBK7T1", 2_160_000, "00"));
         assertEquals("02", again.get("RspCode"), "VNPay gọi lại lần 2: báo đã xử lý, không ghi nhận lại");
+        verify(events, times(1)).publishEvent(any(Object.class)); // gọi lại không sinh thêm thông báo / email
     }
 
     @Test
@@ -156,6 +166,7 @@ class VnPayPaymentTest {
         service.handleVnPayIpn(vnpCallback("LBK7T1", 2_160_000, "24")); // 24 = khách hủy giao dịch
         assertEquals(PaymentTransactionStatus.FAILED, tx.getStatus());
         assertEquals(BookingStatus.PENDING, booking.getStatus());
+        verify(events, never()).publishEvent(any(Object.class));
     }
 
     @Test
@@ -174,12 +185,14 @@ class VnPayPaymentTest {
         when(invoices.findByBooking_IdInOrderByIdAsc(any())).thenReturn(List.of(invoice));
         when(transactionRepository.findByBooking_IdAndStatus(7, PaymentTransactionStatus.PENDING)).thenReturn(List.of());
         PaymentServiceImpl svc = new PaymentServiceImpl(bookingRepository, invoices, mock(VoucherRepository.class),
-                transactionRepository, mock(VnPayGateway.class), props());
+                transactionRepository, mock(VnPayGateway.class), props(), events);
 
         svc.expireIfStillUnpaid(7);
 
         assertEquals(BookingStatus.EXPIRED, booking.getStatus());
         assertEquals(InvoiceStatus.EXPIRED, invoice.getStatus());
+        verify(events).publishEvent(argThat((Object e) -> e instanceof BookingChangedEvent ev
+                && ev.type() == BookingChangedEvent.Type.EXPIRED && ev.actor() == BookingChangedEvent.Actor.SYSTEM));
     }
 
     // ------------------------------------------------------------------ dữ liệu mẫu

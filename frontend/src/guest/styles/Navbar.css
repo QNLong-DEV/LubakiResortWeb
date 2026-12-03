@@ -149,3 +149,38 @@
 .navbar-user-menu button:hover {
     background-color: #e5c349;
 }
+
+/* Huy hiệu số đơn vừa đổi trạng thái (yêu cầu 8) */
+.navbar-user-btn {
+    position: relative;
+}
+
+.navbar-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background-color: #c0392b;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.navbar-badge-avatar {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    box-shadow: 0 0 0 2px #141414;
+}
+
+.navbar-user-menu a.navbar-menu-with-badge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}

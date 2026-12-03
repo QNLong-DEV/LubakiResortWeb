@@ -12,6 +12,7 @@ import com.lubaki.enums.BookingStatus;
 import com.lubaki.enums.InvoiceStatus;
 import com.lubaki.enums.InvoiceType;
 import com.lubaki.enums.PaymentMethod;
+import com.lubaki.event.BookingChangedEvent;
 import com.lubaki.repository.BookingDetailRepository;
 import com.lubaki.repository.BookingRepository;
 import com.lubaki.repository.BookingServiceRepository;
@@ -21,6 +22,7 @@ import com.lubaki.repository.VoucherRepository;
 import com.lubaki.service.BookingModificationService;
 import com.lubaki.service.BookingQuoteService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +58,7 @@ public class BookingModificationServiceImpl implements BookingModificationServic
     private final InvoiceRepository invoiceRepository;
     private final RoomRepository roomRepository;
     private final VoucherRepository voucherRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     // ======================= Bước 5: xem trước =======================
 
@@ -89,6 +92,8 @@ public class BookingModificationServiceImpl implements BookingModificationServic
         replaceRoomsAndServices(booking, quote, rooms);
         updateBooking(booking, request, result);
         updateInvoices(booking, result);
+        eventPublisher.publishEvent(BookingChangedEvent.of(booking, booking.getStatus(), booking.getStatus(),
+                BookingChangedEvent.Type.MODIFIED, BookingChangedEvent.Actor.CUSTOMER));
         return result;
     }
 
@@ -110,13 +115,6 @@ public class BookingModificationServiceImpl implements BookingModificationServic
         if (Boolean.TRUE.equals(booking.getIsModified())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Đơn đã được cập nhật một lần. Mỗi đơn chỉ được chỉnh sửa một lần duy nhất.");
-        }
-
-        // Khách đã báo chuyển khoản số tiền cũ mà nhân viên chưa đối soát: đổi số tiền lúc này sẽ lệch giao dịch
-        Invoice bookingInvoice = findBookingInvoice(booking);
-        if (bookingInvoice.getStatus() == InvoiceStatus.UNPAID && bookingInvoice.getPayerBankName() != null) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Đơn đang chờ nhân viên đối soát chuyển khoản. Vui lòng cập nhật sau khi giao dịch được xác nhận.");
         }
 
         // QTE-01: tính theo ngày nhận phòng sớm nhất hiện tại của đơn, lúc 14:00
