@@ -8,7 +8,7 @@ import { InvoicePrintModal } from './InvoicePrintModal';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
 import { BOOKING_STATUS, INVOICE_STATUS, statusMeta } from '../statuses';
 import { getRoomThumbnail } from '../screens/RoomsScreen';
-import { API_URL, getErrorMessage, toLocalDateString } from '../utils/managerAuth';
+import { API_URL, getErrorMessage, resolveAssetUrl, toLocalDateString } from '../utils/managerAuth';
 
 const invoiceTypeLabels: Record<string, string> = { BOOKING: 'Hóa đơn đặt phòng', EXTRA_FEE: 'Hóa đơn phụ thu', ADJUSTMENT: 'Chênh lệch cập nhật đơn' };
 const paymentMethodLabels: Record<string, string> = {
@@ -413,7 +413,7 @@ export function ReservationDrawer({
                 ) : (
                   <div className="invoice-lines" style={{ background: '#f8faf9', padding: '10px 14px', borderRadius: 8, border: '1px solid #e2e8f0' }}>
                     {extraFees.map(ef => {
-                      const imgHref = ef.evidenceImgUrl ? new URL(ef.evidenceImgUrl, API_URL).href : null;
+                      const imgHref = resolveAssetUrl(ef.evidenceImgUrl) || null;
                       return (
                         <p key={ef.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                           <span>

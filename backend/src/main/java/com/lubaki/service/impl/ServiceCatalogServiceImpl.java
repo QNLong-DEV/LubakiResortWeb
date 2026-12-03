@@ -32,6 +32,7 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
                 service.getId(),
                 service.getServiceName(),
                 service.getServiceDescription(),
+                service.getImgUrl(),
                 service.getServicePrice(),
                 service.getServiceType().getId(),
                 service.getServiceType().getServiceTypeName()

@@ -21,16 +21,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Kiểm tra thêm, cập nhật và xóa dịch vụ theo UC44 (tự rollback sau mỗi test, không làm bẩn DB).
@@ -112,6 +118,7 @@ public class ServiceManagerTest {
         ServiceEntity patch = new ServiceEntity();
         patch.setServiceName("Test Spa Updated");
         patch.setServiceDescription("Mo ta moi");
+        patch.setImgUrl("/uploads/services/test-spa.png");
         patch.setServicePrice(new BigDecimal("250000"));
         patch.setStatus(ServiceStatus.OUT_OF_SERVICE);
         patch.setServiceType(nextType);
@@ -126,6 +133,7 @@ public class ServiceManagerTest {
         assertNotNull(reloaded);
         assertEquals("Test Spa Updated", reloaded.getServiceName());
         assertEquals("Mo ta moi", reloaded.getServiceDescription());
+        assertEquals("/uploads/services/test-spa.png", reloaded.getImgUrl());
         assertEquals(250000.0, reloaded.getServicePrice());
         assertEquals("OUT_OF_SERVICE", reloaded.getStatus());
         assertEquals(5, reloaded.getServiceTypeId());
@@ -200,5 +208,28 @@ public class ServiceManagerTest {
                 .andReturn().getResponse().getContentAsString();
         assertTrue(json.contains("\"target\":\"Dịch vụ #" + saved.getId() + "\""),
                 "JSON trả về từ /api/manager/activityLogs phải có trường target");
+    }
+
+    @Test
+    @WithMockUser(roles = "MANAGER")
+    void uploadServiceImage_returnsUrl_andRejectsUnsupportedType() throws Exception {
+        MockMultipartFile validPng = new MockMultipartFile(
+                "file", "spa.png", "image/png", new byte[]{1, 2, 3, 4}
+        );
+        String body = mockMvc.perform(multipart("/api/manager/services/upload-image").file(validPng))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.imgUrl").exists())
+                .andReturn().getResponse().getContentAsString();
+
+        String imgUrl = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).get("imgUrl").asText();
+        assertTrue(imgUrl.startsWith("/uploads/services/service-"));
+        // Dọn file test sau khi kiểm tra
+        Files.deleteIfExists(Path.of("uploads", imgUrl.replaceFirst("^/uploads/", "")));
+
+        MockMultipartFile invalidFile = new MockMultipartFile(
+                "file", "bad.txt", "text/plain", "hello".getBytes()
+        );
+        mockMvc.perform(multipart("/api/manager/services/upload-image").file(invalidFile))
+                .andExpect(status().isBadRequest());
     }
 }

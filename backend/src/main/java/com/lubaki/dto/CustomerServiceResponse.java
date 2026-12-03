@@ -7,6 +7,7 @@ public record CustomerServiceResponse(
         Integer id,
         String serviceName,
         String serviceDescription,
+        String imgUrl,
         BigDecimal servicePrice,
         Integer serviceTypeId,
         String serviceTypeName

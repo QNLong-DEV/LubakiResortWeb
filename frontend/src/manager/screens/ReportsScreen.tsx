@@ -10,6 +10,7 @@ import {
 } from './../types';
 import { ReportExportModal } from '../components/ReportExportModal';
 import {
+  formatPeriodShort,
   getStaticsRevenueUrl,
   getStaticsSeriesUrl,
   PeriodDateFilter,
@@ -42,6 +43,7 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
   const [aiError, setAiError] = useState('');
 
   const periodCode = period === 'Ngày' ? 'DAY' : period === 'Quý' ? 'QUARTER' : period === 'Năm' ? 'YEAR' : 'MONTH';
+  const periodLabel = formatPeriodShort(period, selectedDate);
 
   const handleAnalyzeAi = () => {
     if (aiLoading) return;
@@ -188,17 +190,6 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
     [voucherStats, voucherFilter],
   );
 
-  const maxVoucherBarValue = useMemo(
-    () =>
-      Math.max(
-        1,
-        ...filteredVoucherStats.map((v) =>
-          Math.max(Number(v.totalRevenue || 0), Number(v.totalDiscount || 0)),
-        ),
-      ),
-    [filteredVoucherStats],
-  );
-
   const percentShare = (part: number, total: number) => {
     if (!total) return '0%';
     return ((part / total) * 100).toFixed(1) + '%';
@@ -293,7 +284,7 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
           <div className="ai-suggest-head">
             <div className="ai-suggest-title">
               <b>✨ Nhận xét thống kê bằng AI</b>
-              <small style={{ color: 'var(--muted)' }}>Kỳ {period.toLowerCase()} ({selectedDate})</small>
+              <small style={{ color: 'var(--muted)' }}>Kỳ {periodLabel}</small>
             </div>
             <div className="ai-suggest-actions">
               {!aiLoading && (
@@ -361,7 +352,7 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
         <section className="card revenue">
           <div className="section-head">
             <div>
-              <h3>Biểu đồ doanh thu — {period} ({selectedDate})</h3>
+              <h3>Biểu đồ doanh thu — {periodLabel}</h3>
               <p>Phân bổ theo Lưu trú, Phụ thu và Phí phạt</p>
             </div>
           </div>
@@ -378,7 +369,7 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
           <RevenueStructureDonut
             totals={kpiCurrent}
             loading={seriesLoading}
-            subtitle={`Cơ cấu kỳ ${period.toLowerCase()} (${selectedDate})`}
+            subtitle={`Cơ cấu ${periodLabel.toLowerCase()}`}
           />
         </section>
       </div>
@@ -389,7 +380,7 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
             <div>
               <h3>Đặt phòng theo loại</h3>
               <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
-                Số lượt theo ngày trả phòng thực tế (xếp từ cao xuống thấp)
+                Số lượt theo ngày trả phòng thực tế · {periodLabel}
               </p>
             </div>
           </div>
@@ -425,7 +416,7 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
             <div>
               <h3>Mức độ hài lòng theo loại phòng</h3>
               <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
-                Điểm trung bình trên thang 5 sao
+                Điểm trung bình trên thang 5 sao · {periodLabel}
               </p>
             </div>
           </div>
@@ -448,7 +439,7 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
           <div>
             <h3>Hiệu quả khuyến mãi (Voucher)</h3>
             <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
-              So sánh doanh thu mang về (xanh) và chi phí đã giảm (đỏ)
+              Thống kê lượt dùng, doanh thu và chi phí đã giảm · {periodLabel}
             </p>
           </div>
           <select
@@ -470,45 +461,33 @@ export function ReportsScreen({ toast }: { toast?: (msg: string) => void }) {
             <thead>
               <tr>
                 <th>Mã</th>
-                <th>Lượt dùng</th>
+                <th>Lượt dùng / Tối đa</th>
                 <th>Doanh thu</th>
                 <th>Đã giảm</th>
-                <th>So sánh doanh thu / giảm giá</th>
               </tr>
             </thead>
             <tbody>
               {filteredVoucherStats.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ textAlign: 'center', color: 'var(--muted)', padding: 18 }}>
+                  <td colSpan={4} style={{ textAlign: 'center', color: 'var(--muted)', padding: 18 }}>
                     Chưa có voucher nào.
                   </td>
                 </tr>
               ) : filteredVoucherStats.map((v) => {
                 const revVal = Number(v.totalRevenue || 0);
                 const discVal = Number(v.totalDiscount || 0);
-                const revPct = Math.round((revVal / maxVoucherBarValue) * 100);
-                const discPct = Math.round((discVal / maxVoucherBarValue) * 100);
+                const discPctText = revVal > 0 ? `${((discVal / revVal) * 100).toFixed(1)}%` : '0%';
+                const maxUseText = v.usageLimit != null ? v.usageLimit : '∞';
                 return (
                   <tr key={v.voucherCode}>
                     <td><b>{v.voucherCode}</b> ({v.discountPercent}%)</td>
-                    <td>{v.usedCount}</td>
+                    <td>{v.usedCount} / {maxUseText}</td>
                     <td><b>{revVal.toLocaleString('vi-VN')} ₫</b></td>
-                    <td style={{ color: '#dc2626' }}>{discVal.toLocaleString('vi-VN')} ₫</td>
-                    <td>
-                      <div className="voucher-bars">
-                        <div className="voucher-bar-row" title={`Doanh thu: ${formatMoneyVnd(revVal)}`}>
-                          <span style={{ width: 22 }}>DT</span>
-                          <div className="voucher-bar-track">
-                            <div className="voucher-bar-fill rev" style={{ width: `${revPct}%` }} />
-                          </div>
-                        </div>
-                        <div className="voucher-bar-row" title={`Đã giảm: ${formatMoneyVnd(discVal)}`}>
-                          <span style={{ width: 22 }}>Giảm</span>
-                          <div className="voucher-bar-track">
-                            <div className="voucher-bar-fill disc" style={{ width: `${discPct}%` }} />
-                          </div>
-                        </div>
-                      </div>
+                    <td style={{ color: '#dc2626' }}>
+                      {discVal.toLocaleString('vi-VN')} ₫{' '}
+                      <small style={{ display: 'inline', color: 'var(--muted)', fontSize: 11 }}>
+                        ({discPctText})
+                      </small>
                     </td>
                   </tr>
                 );

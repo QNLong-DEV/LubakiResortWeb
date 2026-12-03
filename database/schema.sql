@@ -232,6 +232,7 @@ CREATE TABLE IF NOT EXISTS `Services` (
         serviceID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
         serviceName VARCHAR(150) NOT NULL,
         serviceDescription LONGTEXT NULL,
+        imgUrl VARCHAR(255) NULL,
         servicePrice DECIMAL(12,2) NOT NULL,
         status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
         serviceTypeID INT NOT NULL,

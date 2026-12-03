@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
@@ -238,19 +239,19 @@ public class StaticsManagerController {
             }
         }
 
-        String subject = String.format("[Lubaki Resort] Báo cáo thống kê %s (%s)", period, selectedDate);
+        String periodLabel = formatPeriodLabel(period, selectedDate);
+        String subject = String.format("[Lubaki Resort] Báo cáo thống kê %s", periodLabel);
         String body = String.format(
-                "Kính gửi %s,%n%nĐính kèm là báo cáo thống kê hoạt động Lubaki Resort kỳ %s (%s).%n%n%s%n%nTrân trọng,%nHệ thống Lubaki Resort",
+                "Kính gửi %s,%n%nĐính kèm là báo cáo thống kê hoạt động Lubaki Resort (%s).%n%n%s%n%nTrân trọng,%nHệ thống Lubaki Resort",
                 managerName,
-                period,
-                selectedDate,
+                periodLabel,
                 summary != null ? summary : ""
         );
 
         emailService.sendReportEmail(toEmail, managerName, subject, body, attachmentBytes, attachmentName);
         activityLogManagerService.record(
                 "Gửi báo cáo qua Email",
-                "Báo cáo " + period + " (" + selectedDate + ")",
+                "Báo cáo " + periodLabel,
                 "Gửi báo cáo tới " + toEmail,
                 null,
                 "email=" + toEmail + ", file=" + attachmentName
@@ -270,14 +271,35 @@ public class StaticsManagerController {
             @RequestParam("selectedDate") String selectedDate
     ) {
         String fmt = "PDF".equalsIgnoreCase(format) ? "PDF" : "Excel";
+        String periodLabel = formatPeriodLabel(period, selectedDate);
         activityLogManagerService.record(
                 "Xuất báo cáo " + fmt,
-                "Báo cáo " + period + " (" + selectedDate + ")",
+                "Báo cáo " + periodLabel,
                 "Tải file báo cáo định dạng " + fmt,
                 null,
                 "format=" + fmt
         );
         return ResponseEntity.ok(Map.of("message", "Đã ghi nhận xuất báo cáo"));
+    }
+
+    private String formatPeriodLabel(String period, String selectedDate) {
+        try {
+            LocalDate d = parseDate(selectedDate, true);
+            String p = period != null ? period.trim() : "";
+            if ("Ngày".equalsIgnoreCase(p) || "DAY".equalsIgnoreCase(p)) {
+                return "Ngày " + d.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            }
+            if ("Quý".equalsIgnoreCase(p) || "QUARTER".equalsIgnoreCase(p)) {
+                int q = (d.getMonthValue() - 1) / 3 + 1;
+                return "Quý " + q + "/" + d.getYear();
+            }
+            if ("Năm".equalsIgnoreCase(p) || "YEAR".equalsIgnoreCase(p)) {
+                return "Năm " + d.getYear();
+            }
+            return String.format("Tháng %02d/%d", d.getMonthValue(), d.getYear());
+        } catch (Exception ex) {
+            return period + " (" + selectedDate + ")";
+        }
     }
 
     private LocalDate parseDate(String raw, boolean defaultToToday) {

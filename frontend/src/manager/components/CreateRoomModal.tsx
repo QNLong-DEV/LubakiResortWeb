@@ -19,22 +19,6 @@ interface FloorOption {
   zoneName?: string;
 }
 
-const DEFAULT_ROOM_TYPES: RoomTypeOption[] = [
-  { id: 1, name: 'Standard - Phòng đơn', maxCapacity: 2, basePrice: 1500000 },
-  { id: 4, name: 'VIP - Phòng đơn', maxCapacity: 2, basePrice: 2400000 },
-  { id: 7, name: 'Luxury - Phòng đơn', maxCapacity: 2, basePrice: 3750000 },
-  { id: 10, name: 'President - Phòng đơn', maxCapacity: 2, basePrice: 7500000 },
-];
-
-const DEFAULT_FLOORS: FloorOption[] = [
-  { id: 1, floorNumber: 1, zoneName: 'Khu Vườn' },
-  { id: 2, floorNumber: 2, zoneName: 'Khu Vườn' },
-  { id: 3, floorNumber: 1, zoneName: 'Khu Biển' },
-  { id: 4, floorNumber: 2, zoneName: 'Khu Biển' },
-  { id: 5, floorNumber: 1, zoneName: 'Khu Gia Đình' },
-  { id: 6, floorNumber: 2, zoneName: 'Khu Gia Đình' },
-];
-
 export function CreateRoomModal({
   close,
   onSuccess,
@@ -44,14 +28,16 @@ export function CreateRoomModal({
   onSuccess: () => void;
   toast: (msg: string) => void;
 }) {
-  const [roomTypes, setRoomTypes] = useState<RoomTypeOption[]>(DEFAULT_ROOM_TYPES);
-  const [floors, setFloors] = useState<FloorOption[]>(DEFAULT_FLOORS);
+  const [roomTypes, setRoomTypes] = useState<RoomTypeOption[]>([]);
+  const [floors, setFloors] = useState<FloorOption[]>([]);
+  const [loadingMeta, setLoadingMeta] = useState<boolean>(true);
+  const [metaError, setMetaError] = useState<string>('');
 
   // Form states
   const [roomNumber, setRoomNumber] = useState('');
   const [roomName, setRoomName] = useState('');
-  const [roomTypeId, setRoomTypeId] = useState<number>(1);
-  const [floorId, setFloorId] = useState<number>(1);
+  const [roomTypeId, setRoomTypeId] = useState<number>(0);
+  const [floorId, setFloorId] = useState<number>(0);
   const [basePrice, setBasePrice] = useState<number>(800000);
   const [status, setStatus] = useState<string>('ACTIVE');
   const [imageUrl, setImageUrl] = useState<string>('');
@@ -62,43 +48,69 @@ export function CreateRoomModal({
 
   // Tải danh mục loại phòng và tầng/khu vực từ backend
   useEffect(() => {
-    axios.get(`${API_URL}/manager/rooms/room-types`)
-      .then(res => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          const mapped = res.data.map((item: any) => ({
-            id: Number(item.id ?? item.roomTypeID),
-            name: String(item.name ?? item.typeName),
-            maxCapacity: item.maxCapacity ? Number(item.maxCapacity) : undefined,
-            basePrice: item.basePrice ? Number(item.basePrice) : undefined,
-          }));
-          setRoomTypes(mapped);
-          if (mapped.length > 0) {
-            setRoomTypeId(mapped[0].id);
-            if (mapped[0].basePrice) setBasePrice(mapped[0].basePrice);
-          }
+    let active = true;
+    setLoadingMeta(true);
+    setMetaError('');
+
+    Promise.all([
+      axios.get(`${API_URL}/manager/rooms/room-types`),
+      axios.get(`${API_URL}/manager/rooms/floors`),
+    ])
+      .then(([typesRes, floorsRes]) => {
+        if (!active) return;
+
+        const mappedTypes: RoomTypeOption[] = Array.isArray(typesRes.data)
+          ? typesRes.data.map((item: any) => ({
+              id: Number(item.id ?? item.roomTypeID),
+              name: String(item.name ?? item.typeName),
+              maxCapacity: item.maxCapacity ? Number(item.maxCapacity) : undefined,
+              basePrice: item.basePrice ? Number(item.basePrice) : undefined,
+            }))
+          : [];
+
+        const mappedFloors: FloorOption[] = Array.isArray(floorsRes.data)
+          ? floorsRes.data.map((item: any) => ({
+              id: Number(item.id ?? item.floorID),
+              floorNumber: Number(item.floorNumber),
+              zoneName: String(item.zoneName || 'Khu nghỉ dưỡng'),
+            }))
+          : [];
+
+        setRoomTypes(mappedTypes);
+        setFloors(mappedFloors);
+
+        if (mappedTypes.length > 0) {
+          setRoomTypeId(mappedTypes[0].id);
+          if (mappedTypes[0].basePrice) setBasePrice(mappedTypes[0].basePrice);
+        }
+        if (mappedFloors.length > 0) {
+          setFloorId(mappedFloors[0].id);
+        }
+
+        if (mappedTypes.length === 0 || mappedFloors.length === 0) {
+          const msg = 'Không có dữ liệu loại phòng hoặc tầng/khu vực từ máy chủ.';
+          setMetaError(msg);
+          toast(msg);
         }
       })
       .catch(err => {
-        console.warn('Không tải được danh mục room-types từ server, dùng danh mục mặc định.', err);
+        if (!active) return;
+        console.warn('Không tải được danh mục room-types / floors từ server:', err);
+        const msg = getErrorMessage(err, 'Không tải được danh mục loại phòng hoặc tầng/khu vực từ máy chủ.');
+        setRoomTypes([]);
+        setFloors([]);
+        setRoomTypeId(0);
+        setFloorId(0);
+        setMetaError(msg);
+        toast(msg);
+      })
+      .finally(() => {
+        if (active) setLoadingMeta(false);
       });
 
-    axios.get(`${API_URL}/manager/rooms/floors`)
-      .then(res => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          const mapped = res.data.map((item: any) => ({
-            id: Number(item.id ?? item.floorID),
-            floorNumber: Number(item.floorNumber),
-            zoneName: String(item.zoneName || 'Khu nghỉ dưỡng'),
-          }));
-          setFloors(mapped);
-          if (mapped.length > 0) {
-            setFloorId(mapped[0].id);
-          }
-        }
-      })
-      .catch(err => {
-        console.warn('Không tải được danh mục floors từ server, dùng danh mục mặc định.', err);
-      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Tự động cập nhật gợi ý giá khi đổi loại phòng
@@ -148,6 +160,10 @@ export function CreateRoomModal({
 
     if (!roomNumber.trim()) {
       setErrorMessage('Vui lòng nhập mã số phòng (VD: A301, B203)');
+      return;
+    }
+    if (!roomTypeId || !floorId) {
+      setErrorMessage(metaError || 'Chưa tải được loại phòng hoặc tầng/khu vực hợp lệ.');
       return;
     }
     if (!basePrice || basePrice <= 0) {
@@ -200,7 +216,7 @@ export function CreateRoomModal({
         </header>
 
         <form onSubmit={handleSubmit}>
-          {errorMessage && (
+          {(errorMessage || metaError) && (
             <div style={{
               margin: '16px 24px 0',
               padding: '10px 14px',
@@ -213,7 +229,7 @@ export function CreateRoomModal({
               gap: 8
             }}>
               <span>⚠️</span>
-              <span>{errorMessage}</span>
+              <span>{errorMessage || metaError}</span>
             </div>
           )}
 
@@ -244,14 +260,21 @@ export function CreateRoomModal({
             <label>
               Loại phòng *
               <select
-                value={roomTypeId}
+                value={roomTypeId || ''}
                 onChange={e => handleRoomTypeChange(Number(e.target.value))}
+                disabled={loadingMeta || roomTypes.length === 0}
               >
-                {roomTypes.map(rt => (
-                  <option key={rt.id} value={rt.id}>
-                    {rt.name} {rt.maxCapacity ? `(Tối đa ${rt.maxCapacity} khách)` : ''}
-                  </option>
-                ))}
+                {loadingMeta ? (
+                  <option value="">Đang tải loại phòng...</option>
+                ) : roomTypes.length === 0 ? (
+                  <option value="">Không tải được loại phòng</option>
+                ) : (
+                  roomTypes.map(rt => (
+                    <option key={rt.id} value={rt.id}>
+                      {rt.name} {rt.maxCapacity ? `(Tối đa ${rt.maxCapacity} khách)` : ''}
+                    </option>
+                  ))
+                )}
               </select>
             </label>
 
@@ -259,14 +282,21 @@ export function CreateRoomModal({
             <label>
               Vị trí tầng & Khu vực *
               <select
-                value={floorId}
+                value={floorId || ''}
                 onChange={e => setFloorId(Number(e.target.value))}
+                disabled={loadingMeta || floors.length === 0}
               >
-                {floors.map(f => (
-                  <option key={f.id} value={f.id}>
-                    Tầng {f.floorNumber} — {f.zoneName}
-                  </option>
-                ))}
+                {loadingMeta ? (
+                  <option value="">Đang tải tầng/khu vực...</option>
+                ) : floors.length === 0 ? (
+                  <option value="">Không tải được tầng/khu vực</option>
+                ) : (
+                  floors.map(f => (
+                    <option key={f.id} value={f.id}>
+                      Tầng {f.floorNumber} — {f.zoneName}
+                    </option>
+                  ))
+                )}
               </select>
             </label>
 
@@ -378,7 +408,7 @@ export function CreateRoomModal({
 
           <footer>
             <Button tone="secondary" onClick={close} type="button">Hủy</Button>
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" disabled={submitting || loadingMeta || !!metaError || !roomTypeId || !floorId}>
               {submitting ? 'Đang lưu...' : 'Thêm phòng mới'}
             </Button>
           </footer>

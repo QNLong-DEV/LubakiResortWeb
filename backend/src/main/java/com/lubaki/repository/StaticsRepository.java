@@ -179,6 +179,7 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
             SELECT
                 v.voucherCode AS voucherCode,
                 v.discountPercent AS discountPercent,
+                v.usageLimit AS usageLimit,
                 COUNT(b.bookingID) AS usedCount,
                 COALESCE(SUM(inv.paidTotal), 0) AS totalRevenue,
                 COALESCE(SUM(b.discountAmount), 0) AS totalDiscount
@@ -192,7 +193,7 @@ public interface StaticsRepository extends JpaRepository<Invoice, Integer> {
                 WHERE status = 'PAID'
                 GROUP BY bookingID
             ) inv ON inv.bookingID = b.bookingID
-            GROUP BY v.voucherID, v.voucherCode, v.discountPercent
+            GROUP BY v.voucherID, v.voucherCode, v.discountPercent, v.usageLimit
             ORDER BY usedCount DESC, totalRevenue DESC
             """, nativeQuery = true)
     List<VoucherStatDTO> getVoucherStats(
