@@ -127,22 +127,6 @@ const BookingDetailPage = () => {
                     ])}
                 />
 
-                {/* 4. Tổng kết hóa đơn */}
-                <OrderCostSection
-                    title="Tổng kết hóa đơn"
-                    showSearch={false}
-                    columns={summaryColumns}
-                    rows={[
-                        ['Tiền phòng', formatPrice(roomTotal)],
-                        ['Dịch vụ', formatPrice(serviceTotal)],
-                        [`Giảm giá${order.voucherCode ? ` (${order.voucherCode})` : ''}`, `-${formatPrice(order.discountAmount)}`],
-                        [`Thuế (${order.invoice?.taxPercent ?? 0}%)`, formatPrice(tax)],
-                        ...(feeTotal > 0 ? [['Phụ thu phát sinh (không tính thuế)', formatPrice(feeTotal)]] : []),
-                        ['Tổng thanh toán', formatPrice(order.total)],
-                        ...(order.paidAmount != null ? [['Đã thanh toán', formatPrice(order.paidAmount)]] : []),
-                    ]}
-                />
-
                 {(order.invoices?.length > 0 || order.invoice) && (
                     <OrderCostSection
                         title="Thông tin hóa đơn"
@@ -150,7 +134,10 @@ const BookingDetailPage = () => {
                         columns={invoiceColumns}
                         rows={(order.invoices?.length > 0 ? order.invoices : [order.invoice]).map((invoice) => [
                             invoiceTypeLabels[invoice.invoiceType] ?? invoice.invoiceType,
-                            paymentMethodLabels[invoice.paymentMethod] ?? invoice.paymentMethod ?? '—',
+                            // Phương thức chỉ có khi đã thu tiền (VNPay / tại quầy)
+                            invoice.paymentMethod
+                                ? paymentMethodLabels[invoice.paymentMethod] ?? invoice.paymentMethod
+                                : invoice.status === 'PAID' ? 'Tại quầy' : 'Chưa thanh toán',
                             `${invoice.taxPercent ?? 0}%`,
                             formatPrice(invoice.amount),
                             invoiceStatusLabels[invoice.status] ?? invoice.status,
@@ -236,6 +223,22 @@ const BookingDetailPage = () => {
                         ]}
                     />
                 )}
+
+                {/* Tổng kết hóa đơn: đặt cuối cùng, sau mọi chi tiết */}
+                <OrderCostSection
+                    title="Tổng kết hóa đơn"
+                    showSearch={false}
+                    columns={summaryColumns}
+                    rows={[
+                        ['Tiền phòng', formatPrice(roomTotal)],
+                        ['Dịch vụ', formatPrice(serviceTotal)],
+                        [`Giảm giá${order.voucherCode ? ` (${order.voucherCode})` : ''}`, order.discountAmount > 0 ? `-${formatPrice(order.discountAmount)}` : formatPrice(0)],
+                        [`Thuế (${order.invoice?.taxPercent ?? 0}%)`, formatPrice(tax)],
+                        ...(feeTotal > 0 ? [['Phụ thu phát sinh (không tính thuế)', formatPrice(feeTotal)]] : []),
+                        ['Tổng thanh toán', formatPrice(order.total)],
+                        ...(order.paidAmount != null ? [['Đã thanh toán', formatPrice(order.paidAmount)]] : []),
+                    ]}
+                />
 
                 {/* Cụm nút hành động dưới cùng */}
                 <OrderActionFooter

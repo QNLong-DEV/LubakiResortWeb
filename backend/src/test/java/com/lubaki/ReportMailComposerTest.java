@@ -1,9 +1,9 @@
 package com.lubaki;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lubaki.mail.ReportMailComposer;
+import com.lubaki.notification.mail.ReportMailComposer;
 import com.lubaki.receipt.ResortInfo;
-import com.lubaki.service.impl.EmailServiceImpl;
+import com.lubaki.notification.service.impl.EmailServiceImpl;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;

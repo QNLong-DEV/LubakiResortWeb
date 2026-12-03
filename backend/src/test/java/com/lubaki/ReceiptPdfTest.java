@@ -1,7 +1,7 @@
 package com.lubaki;
 
-import com.lubaki.entity.BookingDetail;
-import com.lubaki.entity.Room;
+import com.lubaki.booking.entity.BookingDetail;
+import com.lubaki.room.entity.Room;
 import com.lubaki.receipt.ReceiptKind;
 import com.lubaki.receipt.ReceiptPdfRenderer;
 import com.lubaki.receipt.ReceiptView;

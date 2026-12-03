@@ -28,6 +28,7 @@ export const bookingStatusBadgeClasses = {
 
 // Hóa đơn: phương thức, trạng thái, loại (enum PaymentMethod, InvoiceStatus, InvoiceType)
 export const paymentMethodLabels = {
+    VNPAY: 'VNPay',
     CASH: 'Tiền mặt',
     BANK_TRANSFER: 'Chuyển khoản ngân hàng',
     MOCK_CARD: 'Thẻ (mô phỏng)',
@@ -39,6 +40,7 @@ export const invoiceStatusLabels = {
     PAID: 'Đã thanh toán',
     EXPIRED: 'Quá hạn thanh toán',
     REFUNDED: 'Đã hoàn tiền',
+    CANCELLED: 'Đã hủy theo đơn',
 };
 
 export const invoiceTypeLabels = {

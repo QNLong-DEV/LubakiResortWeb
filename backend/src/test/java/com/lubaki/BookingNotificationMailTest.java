@@ -1,18 +1,18 @@
 package com.lubaki;
 
-import com.lubaki.dto.NotificationDtos.NotificationPush;
-import com.lubaki.entity.BookingNotification;
-import com.lubaki.enums.BookingStatus;
-import com.lubaki.event.BookingChangedEvent;
-import com.lubaki.event.BookingChangedEvent.Actor;
-import com.lubaki.event.BookingChangedEvent.Type;
-import com.lubaki.mail.BookingMailComposer;
-import com.lubaki.mail.BookingMailComposer.MailView;
+import com.lubaki.notification.dto.NotificationDtos.NotificationPush;
+import com.lubaki.notification.entity.BookingNotification;
+import com.lubaki.booking.enums.BookingStatus;
+import com.lubaki.booking.event.BookingChangedEvent;
+import com.lubaki.booking.event.BookingChangedEvent.Actor;
+import com.lubaki.booking.event.BookingChangedEvent.Type;
+import com.lubaki.notification.mail.BookingMailComposer;
+import com.lubaki.notification.mail.BookingMailComposer.MailView;
 import com.lubaki.receipt.ReceiptKind;
-import com.lubaki.repository.AccountRepository;
-import com.lubaki.repository.BookingNotificationRepository;
-import com.lubaki.repository.BookingRepository;
-import com.lubaki.service.impl.NotificationServiceImpl;
+import com.lubaki.account.repository.AccountRepository;
+import com.lubaki.notification.repository.BookingNotificationRepository;
+import com.lubaki.booking.repository.BookingRepository;
+import com.lubaki.notification.service.impl.NotificationServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import com.lubaki.notification.dto.NotificationDtos;
 
 /** Đợt 2: thông báo trên Navbar (yêu cầu 8) và chọn loại email / phiếu (yêu cầu 5, 6), không cần database */
 class BookingNotificationMailTest {

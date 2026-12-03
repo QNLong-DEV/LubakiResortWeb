@@ -1,11 +1,11 @@
 package com.lubaki;
 
-import com.lubaki.enums.AccountRole;
-import com.lubaki.enums.RoomStatus;
-import com.lubaki.entity.Account;
-import com.lubaki.entity.Room;
-import com.lubaki.repository.AccountRepository;
-import com.lubaki.repository.RoomRepository;
+import com.lubaki.account.enums.AccountRole;
+import com.lubaki.room.enums.RoomStatus;
+import com.lubaki.account.entity.Account;
+import com.lubaki.room.entity.Room;
+import com.lubaki.account.repository.AccountRepository;
+import com.lubaki.room.repository.RoomRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

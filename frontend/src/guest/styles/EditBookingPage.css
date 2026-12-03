@@ -401,6 +401,29 @@
     margin-top: 10px;
 }
 
+/* Ngày nhận / trả riêng của từng phòng */
+.edit-room-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 200px));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.edit-room-dates .edit-field > span small {
+    font-size: 11px;
+    color: #6f6f6f;
+}
+
+.edit-room-main .stay-price-note {
+    margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+    .edit-room-dates {
+        grid-template-columns: 1fr;
+    }
+}
+
 .edit-room-side {
     display: flex;
     flex-direction: column;
