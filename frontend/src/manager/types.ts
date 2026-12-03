@@ -72,7 +72,7 @@ export interface InvoiceItem {
   amount: number;
   paymentMethod?: string | null;
   note?: string | null;
-  status: 'UNPAID' | 'PAID' | 'EXPIRED' | 'REFUNDED' | string;
+  status: 'UNPAID' | 'PAID' | 'EXPIRED' | 'REFUNDED' | 'CANCELLED' | string;
   createAt: string;
   payerBankName?: string | null;
   payerAccountLast4?: string | null;

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { cancelBooking, fetchCancellationQuote } from '../api/bookingApi';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { getErrorMessage } from '../api/client';
 import { useMyBooking } from '../hooks/useMyBookings';
 import { useCurrentUser } from '../utils/authStore';
@@ -86,6 +87,7 @@ const CancelBookingForm = ({ order, accountId }) => {
     const [quote, setQuote] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false); // hỏi lại khách trước khi hủy
 
     // (2) Hỏi backend số tiền phạt/hoàn chính xác; lỗi thì dùng số tạm tính (fallbackResult) bên dưới
     useEffect(() => {
@@ -139,11 +141,17 @@ const CancelBookingForm = ({ order, accountId }) => {
         problem = 'Vui lòng đồng ý với chính sách hủy phòng để tiếp tục.';
     }
 
-    // (4) Gửi yêu cầu hủy lên backend
-    const handleSubmit = async (event) => {
+    // (4) Bấm "Xác nhận hủy phòng": mở hộp hỏi lại, khách đồng ý mới gửi lên backend
+    const handleSubmit = (event) => {
         event.preventDefault();
         if (problem || submitting) return;
+        setSubmitError('');
+        setIsConfirmOpen(true);
+    };
 
+    // (5) Gửi yêu cầu hủy lên backend
+    const handleConfirmCancel = async () => {
+        if (problem || submitting) return;
         setSubmitting(true);
         setSubmitError('');
         try {
@@ -162,6 +170,7 @@ const CancelBookingForm = ({ order, accountId }) => {
         } catch (err) {
             setSubmitError(getErrorMessage(err, 'Không thể hủy đơn đặt phòng, vui lòng thử lại.'));
             setSubmitting(false);
+            setIsConfirmOpen(false); // lỗi hiện ở chân trang
         }
     };
 
@@ -412,6 +421,25 @@ const CancelBookingForm = ({ order, accountId }) => {
                     </div>
                 </form>
             </main>
+
+            <ConfirmDialog
+                open={isConfirmOpen}
+                tone="danger"
+                title={`Bạn có muốn hủy đơn ${orderCode} không?`}
+                message={'Đơn sẽ chuyển sang trạng thái "Đã hủy" và không thể khôi phục.'}
+                details={[
+                    ['Thời gian lưu trú', `${formatDate(checkIn)} – ${formatDate(checkOut)}`],
+                    ...(hasPayment ? [[`Phí hủy phòng (${penaltyPercent}%)`, formatPrice(penaltyAmount)]] : []),
+                    ['Số tiền được hoàn lại', formatPrice(refundAmount)],
+                ]}
+                note={refundAmount > 0 ? `Tiền hoàn được gửi về tài khoản đã thanh toán trong ${REFUND_PROCESSING_TIME}.` : undefined}
+                confirmLabel="Đồng ý hủy đơn"
+                cancelLabel="Không hủy"
+                busyLabel="Đang hủy đơn..."
+                busy={submitting}
+                onConfirm={handleConfirmCancel}
+                onClose={() => setIsConfirmOpen(false)}
+            />
         </div>
     );
 };

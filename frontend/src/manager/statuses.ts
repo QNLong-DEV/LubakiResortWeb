@@ -53,11 +53,13 @@ export const CONVERSATION_STATUS: StatusMap<'WAITING_FOR_REPLY' | 'PROCESSING' |
   COMPLETED: { label: 'Đã xong', tone: 'active' },
 };
 
-export const INVOICE_STATUS: StatusMap<'UNPAID' | 'PAID' | 'EXPIRED' | 'REFUNDED'> = {
+export const INVOICE_STATUS: StatusMap<'UNPAID' | 'PAID' | 'EXPIRED' | 'REFUNDED' | 'CANCELLED'> = {
   UNPAID: { label: 'Chưa thanh toán', tone: 'pending' },
   PAID: { label: 'Đã thanh toán', tone: 'active' },
   EXPIRED: { label: 'Quá hạn thanh toán', tone: 'gray' },
   REFUNDED: { label: 'Đã hoàn tiền', tone: 'danger' },
+  // Hóa đơn chênh lệch chưa thu / hoàn bị hủy theo đơn (đơn đã hủy / bị từ chối)
+  CANCELLED: { label: 'Đã hủy theo đơn', tone: 'gray' },
 };
 
 export const ACTIVITY_LOG_STATUS: StatusMap<'SUCCESS' | 'FAILED'> = {

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import OrderActionModal from './OrderActionModal';
+import ConfirmDialog from './ConfirmDialog';
 import { PRICE_RULE_TEXT, getSurchargeNights, summarizeStayPrice } from './StayPriceBreakdown';
 import {
     TAX_PERCENT,
@@ -41,6 +42,7 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
     const [voucherQuote, setVoucherQuote] = useState(null);
     const [checkingVoucher, setCheckingVoucher] = useState(false);
     const [isCancelOpen, setIsCancelOpen] = useState(false);
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false); // hỏi lại khách trước khi tạo đơn
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
 
@@ -174,6 +176,7 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                 rooms.forEach((room) => room.roomId && loadRoomSchedule(room.roomId, room.id, true));
             }
             setSubmitting(false);
+            setIsConfirmOpen(false); // đóng hộp xác nhận để khách thấy lỗi ngay trên trang
         }
     };
 
@@ -401,7 +404,7 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                         type="button"
                         className="btn-gold-checkout"
                         disabled={blockers.length > 0 || submitting || checkingVoucher}
-                        onClick={handleCheckout}
+                        onClick={() => { setSubmitError(''); setIsConfirmOpen(true); }}
                     >
                         {submitting ? 'Đang tạo đơn...' : <>Thanh toán <span>→</span></>}
                     </button>
@@ -425,6 +428,24 @@ const BookingPaymentSummary = ({ rooms, services, contact, amountOfPeople }) => 
                     Bằng việc xác nhận, bạn đồng ý với điều khoản đặt phòng và chính sách hủy phòng của Lubaki Resort.
                 </p>
             </aside>
+
+            <ConfirmDialog
+                open={isConfirmOpen}
+                title="Bạn có muốn đặt phòng không?"
+                message="Sau khi đồng ý, hệ thống tạo đơn và giữ phòng cho bạn trong 15 phút để thanh toán qua VNPay."
+                details={[
+                    ['Số phòng', `${rooms.length} phòng`],
+                    ['Số khách', `${amountOfPeople} khách`],
+                    ...(appliedVoucher ? [['Voucher', appliedVoucher.voucherCode]] : []),
+                    ['Tổng thanh toán', formatPrice(total)],
+                ]}
+                note="Quá 15 phút chưa thanh toán, đơn sẽ tự hết hạn và phòng được mở lại cho khách khác."
+                confirmLabel="Đồng ý đặt phòng"
+                busyLabel="Đang tạo đơn..."
+                busy={submitting}
+                onConfirm={handleCheckout}
+                onClose={() => setIsConfirmOpen(false)}
+            />
 
             {isCancelOpen && (
                 <OrderActionModal

@@ -1,15 +1,15 @@
 package com.lubaki;
 
-import com.lubaki.ai.AiReportInsightResponse;
-import com.lubaki.ai.ReportAiService;
-import com.lubaki.entity.Account;
-import com.lubaki.enums.AccountRole;
-import com.lubaki.enums.AccountStatus;
-import com.lubaki.repository.AccountRepository;
-import com.lubaki.repository.ReviewRepository;
-import com.lubaki.repository.VoucherRepository;
-import com.lubaki.security.CustomUserDetails;
-import com.lubaki.service.manager.StaticsManagerService;
+import com.lubaki.ai.dto.AiReportInsightResponse;
+import com.lubaki.ai.service.ReportAiService;
+import com.lubaki.account.entity.Account;
+import com.lubaki.account.enums.AccountRole;
+import com.lubaki.account.enums.AccountStatus;
+import com.lubaki.account.repository.AccountRepository;
+import com.lubaki.review.repository.ReviewRepository;
+import com.lubaki.voucher.repository.VoucherRepository;
+import com.lubaki.common.security.CustomUserDetails;
+import com.lubaki.statistics.service.StaticsManagerService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;

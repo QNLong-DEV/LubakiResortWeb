@@ -1,15 +1,15 @@
 package com.lubaki;
 
-import com.lubaki.controller.manager.StaticsManagerController;
-import com.lubaki.entity.Account;
-import com.lubaki.enums.AccountRole;
-import com.lubaki.enums.AccountStatus;
-import com.lubaki.repository.AccountRepository;
-import com.lubaki.security.CustomUserDetails;
-import com.lubaki.service.EmailService;
-import com.lubaki.service.impl.EmailServiceImpl;
-import com.lubaki.service.manager.ActivityLogManagerService;
-import com.lubaki.service.manager.StaticsManagerService;
+import com.lubaki.statistics.controller.StaticsManagerController;
+import com.lubaki.account.entity.Account;
+import com.lubaki.account.enums.AccountRole;
+import com.lubaki.account.enums.AccountStatus;
+import com.lubaki.account.repository.AccountRepository;
+import com.lubaki.common.security.CustomUserDetails;
+import com.lubaki.notification.service.EmailService;
+import com.lubaki.notification.service.impl.EmailServiceImpl;
+import com.lubaki.activitylog.service.ActivityLogManagerService;
+import com.lubaki.statistics.service.StaticsManagerService;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.Test;
@@ -110,7 +110,8 @@ public class EmailServiceTest {
         var res = controller.sendReportByEmail("Tháng", "2026-12-02", "custom@gmail.com", "Tổng: 10tr", file, principal);
         assertEquals(HttpStatus.OK, res.getStatusCode());
         assertEquals("custom@gmail.com", res.getBody().get("email"));
-        verify(emailService).sendReportEmail(eq("custom@gmail.com"), anyString(), contains("2026-12-02"),
+        // Tiêu đề dùng nhãn kỳ dễ đọc ("Tháng 12/2026") thay cho ngày thô "2026-12-02"
+        verify(emailService).sendReportEmail(eq("custom@gmail.com"), anyString(), contains("Tháng 12/2026"),
                 contains("Tổng: 10tr"), any(byte[].class), eq("Bao-cao-Lubaki-2026-12-02.xlsx"));
         verify(logService).record(eq("Gửi báo cáo qua Email"), anyString(), contains("custom@gmail.com"), isNull(), anyString());
     }

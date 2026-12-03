@@ -26,7 +26,7 @@ export const checkEditEligibility = (order, now = new Date()) => {
         },
         {
             id: 'QTE-02',
-            label: 'Đơn chưa từng được chỉnh sửa (mỗi đơn chỉ sửa 1 lần)',
+            label: 'Đơn chưa dùng lượt chỉnh sửa (đơn đã thanh toán chỉ sửa 1 lần; đơn chưa thanh toán sửa không giới hạn)',
             passed: !order.isModified,
         },
     ];
