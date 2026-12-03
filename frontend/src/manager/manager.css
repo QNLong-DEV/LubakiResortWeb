@@ -702,6 +702,11 @@ body {
   white-space: nowrap;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
+}
+
+/* Chỉ sticky theo viewport khi bảng nằm trực tiếp trong .table-card (overflow: clip),
+   tránh kẹt top: 72px đè lên dữ liệu bên trong .table-wrap (overflow-x: auto) hoặc modal cuộn. */
+:where(.app) .table-card > table th {
   position: sticky;
   top: 72px;
   z-index: 2;
