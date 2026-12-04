@@ -1,7 +1,7 @@
-package com.lubaki.amenity.controller;
+package com.lubaki.service.controller;
 
-import com.lubaki.amenity.dto.CustomerServiceResponse;
-import com.lubaki.amenity.service.ServiceCatalogService;
+import com.lubaki.service.dto.CustomerServiceResponse;
+import com.lubaki.service.service.ServiceCatalogService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;

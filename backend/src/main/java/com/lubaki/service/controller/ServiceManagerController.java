@@ -1,9 +1,9 @@
-package com.lubaki.amenity.controller;
+package com.lubaki.service.controller;
 
-import com.lubaki.amenity.dto.ServiceDTO;
-import com.lubaki.amenity.entity.ServiceEntity;
-import com.lubaki.amenity.entity.TypeOfService;
-import com.lubaki.amenity.service.ServiceManagerService;
+import com.lubaki.service.dto.ServiceDTO;
+import com.lubaki.service.entity.ServiceEntity;
+import com.lubaki.service.entity.TypeOfService;
+import com.lubaki.service.service.ServiceManagerService;
 import com.lubaki.common.util.ImageUploadHelper;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;

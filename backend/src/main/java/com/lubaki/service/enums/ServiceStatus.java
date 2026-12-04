@@ -1,4 +1,4 @@
-package com.lubaki.amenity.enums;
+package com.lubaki.service.enums;
 
 /** Trạng thái dịch vụ (Services.status). */
 public enum ServiceStatus {

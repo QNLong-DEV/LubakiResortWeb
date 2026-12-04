@@ -2,12 +2,12 @@ package com.lubaki.booking.service.impl;
 
 import com.lubaki.booking.enums.BookingStatus;
 import com.lubaki.room.enums.RoomStatus;
-import com.lubaki.amenity.enums.ServiceStatus;
+import com.lubaki.service.enums.ServiceStatus;
 import com.lubaki.voucher.enums.VoucherStatus;
 import com.lubaki.booking.dto.BookingQuoteRequest;
 import com.lubaki.booking.dto.BookingQuoteResponse;
 import com.lubaki.room.entity.Room;
-import com.lubaki.amenity.entity.ServiceEntity;
+import com.lubaki.service.entity.ServiceEntity;
 import com.lubaki.voucher.entity.Voucher;
 
 import com.lubaki.booking.service.BookingQuoteService;
@@ -26,7 +26,7 @@ import java.util.List;
 import com.lubaki.room.repository.RoomRepository;
 import com.lubaki.booking.repository.BookingDetailRepository;
 import com.lubaki.booking.repository.BookingRepository;
-import com.lubaki.amenity.repository.ServiceRepository;
+import com.lubaki.service.repository.ServiceRepository;
 import com.lubaki.voucher.repository.VoucherRepository;
 
 @Service

@@ -1,4 +1,4 @@
-package com.lubaki.amenity.entity;
+package com.lubaki.service.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
