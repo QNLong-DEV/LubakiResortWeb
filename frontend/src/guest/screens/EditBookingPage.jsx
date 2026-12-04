@@ -24,7 +24,7 @@ import { PRICE_RULE_TEXT, getSurchargeNights, summarizeStayPrice } from '../comp
 import '../styles/StayPriceBreakdown.css';
 import { formatDate, formatPrice } from '../utils/format';
 import { bookingStatusLabels, formatBookingCode, getOrderCosts } from '../utils/bookingFormat';
-import { EMAIL_PATTERN, PHONE_PATTERN } from '../utils/validators';
+import { EMAIL_PATTERN, PHONE_MESSAGE, PHONE_PATTERN, normalizePhone } from '../utils/validators';
 import '../styles/BookingPage.css';
 import '../styles/EditBookingPage.css';
 
@@ -201,8 +201,8 @@ const EditBookingForm = ({ order, accountId }) => {
     let contactStatus;
     if (!contact.fullName.trim()) {
         contactStatus = { type: 'error', message: 'Vui lòng nhập tên người đặt.' };
-    } else if (!PHONE_PATTERN.test(contact.phone.trim())) {
-        contactStatus = { type: 'error', message: 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.' };
+    } else if (!PHONE_PATTERN.test(normalizePhone(contact.phone))) {
+        contactStatus = { type: 'error', message: PHONE_MESSAGE };
     } else if (!EMAIL_PATTERN.test(contact.email.trim())) {
         contactStatus = { type: 'error', message: 'Email không đúng định dạng.' };
     } else {

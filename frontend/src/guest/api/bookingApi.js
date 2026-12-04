@@ -1,11 +1,12 @@
 import { api } from './client';
+import { normalizePhone } from '../utils/validators';
 
 // Dữ liệu gửi lên API tạo đơn: chỉ gửi mã phòng, ngày, mã dịch vụ, số lượng và mã voucher.
 // Giá tiền do backend lấy từ database, không gửi từ trình duyệt.
 export const toCreateBookingPayload = ({ accountId, contact, amountOfPeople, rooms, services, voucherCode }) => ({
     accountId,
     nameOfCustomer: contact.fullName,
-    phoneOfCustomer: contact.phone,
+    phoneOfCustomer: normalizePhone(contact.phone) || null,
     emailOfCustomer: contact.email,
     amountOfPeople: parseInt(amountOfPeople, 10),
     rooms: rooms.map((room) => ({
@@ -100,7 +101,7 @@ export const fetchMyBooking = async (bookingId, accountId) => {
 export const toUpdateBookingPayload = ({ accountId, contact, amountOfPeople, rooms, services }) => ({
     accountId,
     nameOfCustomer: contact.fullName.trim(),
-    phoneOfCustomer: contact.phone.trim() || null,
+    phoneOfCustomer: normalizePhone(contact.phone) || null,
     emailOfCustomer: contact.email.trim() || null,
     amountOfPeople: parseInt(amountOfPeople, 10) || 0,
     rooms: rooms.map((room) => ({

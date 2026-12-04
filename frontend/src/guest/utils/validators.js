@@ -7,6 +7,13 @@
 // Số điện thoại Việt Nam: 10 chữ số, bắt đầu bằng 0 (UploadProfileRequest.phone)
 export const PHONE_PATTERN = /^0\d{9}$/;
 
+// Chuẩn hóa trước khi kiểm tra và gửi đi (giống PhonePolicy.normalize ở backend):
+// bỏ khoảng trắng, dấu chấm, gạch ngang, ngoặc ("093 335 44 46" -> "0933354446"), đổi +84 thành 0
+export const normalizePhone = (value) => {
+    const digits = String(value ?? '').replace(/[\s.\-()]/g, '');
+    return digits.startsWith('+84') ? `0${digits.slice(3)}` : digits;
+};
+
 // Email: có ký tự @ và dấu chấm sau @, không có khoảng trắng (kiểm tra sơ bộ, backend dùng @Email)
 export const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
