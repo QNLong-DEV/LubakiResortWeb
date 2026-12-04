@@ -26,7 +26,7 @@ public class UploadProfileRequest {
     @Size(max = 100, message = "Tên tối đa 100 ký tự")
     private String lastName;
 
-    @Pattern(regexp = "^0\\d{9}$", message = "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0")
+    @Pattern(regexp = PhonePolicy.REGEX, message = PhonePolicy.MESSAGE)
     private String phone;
 
     @NotBlank(message = "Email không được để trống")
@@ -38,4 +38,9 @@ public class UploadProfileRequest {
     private LocalDate dateBorn;
 
     private Gender gender;
+
+    /** Nhận cả số có khoảng trắng / dấu chấm (vd "093 335 44 46"), chuẩn hóa rồi mới kiểm tra @Pattern */
+    public void setPhone(String phone) {
+        this.phone = PhonePolicy.normalize(phone);
+    }
 }

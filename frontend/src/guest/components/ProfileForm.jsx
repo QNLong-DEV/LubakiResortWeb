@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { getAvatarUrl, updateProfile, uploadAvatar } from '../utils/authStore';
 import { getErrorMessage } from '../api/client';
 import RecaptchaBox from './RecaptchaBox';
-import { EMAIL_MESSAGE, EMAIL_PATTERN, PHONE_MESSAGE, PHONE_PATTERN } from '../utils/validators';
+import { EMAIL_MESSAGE, EMAIL_PATTERN, PHONE_MESSAGE, PHONE_PATTERN, normalizePhone } from '../utils/validators';
 import ChangePasswordModal from './ChangePasswordModal';
 import '../styles/ProfileForm.css';
 
@@ -24,7 +24,7 @@ const toProfilePayload = (form) => ({
     userName: form.username.trim(),
     firstName: form.firstName.trim(),
     lastName: form.lastName.trim(),
-    phone: form.phone.trim() || null,
+    phone: normalizePhone(form.phone) || null,
     email: form.email.trim(),
     dateBorn: toDateBorn(form.birthYear, form.birthMonth, form.birthDay),
     gender: form.gender || null,
@@ -38,7 +38,8 @@ const validateProfile = (form) => {
     if (!form.email.trim()) return 'Vui lòng nhập email.';
     if (!EMAIL_PATTERN.test(form.email.trim())) return EMAIL_MESSAGE;
     // Số điện thoại không bắt buộc, có nhập thì phải đúng định dạng
-    if (form.phone.trim() && !PHONE_PATTERN.test(form.phone.trim())) return PHONE_MESSAGE;
+    const phone = normalizePhone(form.phone);
+    if (phone && !PHONE_PATTERN.test(phone)) return PHONE_MESSAGE;
     if (!toDateBorn(form.birthYear, form.birthMonth, form.birthDay)) return 'Ngày sinh không hợp lệ.';
     return '';
 };

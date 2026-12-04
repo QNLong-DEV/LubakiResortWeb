@@ -40,6 +40,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 && !tokenBlacklistService.isRevoked(token)
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
+                // Refresh token chỉ dùng cho /api/auth/refresh, không được thay access token
+                if (jwtService.isRefreshToken(token)) {
+                    chain.doFilter(request, response);
+                    return;
+                }
                 String username = jwtService.extractUsername(token);
                 UserDetails user = userDetailsService.loadUserByUsername(username);
                 if (user.isEnabled()) {

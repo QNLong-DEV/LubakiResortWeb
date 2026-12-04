@@ -1,6 +1,12 @@
 import axios from 'axios';
 import { API_URL } from '../api/client';
-import { getAccessToken, setAccessToken, setUnauthorizedHandler } from '../../shared/httpAuth';
+import {
+    getAccessToken,
+    refreshAccessToken,
+    setAccessToken,
+    setSessionRefreshedHandler,
+    setUnauthorizedHandler,
+} from '../../shared/httpAuth';
 import { disconnectChat } from '../../shared/chatSocket';
 import { createLocalStore } from './localStore';
 
@@ -11,9 +17,8 @@ const sessionStore = createLocalStore('lubaki_session', null, sessionStorage);
 
 export const useCurrentUser = sessionStore.useValue;
 export const logout = () => {
-    if (getAccessToken()) {
-        axios.post(`${API_URL}/auth/logout`).catch(() => {});
-    }
+    // Luôn gọi logout để backend xóa cookie refresh token, kể cả khi access token đã hết hạn
+    axios.post(`${API_URL}/auth/logout`, null, { withCredentials: true }).catch(() => {});
     disconnectChat();
     setAccessToken(null);
     sessionStore.set(null);
@@ -26,13 +31,33 @@ export const getDisplayName = (user) =>
     [user.firstName, user.lastName].filter(Boolean).join(' ') || user.userName;
 
 // Token reCAPTCHA gửi trong header, backend (RecaptchaService) kiểm tra với Google trước khi xử lý
-const captchaHeaders = (captchaToken) => ({ headers: { 'X-Recaptcha-Token': captchaToken ?? '' } });
+// withCredentials để trình duyệt nhận cookie refresh token (HttpOnly) backend trả về
+const captchaHeaders = (captchaToken) => ({
+    headers: { 'X-Recaptcha-Token': captchaToken ?? '' },
+    withCredentials: true,
+});
 
 const saveAuthSession = (data) => {
     const { accessToken, tokenType, expiresIn, ...user } = data;
     setAccessToken(accessToken);
     sessionStore.set(user);
     return user;
+};
+
+setSessionRefreshedHandler(saveAuthSession);
+
+/**
+ * Khôi phục phiên khi mở trang: tab mới hoặc mở lại trình duyệt chưa có access token
+ * thì dùng cookie refresh token để xin lại. Không có cookie (chưa đăng nhập) thì bỏ qua.
+ */
+export const restoreSession = async () => {
+    if (getAccessToken() && sessionStore.get()) return;
+    try {
+        await refreshAccessToken();
+    } catch {
+        setAccessToken(null);
+        sessionStore.set(null);
+    }
 };
 
 export const login = async (userName, passWord, captchaToken) => {

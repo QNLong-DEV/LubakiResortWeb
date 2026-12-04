@@ -4,7 +4,7 @@ import { register } from '../utils/authStore';
 import { getErrorMessage } from '../api/client';
 import RecaptchaBox from './RecaptchaBox';
 import { EyeIcon } from './common/Icons';
-import { PASSWORD_MESSAGE, PASSWORD_PATTERN } from '../utils/validators';
+import { PASSWORD_MESSAGE, PASSWORD_PATTERN, PHONE_MESSAGE, PHONE_PATTERN, normalizePhone } from '../utils/validators';
 import '../styles/SignupForm.css';
 
 const emptyForm = {
@@ -40,6 +40,10 @@ const SignupForm = () => {
         if (required.some((value) => !value.trim())) {
             return 'Vui lòng nhập đủ họ, tên, tên tài khoản, số điện thoại và email.';
         }
+        // Khớp với RegisterRequest.phone (PhonePolicy) ở backend
+        if (!PHONE_PATTERN.test(normalizePhone(form.phone))) {
+            return PHONE_MESSAGE;
+        }
         // Khớp với PasswordPolicy của backend (tài liệu mục 2.3.2): từ 9 đến 100 ký tự,
         // có chữ hoa, chữ thường, chữ số và ký tự đặc biệt
         if (!PASSWORD_PATTERN.test(form.password)) {
@@ -68,7 +72,7 @@ const SignupForm = () => {
                 passWord: form.password,
                 firstName: form.firstName.trim(),
                 lastName: form.lastName.trim(),
-                phone: form.phone.trim(),
+                phone: normalizePhone(form.phone),
                 email: form.email.trim(),
                 dateBorn: form.dateBorn || null,
                 gender: form.gender || null,

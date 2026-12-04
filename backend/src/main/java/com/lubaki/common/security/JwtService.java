@@ -12,18 +12,25 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
 public class JwtService {
 
+    private static final String TYPE_CLAIM = "type";
+    private static final String REFRESH_TYPE = "refresh";
+
     private final SecretKey key;
     private final long expirationMs;
+    private final long refreshExpirationMs;
 
     public JwtService(@Value("${app.jwt.secret}") String secret,
-                      @Value("${app.jwt.expiration-ms}") long expirationMs) {
+                      @Value("${app.jwt.expiration-ms}") long expirationMs,
+                      @Value("${app.jwt.refresh-expiration-ms:604800000}") long refreshExpirationMs) {
         this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
         this.expirationMs = expirationMs;
+        this.refreshExpirationMs = refreshExpirationMs;
     }
 
     public String generateToken(UserDetails user) {
@@ -53,6 +60,27 @@ public class JwtService {
         return builder.compact();
     }
 
+    /**
+     * Refresh token: chỉ dùng để xin access token mới qua /api/auth/refresh,
+     * được gửi trong cookie HttpOnly nên JavaScript phía trình duyệt không đọc được.
+     */
+    public String generateRefreshToken(Integer accountId, String username) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(username)
+                .claim("accountId", accountId)
+                .claim(TYPE_CLAIM, REFRESH_TYPE)
+                .id(UUID.randomUUID().toString())
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + refreshExpirationMs))
+                .signWith(key)
+                .compact();
+    }
+
+    public boolean isRefreshToken(String token) throws JwtException {
+        return REFRESH_TYPE.equals(parseClaims(token).get(TYPE_CLAIM, String.class));
+    }
+
     public String extractUsername(String token) throws JwtException {
         return parseClaims(token).getSubject();
     }
@@ -75,5 +103,9 @@ public class JwtService {
 
     public long getExpirationSeconds() {
         return expirationMs / 1000;
+    }
+
+    public long getRefreshExpirationSeconds() {
+        return refreshExpirationMs / 1000;
     }
 }
