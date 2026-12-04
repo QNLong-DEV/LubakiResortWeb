@@ -18,6 +18,8 @@ public class RegisterRequest {
 
     private String firstName;
     private String lastName;
+
+    @Pattern(regexp = PhonePolicy.REGEX, message = PhonePolicy.MESSAGE)
     private String phone;
     private String email;
     private LocalDate dateBorn;
@@ -38,7 +40,7 @@ public class RegisterRequest {
     public void setLastName(String lastName) { this.lastName = lastName; }
 
     public String getPhone() { return phone; }
-    public void setPhone(String phone) { this.phone = phone; }
+    public void setPhone(String phone) { this.phone = PhonePolicy.normalize(phone); }
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }

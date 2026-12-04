@@ -220,4 +220,42 @@ public class SecurityJwtIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void refreshCookieRestoresSessionAndLogoutRevokesIt() throws Exception {
+        String body = objectMapper.writeValueAsString(Map.of(
+                "userName", "jwt_customer_1",
+                "passWord", "Test@12345"
+        ));
+        var loginRes = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andReturn().getResponse();
+        jakarta.servlet.http.Cookie refresh = loginRes.getCookie("lubaki_refresh");
+        assertNotNull(refresh);
+        assertTrue(refresh.isHttpOnly());
+        assertEquals("/api/auth", refresh.getPath());
+
+        // Refresh token không được dùng như access token
+        mockMvc.perform(get("/api/auth/profile/" + customer.getId())
+                        .header("Authorization", "Bearer " + refresh.getValue()))
+                .andExpect(status().isUnauthorized());
+
+        String refreshRes = mockMvc.perform(post("/api/auth/refresh").cookie(refresh))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userName").value("jwt_customer_1"))
+                .andReturn().getResponse().getContentAsString();
+        String newAccess = objectMapper.readTree(refreshRes).get("accessToken").asText();
+        mockMvc.perform(get("/api/auth/profile/" + customer.getId())
+                        .header("Authorization", "Bearer " + newAccess))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/auth/logout").cookie(refresh))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/refresh").cookie(refresh))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/refresh"))
+                .andExpect(status().isUnauthorized());
+    }
 }

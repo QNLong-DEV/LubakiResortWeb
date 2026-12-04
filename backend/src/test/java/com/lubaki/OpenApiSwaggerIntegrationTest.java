@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "recaptcha.enabled=false")
 @AutoConfigureMockMvc
 public class OpenApiSwaggerIntegrationTest {
-
+//http://localhost:8080/swagger-ui/index.html
     @Autowired
     private MockMvc mockMvc;
 

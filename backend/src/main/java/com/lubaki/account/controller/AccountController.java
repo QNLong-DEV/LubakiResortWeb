@@ -2,6 +2,7 @@ package com.lubaki.account.controller;
 
 
 import com.lubaki.common.security.CustomUserDetails;
+import com.lubaki.common.security.CustomUserDetailsService;
 import com.lubaki.common.security.JwtService;
 import com.lubaki.common.security.LoginAttemptService;
 import com.lubaki.common.security.SecurityUtils;
@@ -11,7 +12,10 @@ import com.lubaki.account.service.RecaptchaService;
 import io.jsonwebtoken.JwtException;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -20,6 +24,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -32,7 +37,7 @@ import com.lubaki.account.dto.UploadProfileRequest;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = "http://localhost:5173", allowCredentials = "true")
 @Tag(name = "01. Auth & Profile", description = "Đăng ký, đăng nhập JWT, đăng xuất, xem/cập nhật hồ sơ và đổi mật khẩu")
 public class AccountController {
 
@@ -42,19 +47,29 @@ public class AccountController {
     private final JwtService jwtService;
     private final LoginAttemptService loginAttemptService;
     private final TokenBlacklistService tokenBlacklistService;
+    private final CustomUserDetailsService userDetailsService;
+    private final boolean refreshCookieSecure;
+
+    /** Cookie HttpOnly giữ refresh token, chỉ gửi kèm các request tới /api/auth */
+    public static final String REFRESH_COOKIE = "lubaki_refresh";
+    private static final String REFRESH_COOKIE_PATH = "/api/auth";
 
     public AccountController(AccountService accountService,
                              RecaptchaService recaptchaService,
                              AuthenticationManager authenticationManager,
                              JwtService jwtService,
                              LoginAttemptService loginAttemptService,
-                             TokenBlacklistService tokenBlacklistService) {
+                             TokenBlacklistService tokenBlacklistService,
+                             CustomUserDetailsService userDetailsService,
+                             @Value("${app.jwt.refresh-cookie-secure:false}") boolean refreshCookieSecure) {
         this.accountService = accountService;
         this.recaptchaService = recaptchaService;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.loginAttemptService = loginAttemptService;
         this.tokenBlacklistService = tokenBlacklistService;
+        this.userDetailsService = userDetailsService;
+        this.refreshCookieSecure = refreshCookieSecure;
     }
 
     @PostMapping("/register")
@@ -68,7 +83,9 @@ public class AccountController {
                 response.getRole().name()
         );
         attachToken(response, token);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .header(HttpHeaders.SET_COOKIE, refreshCookie(response.getAccountID(), response.getUserName()))
+                .body(response);
     }
 
     @PostMapping("/login")
@@ -87,7 +104,9 @@ public class AccountController {
             CustomUserDetails principal = (CustomUserDetails) auth.getPrincipal();
             AccountResponse response = AccountResponse.fromEntity(principal.getAccount());
             attachToken(response, jwtService.generateToken(principal));
-            return ResponseEntity.ok(response);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.SET_COOKIE, refreshCookie(principal.getAccountId(), principal.getUsername()))
+                    .body(response);
         } catch (DisabledException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("message", "Tài khoản đang bị khóa hoặc ngưng hoạt động"));
@@ -103,21 +122,83 @@ public class AccountController {
         }
     }
 
-    /** BM-05: Hủy hiệu lực JWT hiện tại khi người dùng đăng xuất. */
+    /**
+     * Cấp access token mới từ refresh token trong cookie HttpOnly.
+     * Frontend gọi khi mở lại trang (khôi phục phiên) hoặc khi access token hết hạn (401).
+     */
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refresh(
+            @CookieValue(value = REFRESH_COOKIE, required = false) String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank() || tokenBlacklistService.isRevoked(refreshToken)) {
+            return unauthorizedRefresh();
+        }
+        try {
+            if (!jwtService.isRefreshToken(refreshToken)) {
+                return unauthorizedRefresh();
+            }
+            CustomUserDetails principal =
+                    (CustomUserDetails) userDetailsService.loadUserByUsername(jwtService.extractUsername(refreshToken));
+            if (!principal.isEnabled()) {
+                return unauthorizedRefresh();
+            }
+            AccountResponse response = AccountResponse.fromEntity(principal.getAccount());
+            attachToken(response, jwtService.generateToken(principal));
+            // Gia hạn cookie mỗi lần refresh: người dùng còn hoạt động thì không bị đăng xuất
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.SET_COOKIE, refreshCookie(principal.getAccountId(), principal.getUsername()))
+                    .body(response);
+        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
+            return unauthorizedRefresh();
+        }
+    }
+
+    /** BM-05: Hủy hiệu lực JWT hiện tại và refresh token khi người dùng đăng xuất. */
     @PostMapping("/logout")
     public ResponseEntity<Map<String, String>> logout(
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @CookieValue(value = REFRESH_COOKIE, required = false) String refreshToken) {
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7).trim();
-            if (!token.isEmpty()) {
-                try {
-                    tokenBlacklistService.revoke(token, jwtService.extractExpiration(token));
-                } catch (JwtException ignored) {
-                    // Token đã hết hạn hoặc không hợp lệ thì coi như đã đăng xuất
-                }
-            }
+            revokeQuietly(authHeader.substring(7).trim());
         }
-        return ResponseEntity.ok(Map.of("message", "Đăng xuất thành công"));
+        revokeQuietly(refreshToken);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, clearRefreshCookie())
+                .body(Map.of("message", "Đăng xuất thành công"));
+    }
+
+    private void revokeQuietly(String token) {
+        if (token == null || token.isEmpty()) return;
+        try {
+            tokenBlacklistService.revoke(token, jwtService.extractExpiration(token));
+        } catch (JwtException | IllegalArgumentException ignored) {
+            // Token đã hết hạn hoặc không hợp lệ thì coi như đã đăng xuất
+        }
+    }
+
+    private ResponseEntity<Map<String, String>> unauthorizedRefresh() {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.SET_COOKIE, clearRefreshCookie())
+                .body(Map.of("message", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"));
+    }
+
+    private String refreshCookie(Integer accountId, String username) {
+        return buildRefreshCookie(jwtService.generateRefreshToken(accountId, username),
+                jwtService.getRefreshExpirationSeconds());
+    }
+
+    private String clearRefreshCookie() {
+        return buildRefreshCookie("", 0);
+    }
+
+    private String buildRefreshCookie(String value, long maxAgeSeconds) {
+        return ResponseCookie.from(REFRESH_COOKIE, value)
+                .httpOnly(true)
+                .secure(refreshCookieSecure)
+                .sameSite("Lax")
+                .path(REFRESH_COOKIE_PATH)
+                .maxAge(maxAgeSeconds)
+                .build()
+                .toString();
     }
 
     @PostMapping("/change-password/{id}")
