@@ -21,7 +21,8 @@ public class OpenApiSwaggerIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
-
+    // http://localhost:8080/swagger-ui/index.html
+    // mvn test -Dtest=OpenApiSwaggerIntegrationTest
     @Test
     void openApiDocsAndSwaggerUi_areAccessibleWithoutAuth_andContainSecurityScheme() throws Exception {
         String apiDocsJson = mockMvc.perform(get("/v3/api-docs"))

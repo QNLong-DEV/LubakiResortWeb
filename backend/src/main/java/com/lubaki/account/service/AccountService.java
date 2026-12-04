@@ -11,6 +11,7 @@ import com.lubaki.account.dto.UploadProfileRequest;
 
 public interface AccountService {
     AccountResponse register(RegisterRequest request);
+    AccountResponse createManagerAccount(RegisterRequest request);
     AccountResponse login(LoginRequest request);
     void changePassword(Integer accountId, ChangePasswordRequest request);
     AccountResponse getById(Integer id);

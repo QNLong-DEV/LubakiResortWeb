@@ -50,6 +50,28 @@ const EMPTY_PASSWORD_FORM: PasswordFormState = {
   confirmPassword: '',
 };
 
+interface CreateManagerFormState {
+  userName: string;
+  passWord: string;
+  confirmPassword: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  gender: string;
+}
+
+const EMPTY_CREATE_MANAGER_FORM: CreateManagerFormState = {
+  userName: '',
+  passWord: '',
+  confirmPassword: '',
+  firstName: '',
+  lastName: '',
+  email: '',
+  phone: '',
+  gender: 'MALE',
+};
+
 // Ghép ngày sinh thành yyyy-MM-dd; trả về null nếu ngày không tồn tại (vd 31/02) hoặc ở tương lai
 function toDateBorn(year: string, month: string, day: string): string | null {
   const date = new Date(Number(year), Number(month) - 1, Number(day));
@@ -131,6 +153,28 @@ function formatCreatedAt(value?: string | null): string {
   });
 }
 
+function validateCreateManager(form: CreateManagerFormState): string {
+  if (!form.userName.trim()) {
+    return 'Vui lòng nhập tên đăng nhập.';
+  }
+  if (!form.firstName.trim() || !form.lastName.trim()) {
+    return 'Vui lòng nhập đủ họ và tên.';
+  }
+  if (!form.email.trim() || !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+    return 'Email không đúng định dạng.';
+  }
+  if (form.phone.trim() && !/^0\d{9}$/.test(form.phone.trim())) {
+    return 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.';
+  }
+  if (!PASSWORD_PATTERN.test(form.passWord)) {
+    return 'Mật khẩu phải có từ 9 đến 100 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.';
+  }
+  if (form.passWord !== form.confirmPassword) {
+    return 'Mật khẩu nhập lại không khớp.';
+  }
+  return '';
+}
+
 function PasswordField({
   id,
   label,
@@ -141,7 +185,7 @@ function PasswordField({
   onToggle,
   autoComplete,
 }: {
-  id: keyof PasswordFormState;
+  id: string;
   label: string;
   placeholder: string;
   value: string;
@@ -197,6 +241,12 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
   const [captchaToken, setCaptchaToken] = useState('');
   const captchaRef = useRef<{ reset: () => void } | null>(null);
 
+  // State cho modal tạo tài khoản quản lý
+  const [showCreateMgrModal, setShowCreateMgrModal] = useState(false);
+  const [createMgrForm, setCreateMgrForm] = useState<CreateManagerFormState>(EMPTY_CREATE_MANAGER_FORM);
+  const [createMgrError, setCreateMgrError] = useState('');
+  const [creatingMgr, setCreatingMgr] = useState(false);
+
   // Đồng bộ form khi tài khoản được tải lại từ backend
   useEffect(() => {
     setFormData(buildInitialForm(account));
@@ -250,6 +300,54 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
     setPwdError('');
     setCaptchaToken('');
     captchaRef.current?.reset();
+  };
+
+  const openCreateManagerModal = () => {
+    setCreateMgrForm(EMPTY_CREATE_MANAGER_FORM);
+    setCreateMgrError('');
+    setShowCreateMgrModal(true);
+  };
+
+  const closeCreateManagerModal = () => {
+    if (creatingMgr) return;
+    setShowCreateMgrModal(false);
+    setCreateMgrForm(EMPTY_CREATE_MANAGER_FORM);
+    setCreateMgrError('');
+  };
+
+  const handleCreateMgrChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setCreateMgrForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmitCreateManager = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const error = validateCreateManager(createMgrForm);
+    if (error) {
+      setCreateMgrError(error);
+      return;
+    }
+
+    setCreatingMgr(true);
+    setCreateMgrError('');
+    try {
+      await axios.post(`${API_URL}/manager/profile/managers`, {
+        userName: createMgrForm.userName.trim(),
+        passWord: createMgrForm.passWord,
+        firstName: createMgrForm.firstName.trim(),
+        lastName: createMgrForm.lastName.trim(),
+        email: createMgrForm.email.trim(),
+        phone: createMgrForm.phone.trim() || null,
+        gender: createMgrForm.gender || 'MALE',
+      });
+      setShowCreateMgrModal(false);
+      setCreateMgrForm(EMPTY_CREATE_MANAGER_FORM);
+      toast(`Đã tạo tài khoản quản lý "${createMgrForm.userName.trim()}"`);
+    } catch (err) {
+      setCreateMgrError(getErrorMessage(err, 'Không thể tạo tài khoản quản lý, vui lòng thử lại.'));
+    } finally {
+      setCreatingMgr(false);
+    }
   };
 
   // Tải ảnh đại diện
@@ -579,6 +677,9 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
               <Button tone="secondary" onClick={openPasswordModal}>
                 Đổi mật khẩu
               </Button>
+              <Button tone="secondary" icon="plus" onClick={openCreateManagerModal}>
+                Thêm tài khoản quản lý
+              </Button>
               {saveNote && (
                 <p className={`admin-profile-note ${saveNote.type}`} role="status">
                   {saveNote.text}
@@ -679,6 +780,153 @@ export function ProfileScreen({ account, onAccountUpdated, toast }: ProfileScree
                 </Button>
                 <Button type="submit" tone="primary" disabled={savingPwd}>
                   {savingPwd ? 'Đang xử lý...' : 'Xác nhận'}
+                </Button>
+              </footer>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Tạo tài khoản quản lý */}
+      {showCreateMgrModal && (
+        <div className="overlay" onClick={closeCreateManagerModal}>
+          <div
+            className="modal admin-pwd-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header>
+              <div>
+                <p>QUẢN TRỊ HỆ THỐNG</p>
+                <h2>Thêm tài khoản quản lý</h2>
+              </div>
+              <button
+                type="button"
+                className="close"
+                onClick={closeCreateManagerModal}
+                aria-label="Đóng"
+              >
+                ×
+              </button>
+            </header>
+
+            <form onSubmit={handleSubmitCreateManager}>
+              <div className="admin-pwd-modal-body">
+                <div className="admin-profile-field">
+                  <label htmlFor="mgrUserName">Tên đăng nhập</label>
+                  <input
+                    type="text"
+                    id="mgrUserName"
+                    name="userName"
+                    placeholder="Ví dụ: manager2"
+                    value={createMgrForm.userName}
+                    onChange={handleCreateMgrChange}
+                    autoComplete="username"
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <div className="admin-profile-field">
+                    <label htmlFor="mgrFirstName">Họ</label>
+                    <input
+                      type="text"
+                      id="mgrFirstName"
+                      name="firstName"
+                      placeholder="Nguyễn"
+                      value={createMgrForm.firstName}
+                      onChange={handleCreateMgrChange}
+                    />
+                  </div>
+                  <div className="admin-profile-field">
+                    <label htmlFor="mgrLastName">Tên</label>
+                    <input
+                      type="text"
+                      id="mgrLastName"
+                      name="lastName"
+                      placeholder="Văn A"
+                      value={createMgrForm.lastName}
+                      onChange={handleCreateMgrChange}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <div className="admin-profile-field">
+                    <label htmlFor="mgrEmail">Email</label>
+                    <input
+                      type="email"
+                      id="mgrEmail"
+                      name="email"
+                      placeholder="manager@lubaki.vn"
+                      value={createMgrForm.email}
+                      onChange={handleCreateMgrChange}
+                    />
+                  </div>
+                  <div className="admin-profile-field">
+                    <label htmlFor="mgrPhone">Số điện thoại</label>
+                    <input
+                      type="tel"
+                      id="mgrPhone"
+                      name="phone"
+                      placeholder="09xxxxxxxx"
+                      value={createMgrForm.phone}
+                      onChange={handleCreateMgrChange}
+                    />
+                  </div>
+                </div>
+
+                <div className="admin-profile-field">
+                  <label htmlFor="mgrGender">Giới tính</label>
+                  <select
+                    id="mgrGender"
+                    name="gender"
+                    value={createMgrForm.gender}
+                    onChange={handleCreateMgrChange}
+                  >
+                    <option value="MALE">Nam</option>
+                    <option value="FEMALE">Nữ</option>
+                    <option value="OTHER">Khác</option>
+                  </select>
+                </div>
+
+                <PasswordField
+                  id="passWord"
+                  label="Mật khẩu"
+                  placeholder="Nhập mật khẩu"
+                  value={createMgrForm.passWord}
+                  onChange={handleCreateMgrChange}
+                  visible={Boolean(visiblePasswords.mgrPassWord)}
+                  onToggle={() => togglePassword('mgrPassWord')}
+                  autoComplete="new-password"
+                />
+
+                <PasswordField
+                  id="confirmPassword"
+                  label="Nhập lại mật khẩu"
+                  placeholder="Nhập lại mật khẩu"
+                  value={createMgrForm.confirmPassword}
+                  onChange={handleCreateMgrChange}
+                  visible={Boolean(visiblePasswords.mgrConfirmPassword)}
+                  onToggle={() => togglePassword('mgrConfirmPassword')}
+                  autoComplete="new-password"
+                />
+
+                <small className="admin-pwd-hint">
+                  Mật khẩu từ 9–100 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.
+                </small>
+
+                {createMgrError && (
+                  <p className="admin-profile-note error" role="alert">
+                    {createMgrError}
+                  </p>
+                )}
+              </div>
+
+              <footer>
+                <Button tone="secondary" onClick={closeCreateManagerModal} disabled={creatingMgr}>
+                  Hủy
+                </Button>
+                <Button type="submit" tone="primary" disabled={creatingMgr}>
+                  {creatingMgr ? 'Đang tạo...' : 'Tạo tài khoản'}
                 </Button>
               </footer>
             </form>

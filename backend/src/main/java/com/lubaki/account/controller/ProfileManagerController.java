@@ -2,6 +2,7 @@ package com.lubaki.account.controller;
 
 import com.lubaki.account.dto.AccountResponse;
 import com.lubaki.account.dto.ChangePasswordRequest;
+import com.lubaki.account.dto.RegisterRequest;
 import com.lubaki.account.dto.UploadProfileRequest;
 import com.lubaki.account.enums.AccountRole;
 import com.lubaki.common.security.CustomUserDetails;
@@ -71,6 +72,24 @@ public class ProfileManagerController {
                 "Đã cập nhật mật khẩu mới"
         );
         return ResponseEntity.ok(Map.of("message", "Đổi mật khẩu thành công"));
+    }
+
+    @PostMapping("/managers")
+    public ResponseEntity<AccountResponse> createManagerAccount(
+            @Valid @RequestBody RegisterRequest request,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        if (principal == null || principal.getRole() != AccountRole.MANAGER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ quản lý mới có quyền tạo tài khoản quản lý.");
+        }
+        AccountResponse created = accountService.createManagerAccount(request);
+        activityLogManagerService.record(
+                "Tạo tài khoản quản lý",
+                "Tài khoản #" + created.getAccountID(),
+                "Quản lý #" + principal.getAccountId() + " tạo tài khoản quản lý mới: " + created.getUserName(),
+                null,
+                formatProfileSummary(created)
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     private String formatProfileSummary(AccountResponse acc) {

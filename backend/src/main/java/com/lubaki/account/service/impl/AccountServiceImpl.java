@@ -47,24 +47,34 @@ public class AccountServiceImpl implements AccountService {
     @Override
     @Transactional
     public AccountResponse register(RegisterRequest request) {
+        return createAccountWithRole(request, AccountRole.CUSTOMER);
+    }
+
+    @Override
+    @Transactional
+    public AccountResponse createManagerAccount(RegisterRequest request) {
+        return createAccountWithRole(request, AccountRole.MANAGER);
+    }
+
+    private AccountResponse createAccountWithRole(RegisterRequest request, AccountRole role) {
         if (accountRepository.existsByUserName(request.getUserName())) {
-            throw new IllegalArgumentException("Tên đăng nhập đã tồn tại: " + request.getUserName());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tên đăng nhập đã tồn tại: " + request.getUserName());
         }
         if (request.getEmail() != null && !request.getEmail().isBlank()
-                && accountRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email đã được sử dụng: " + request.getEmail());
+                && accountRepository.existsByEmail(request.getEmail().trim())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email đã được sử dụng: " + request.getEmail());
         }
 
         Account account = new Account();
-        account.setUserName(request.getUserName());
+        account.setUserName(request.getUserName().trim());
         // Mật khẩu được băm bằng BCryptPasswordEncoder trước khi lưu database
         account.setPassWord(passwordEncoder.encode(request.getPassWord()));
-        account.setRole(AccountRole.CUSTOMER);
+        account.setRole(role);
         account.setStatus(AccountStatus.ACTIVE);
         account.setFirstName(request.getFirstName());
         account.setLastName(request.getLastName());
         account.setPhone(request.getPhone());
-        account.setEmail(request.getEmail());
+        account.setEmail(request.getEmail() != null ? request.getEmail().trim() : null);
         account.setDateBorn(request.getDateBorn());
         account.setGender(request.getGender());
 
