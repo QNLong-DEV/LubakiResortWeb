@@ -1,5 +1,6 @@
 import { BookingDetailDTO, BookingServiceItem, ExtraFeeItem, InvoiceItem } from '../types';
 import { getFeeTypeLabel } from '../../shared/feeTypes';
+import { BOOKING_STATUS, statusMeta } from '../statuses';
 import { Button } from './UI';
 
 interface InvoicePrintModalProps {
@@ -41,6 +42,9 @@ export function InvoicePrintModal({ detail, extraFees, invoices = [], services =
             </div>
             <div style={{ textAlign: 'right' }}>
               <b>Mã đơn: #{detail.bookingID}</b>
+              <div style={{ fontSize: 12, color: '#334155' }}>
+                Trạng thái: <b>{statusMeta(BOOKING_STATUS, detail.bookingStatus).label}</b>
+              </div>
               <div style={{ fontSize: 12, color: '#64748b' }}>Ngày in: {new Date().toLocaleString('vi-VN')}</div>
             </div>
           </div>

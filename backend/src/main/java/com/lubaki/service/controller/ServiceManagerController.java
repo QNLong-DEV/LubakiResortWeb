@@ -1,10 +1,11 @@
-package com.lubaki.amenity.controller;
+package com.lubaki.service.controller;
 
-import com.lubaki.amenity.dto.ServiceDTO;
-import com.lubaki.amenity.entity.ServiceEntity;
-import com.lubaki.amenity.entity.TypeOfService;
-import com.lubaki.amenity.service.ServiceManagerService;
+import com.lubaki.service.dto.ServiceDTO;
+import com.lubaki.service.entity.ServiceEntity;
+import com.lubaki.service.entity.TypeOfService;
+import com.lubaki.service.service.ServiceManagerService;
 import com.lubaki.common.util.ImageUploadHelper;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,7 @@ import java.util.Map;
 @RequestMapping("/api/manager/services")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "14. Manager - Services", description = "Quản lý dịch vụ bổ sung và nhóm dịch vụ")
 public class ServiceManagerController {
     private final ServiceManagerService serviceManagerService;
 

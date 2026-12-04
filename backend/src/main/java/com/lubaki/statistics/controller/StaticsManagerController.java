@@ -1,14 +1,15 @@
 package com.lubaki.statistics.controller;
 
-import com.lubaki.ai.dto.AiReportInsightResponse;
-import com.lubaki.ai.service.ReportAiService;
-
 import com.lubaki.account.entity.Account;
 import com.lubaki.account.repository.AccountRepository;
-import com.lubaki.common.security.CustomUserDetails;
-import com.lubaki.notification.service.EmailService;
 import com.lubaki.activitylog.service.ActivityLogManagerService;
+import com.lubaki.ai.dto.AiReportInsightResponse;
+import com.lubaki.ai.service.ReportAiService;
+import com.lubaki.common.security.CustomUserDetails;
+import com.lubaki.notification.mail.ReportMailComposer;
+import com.lubaki.notification.service.EmailService;
 import com.lubaki.statistics.service.StaticsManagerService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -34,12 +35,14 @@ import com.lubaki.statistics.dto.VoucherStatDTO;
 @RestController
 @RequestMapping("/api/manager/statics")
 @CrossOrigin(origins = "http://localhost:5173")
+@Tag(name = "10. Manager - Dashboard & Statistics", description = "Dashboard tổng quan, thống kê doanh thu, đánh giá, voucher và xuất báo cáo")
 public class StaticsManagerController {
     private final StaticsManagerService staticsManagerService;
     private final ReportAiService reportAiService;
     private final EmailService emailService;
     private final AccountRepository accountRepository;
     private final ActivityLogManagerService activityLogManagerService;
+    private final ReportMailComposer reportMailComposer;
 
     @Autowired
     public StaticsManagerController(
@@ -47,12 +50,14 @@ public class StaticsManagerController {
             ReportAiService reportAiService,
             EmailService emailService,
             AccountRepository accountRepository,
-            ActivityLogManagerService activityLogManagerService) {
+            ActivityLogManagerService activityLogManagerService,
+            ReportMailComposer reportMailComposer) {
         this.staticsManagerService = staticsManagerService;
         this.reportAiService = reportAiService;
         this.emailService = emailService;
         this.accountRepository = accountRepository;
         this.activityLogManagerService = activityLogManagerService;
+        this.reportMailComposer = reportMailComposer;
     }
 
     public StaticsManagerController(
@@ -60,7 +65,7 @@ public class StaticsManagerController {
             EmailService emailService,
             AccountRepository accountRepository,
             ActivityLogManagerService activityLogManagerService) {
-        this(staticsManagerService, null, emailService, accountRepository, activityLogManagerService);
+        this(staticsManagerService, null, emailService, accountRepository, activityLogManagerService, null);
     }
 
     @GetMapping
@@ -203,7 +208,10 @@ public class StaticsManagerController {
             @RequestParam("period") String period,
             @RequestParam("selectedDate") String selectedDate,
             @RequestParam(value = "recipientEmail", required = false) String recipientEmail,
+            @RequestParam(value = "subject", required = false) String customSubject,
+            @RequestParam(value = "note", required = false) String note,
             @RequestParam(value = "summary", required = false) String summary,
+            @RequestParam(value = "reportData", required = false) String reportData,
             @RequestParam(value = "file", required = false) MultipartFile file,
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
@@ -246,13 +254,23 @@ public class StaticsManagerController {
         }
 
         String periodLabel = formatPeriodLabel(period, selectedDate);
-        String subject = String.format("[Lubaki Resort] Báo cáo thống kê %s", periodLabel);
-        String body = String.format(
-                "Kính gửi %s,%n%nĐính kèm là báo cáo thống kê hoạt động Lubaki Resort (%s).%n%n%s%n%nTrân trọng,%nHệ thống Lubaki Resort",
-                managerName,
-                periodLabel,
-                summary != null ? summary : ""
-        );
+        String subject = (customSubject != null && !customSubject.isBlank())
+                ? customSubject.trim()
+                : String.format("[Lubaki Resort] Báo cáo thống kê %s", periodLabel);
+
+        String body;
+        if (reportMailComposer != null) {
+            body = reportMailComposer.composeHtml(managerName, periodLabel, note, summary, reportData, attachmentName);
+        } else {
+            String noteLine = (note != null && !note.isBlank()) ? "Lời nhắn: " + note.trim() + "\n\n" : "";
+            body = String.format(
+                    "Kính gửi %s,%n%nĐính kèm là báo cáo thống kê hoạt động Lubaki Resort (%s).%n%n%s%s%n%nTrân trọng,%nHệ thống Lubaki Resort",
+                    managerName,
+                    periodLabel,
+                    noteLine,
+                    summary != null ? summary : ""
+            );
+        }
 
         emailService.sendReportEmail(toEmail, managerName, subject, body, attachmentBytes, attachmentName);
         activityLogManagerService.record(
@@ -267,6 +285,17 @@ public class StaticsManagerController {
                 "email", toEmail,
                 "message", "Đã gửi báo cáo tới email " + toEmail
         ));
+    }
+
+    public ResponseEntity<Map<String, String>> sendReportByEmail(
+            String period,
+            String selectedDate,
+            String recipientEmail,
+            String summary,
+            MultipartFile file,
+            CustomUserDetails principal
+    ) {
+        return sendReportByEmail(period, selectedDate, recipientEmail, null, null, summary, null, file, principal);
     }
 
     /** Ghi nhật ký khi quản lý xuất file báo cáo Excel hoặc PDF (UC58) */

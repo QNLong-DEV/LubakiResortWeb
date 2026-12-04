@@ -19,7 +19,7 @@ import com.lubaki.booking.repository.BookingRepository;
 import com.lubaki.chat.repository.ChatMessageRepository;
 import com.lubaki.chat.repository.ConversationRepository;
 import com.lubaki.room.repository.RoomRepository;
-import com.lubaki.amenity.repository.ServiceRepository;
+import com.lubaki.service.repository.ServiceRepository;
 import com.lubaki.voucher.repository.VoucherRepository;
 import com.lubaki.common.security.CustomUserDetails;
 import org.junit.jupiter.api.BeforeEach;

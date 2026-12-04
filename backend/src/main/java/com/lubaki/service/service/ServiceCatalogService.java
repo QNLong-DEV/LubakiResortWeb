@@ -1,6 +1,6 @@
-package com.lubaki.amenity.service;
+package com.lubaki.service.service;
 
-import com.lubaki.amenity.dto.CustomerServiceResponse;
+import com.lubaki.service.dto.CustomerServiceResponse;
 
 import java.util.List;
 

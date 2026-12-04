@@ -1,6 +1,6 @@
-package com.lubaki.amenity.entity;
+package com.lubaki.service.entity;
 
-import com.lubaki.amenity.enums.ServiceStatus;
+import com.lubaki.service.enums.ServiceStatus;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;

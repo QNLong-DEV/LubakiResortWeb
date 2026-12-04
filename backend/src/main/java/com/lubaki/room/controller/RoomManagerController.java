@@ -5,6 +5,7 @@ import com.lubaki.room.dto.RoomDetailDTO;
 import com.lubaki.room.entity.Room;
 import com.lubaki.room.service.impl.RoomManagerServiceImpl;
 import com.lubaki.common.util.ImageUploadHelper;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,7 @@ import java.util.Map;
 @RequestMapping("/api/manager/rooms")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "12. Manager - Rooms", description = "Quản lý phòng, loại phòng, tầng và thư viện ảnh phòng")
 public class RoomManagerController {
 
     private final RoomManagerServiceImpl roomManagerService;

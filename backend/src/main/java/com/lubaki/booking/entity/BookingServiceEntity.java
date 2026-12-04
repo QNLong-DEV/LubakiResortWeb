@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import com.lubaki.amenity.entity.ServiceEntity;
+import com.lubaki.service.entity.ServiceEntity;
 
 @Entity
 @Table(name = "BookingServices")

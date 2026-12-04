@@ -650,7 +650,7 @@ export function ReservationDrawer({
               tone="secondary"
               icon="print"
               onClick={() => setShowPrintPreview(true)}
-              disabled={!detail || ['CANCELLED', 'REJECTED', 'EXPIRED'].includes(detail.bookingStatus)}
+              disabled={!detail}
             >
               In hóa đơn
             </Button>

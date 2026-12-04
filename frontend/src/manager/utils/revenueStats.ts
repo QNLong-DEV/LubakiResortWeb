@@ -128,10 +128,18 @@ export function computeDeltaBadge(
         compareLabel,
       };
     }
+    if (current > 0) {
+      return {
+        symbol: '▲',
+        text: `+${formatMoneyVnd(current)}`,
+        direction: 'up',
+        compareLabel,
+      };
+    }
     return {
-      symbol: '●',
-      text: '—',
-      direction: 'neutral',
+      symbol: '▼',
+      text: formatMoneyVnd(current),
+      direction: 'down',
       compareLabel,
     };
   }

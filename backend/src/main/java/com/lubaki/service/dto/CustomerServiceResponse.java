@@ -1,4 +1,4 @@
-package com.lubaki.amenity.dto;
+package com.lubaki.service.dto;
 
 import java.math.BigDecimal;
 
