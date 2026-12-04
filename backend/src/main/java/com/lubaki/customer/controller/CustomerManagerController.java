@@ -1,11 +1,15 @@
 package com.lubaki.customer.controller;
 
+import com.lubaki.account.entity.Account;
 import com.lubaki.account.enums.AccountStatus;
 import com.lubaki.booking.dto.BookingDTO;
+import com.lubaki.customer.dto.CreateCustomerRequest;
 import com.lubaki.customer.dto.CustomerDTO;
-import com.lubaki.account.entity.Account;
 import com.lubaki.customer.service.CustomerManagerService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,6 +20,7 @@ import java.util.Map;
 @RequestMapping("/api/manager/customers")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "13. Manager - Customers", description = "Quản lý tài khoản khách hàng, lịch sử đặt phòng và khóa/mở tài khoản")
 public class CustomerManagerController {
 
     private final CustomerManagerService customerManagerService;
@@ -61,5 +66,12 @@ public class CustomerManagerController {
                 "message", "Cập nhật thông tin khách hàng thành công",
                 "customer", updated
         ));
+    }
+
+    // 6. POST /api/manager/customers: Tạo nhanh tài khoản khách hàng mới tại quầy
+    @PostMapping
+    public ResponseEntity<CustomerDTO> createCustomer(@Valid @RequestBody CreateCustomerRequest request) {
+        CustomerDTO created = customerManagerService.createCustomer(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 }

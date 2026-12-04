@@ -1,14 +1,20 @@
 package com.lubaki.booking.controller;
 
-import com.lubaki.booking.enums.BookingStatus;
 import com.lubaki.booking.dto.BookingCancellationResponse;
 import com.lubaki.booking.dto.BookingDTO;
+import com.lubaki.booking.dto.BookingQuoteRequest;
+import com.lubaki.booking.dto.BookingQuoteResponse;
+import com.lubaki.booking.dto.CreateBookingRequest;
+import com.lubaki.booking.dto.CreateBookingResponse;
 import com.lubaki.booking.dto.CustomerOrderResponse;
 import com.lubaki.booking.dto.NoShowRequest;
-import com.lubaki.common.security.CustomUserDetails;
+import com.lubaki.booking.enums.BookingStatus;
 import com.lubaki.booking.service.BookingCancellationService;
+import com.lubaki.booking.service.BookingQuoteService;
 import com.lubaki.booking.service.BookingService;
+import com.lubaki.common.security.CustomUserDetails;
 import com.lubaki.common.util.ImageUploadHelper;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +27,6 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -29,10 +34,12 @@ import java.util.Map;
 @RequestMapping("/api/manager/bookings")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "11. Manager - Bookings & Details", description = "Quản lý đơn đặt phòng, hóa đơn, phụ phí, no-show và chi tiết giờ nhận/trả")
 public class BookingManagerController {
 
     private final BookingService bookingService;
     private final BookingCancellationService cancellationService;
+    private final BookingQuoteService bookingQuoteService;
 
     @Value("${app.upload-dir:uploads}")
     private String uploadDir;
@@ -149,38 +156,20 @@ public class BookingManagerController {
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("imgUrl", imgUrl));
     }
 
+    @PostMapping("/quote")
+    public BookingQuoteResponse quote(@Valid @RequestBody BookingQuoteRequest request) {
+        return bookingQuoteService.quote(request);
+    }
+
     @PostMapping
-    public ResponseEntity<Map<String, Object>> createBooking(@RequestBody Map<String, Object> body) {
-        Object rawName = body.get("nameOfCustomer");
-        Object rawRoomId = body.get("roomId");
-        Object rawCheckIn = body.get("checkInDate");
-        Object rawCheckOut = body.get("checkOutDate");
-        if (rawName == null || rawName.toString().isBlank() || rawRoomId == null || rawCheckIn == null || rawCheckOut == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập đầy đủ tên khách, phòng và ngày lưu trú.");
-        }
-
-        String name = rawName.toString().trim();
-        String phone = body.get("phoneOfCustomer") != null ? body.get("phoneOfCustomer").toString() : "";
-        String email = body.get("emailOfCustomer") != null ? body.get("emailOfCustomer").toString() : "";
-        Integer roomId;
-        LocalDate checkIn;
-        LocalDate checkOut;
-        Integer people;
-        Integer accountId;
-        try {
-            roomId = Integer.valueOf(rawRoomId.toString());
-            checkIn = LocalDate.parse(rawCheckIn.toString());
-            checkOut = LocalDate.parse(rawCheckOut.toString());
-            people = body.get("amountOfPeople") != null ? Integer.valueOf(body.get("amountOfPeople").toString()) : 2;
-            accountId = body.get("accountId") != null ? Integer.valueOf(body.get("accountId").toString()) : null;
-        } catch (RuntimeException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dữ liệu tạo đặt phòng không đúng định dạng.");
-        }
-
-        Integer bookingId = bookingService.createBooking(
-                name, phone, email, roomId, checkIn, checkOut, people, accountId);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("bookingID", bookingId, "message", "Tạo đặt phòng thành công"));
+    public ResponseEntity<Map<String, Object>> createBooking(@Valid @RequestBody CreateBookingRequest request) {
+        CreateBookingResponse res = bookingService.createBooking(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "bookingID", res.bookingId(),
+                "bookingCode", res.bookingCode(),
+                "total", res.invoiceAmount(),
+                "message", "Tạo đặt phòng thành công"
+        ));
     }
 
     @GetMapping("/createdAt")

@@ -26,6 +26,8 @@ Khi `docker compose ps` thấy 3 container `lubaki-db` (healthy), `lubaki-backen
 | Website | http://localhost:5173 |
 | Trang quản lý | http://localhost:5173/manager |
 | API backend | http://localhost:8080/api/rooms |
+| Swagger / OpenAPI UI | http://localhost:8080/swagger-ui/index.html |
+| OpenAPI JSON spec | http://localhost:8080/v3/api-docs |
 | MariaDB (công cụ như DBeaver) | `localhost:3307`, user `root`, mật khẩu `DB_ROOT_PASSWORD` trong `.env` (mặc định `lubaki_root`) |
 
 Lần chạy đầu, container MariaDB **tự tạo 27 bảng và dữ liệu mẫu** từ `database/schema.sql` và `database/data.sql`.
@@ -150,12 +152,33 @@ npm run dev
 | Email kèm phiếu PDF khi thanh toán, sửa đơn, hủy đơn, trả phòng | `MAIL_HOST=smtp.gmail.com`, `MAIL_USERNAME` (Gmail riêng của project), `MAIL_PASSWORD` (App Password 16 ký tự, cần bật xác minh 2 bước) | Bỏ qua bước gửi email, ghi log; mọi chức năng khác chạy bình thường |
 | Thông tin resort in trên phiếu | `RESORT_NAME`, `RESORT_LEGAL_NAME`, `RESORT_TAX_CODE`, `RESORT_ADDRESS`, `RESORT_PHONE`, `FRONTEND_URL` | Dùng giá trị mẫu có sẵn trong `ResortInfo.java` |
 
-## Kiểm thử
+## Kiểm thử & Tài liệu API
+
+### Automated tests (JUnit + MockMvc)
 
 ```bash
 cd backend
 mvn test
 ```
+
+### Tài liệu API (Swagger / OpenAPI 3)
+
+Khi backend đang chạy tại cổng `8080`:
+- Swagger UI: http://localhost:8080/swagger-ui/index.html
+- OpenAPI JSON: http://localhost:8080/v3/api-docs
+
+Cách thử API có phân quyền trên Swagger UI:
+1. Gọi `POST /api/auth/login` với tài khoản mẫu (`customer1` / `123456` hoặc `manager1` / `123456`).
+2. Sao chép `accessToken` trong kết quả trả về.
+3. Nhấn nút **Authorize** ở góc trên bên phải Swagger UI và dán `accessToken`.
+
+### Postman Collection
+
+File collection đặt tại: `postman/LubakiResort.postman_collection.json`.
+
+- Mở Postman -> **Import** -> chọn `postman/LubakiResort.postman_collection.json`.
+- Dùng **Collection Runner** (chạy từ thư mục `01` đến `06`): request đăng nhập tự động lưu `customerToken` và `managerToken` vào collection variables, đồng thời kiểm thử cả luồng thành công lẫn các trường hợp lỗi (`400`, `401`, `403`, `404`, `409`).
+- Lưu ý: khi thử trên local bằng Postman, đảm bảo `recaptcha.enabled=false` (đã là mặc định trong `application.properties`).
 
 ## Cấu trúc thư mục
 
@@ -164,6 +187,7 @@ mvn test
 | `backend/` | REST API Spring Boot, chia package theo chức năng (xem bảng dưới) |
 | `frontend/` | React: `src/guest` (khách hàng), `src/manager` (quản lý) |
 | `database/` | `schema.sql`, `data.sql`, `migrations/` |
+| `postman/` | `LubakiResort.postman_collection.json` (kèm test script) |
 | `documents/` | Đặc tả, báo cáo, tài liệu luồng code |
 | `docker-compose.yml` | Chạy toàn bộ hệ thống bằng Docker |
 

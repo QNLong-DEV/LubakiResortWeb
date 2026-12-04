@@ -1,4 +1,4 @@
-package com.lubaki.amenity.dto;
+package com.lubaki.service.dto;
 
 public interface ServiceDTO {
     Integer getServiceId();

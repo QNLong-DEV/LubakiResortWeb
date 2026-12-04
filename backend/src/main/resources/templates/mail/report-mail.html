@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<!--
+  Email báo cáo thống kê gửi quản lý (xuất PDF / Excel). Dữ liệu: biến "r" kiểu ReportMailComposer.ReportMailView.
+  Dùng bảng HTML và style nội dòng để hiển thị chuẩn trên Gmail / Outlook / Apple Mail.
+-->
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${r.title}">Báo cáo thống kê Lubaki Resort</title>
+</head>
+<body style="margin:0; padding:0; background:#efece6; font-family:Arial, Helvetica, sans-serif; color:#1c2230;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efece6; padding:24px 12px;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="640" cellpadding="0" cellspacing="0"
+                   style="max-width:640px; width:100%; background:#ffffff; border-collapse:collapse; border:1px solid #e2ddd1;">
+                <!-- Banner thương hiệu -->
+                <tr>
+                    <td style="background:#16382d; padding:20px 28px; border-bottom:3px solid #c5a46d;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td style="color:#d4af37; font-size:19px; font-weight:bold; letter-spacing:2px;"
+                                    th:text="${#strings.toUpperCase(r.resortName)}">LUBAKI RESORT</td>
+                                <td align="right" style="color:#e5ebe7; font-size:12px;">
+                                    BÁO CÁO QUẢN TRỊ<br/>
+                                    <strong style="color:#e9cf96;" th:text="${r.periodLabel}">Tháng 12/2026</strong>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- Lời chào -->
+                <tr>
+                    <td style="padding:26px 28px 12px;">
+                        <h1 style="margin:0 0 10px; font-size:20px; line-height:1.35; color:#16382d;"
+                            th:text="'Báo cáo thống kê hoạt động · ' + ${r.periodLabel}">Báo cáo thống kê</h1>
+                        <p style="margin:0 0 8px; font-size:14.5px; line-height:1.6;">
+                            Kính gửi <strong th:text="${r.managerName}">Quản lý</strong>,
+                        </p>
+                        <p style="margin:0; font-size:14px; line-height:1.6; color:#3d4350;">
+                            Hệ thống Lubaki Resort gửi đến bạn bản tổng hợp kết quả kinh doanh kỳ
+                            <strong th:text="${r.periodLabel}">Tháng 12/2026</strong>
+                            <span th:if="${r.exportDate != null}" th:text="' (xuất ngày ' + ${r.exportDate} + ')'"></span>.
+                        </p>
+                    </td>
+                </tr>
+
+                <!-- Ghi chú kèm theo của người gửi (nếu có) -->
+                <tr th:if="${r.note != null and !#strings.isEmpty(r.note)}">
+                    <td style="padding:6px 28px 10px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="background:#faf8f4; border-left:4px solid #c5a46d; border-collapse:collapse;">
+                            <tr>
+                                <td style="padding:12px 14px; font-size:13.5px; line-height:1.55; color:#3d4350;">
+                                    <strong style="color:#16382d; display:block; margin-bottom:4px;">Lời nhắn kèm theo:</strong>
+                                    <span style="white-space:pre-line;" th:text="${r.note}">Ghi chú</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- Nội dung có cấu trúc -->
+                <th:block th:if="${r.payload != null}">
+                    <!-- KPI tổng doanh thu -->
+                    <tr>
+                        <td style="padding:10px 28px 14px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                   style="background:#e1eae2; border:1px solid #c3d4c6; border-collapse:collapse;">
+                                <tr>
+                                    <td style="padding:14px 18px;">
+                                        <span style="font-size:11.5px; font-weight:bold; letter-spacing:0.6px; color:#214e3d; text-transform:uppercase;">
+                                            Tổng doanh thu ghi nhận
+                                        </span><br/>
+                                        <span style="font-size:22px; font-weight:bold; color:#16382d;"
+                                              th:text="${r.payload.totalRevenue}">0 ₫</span>
+                                    </td>
+                                    <td align="right" style="padding:14px 18px; font-size:12.5px; color:#214e3d;">
+                                        Định dạng đính kèm:<br/>
+                                        <strong th:text="${r.payload.formatLabel}">Excel (.xlsx)</strong>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Bảng 1: Cơ cấu doanh thu -->
+                    <tr>
+                        <td style="padding:4px 28px 14px;">
+                            <h2 style="margin:0 0 8px; font-size:14px; color:#16382d;">1. Cơ cấu doanh thu</h2>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                   style="border:1px solid #dce3dd; border-collapse:collapse; font-size:13.5px;">
+                                <tr style="background:#eaf0ec; color:#16382d; font-weight:bold;">
+                                    <td style="padding:9px 12px; border-bottom:2px solid #16382d;">Hạng mục</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:2px solid #16382d; width:80px;">Tỷ trọng</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:2px solid #16382d; width:140px;">Số tiền</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:9px 12px; border-bottom:1px solid #e6ebe7;">Doanh thu lưu trú</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:1px solid #e6ebe7; color:#5b6170;"
+                                        th:text="${r.payload.bookingShare}">0%</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:1px solid #e6ebe7; font-weight:bold;"
+                                        th:text="${r.payload.bookingRevenue}">0 ₫</td>
+                                </tr>
+                                <tr style="background:#faf9f5;">
+                                    <td style="padding:9px 12px; border-bottom:1px solid #e6ebe7;">Dịch vụ &amp; phụ thu</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:1px solid #e6ebe7; color:#5b6170;"
+                                        th:text="${r.payload.serviceShare}">0%</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:1px solid #e6ebe7; font-weight:bold;"
+                                        th:text="${r.payload.serviceRevenue}">0 ₫</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:9px 12px; border-bottom:1px solid #e6ebe7;">Phí phạt hủy</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:1px solid #e6ebe7; color:#5b6170;"
+                                        th:text="${r.payload.penaltyShare}">0%</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:1px solid #e6ebe7; font-weight:bold;"
+                                        th:text="${r.payload.penaltyRevenue}">0 ₫</td>
+                                </tr>
+                                <tr style="background:#e1eae2; font-weight:bold; color:#16382d;">
+                                    <td style="padding:10px 12px;">TỔNG DOANH THU</td>
+                                    <td align="right" style="padding:10px 12px;">100%</td>
+                                    <td align="right" style="padding:10px 12px;" th:text="${r.payload.totalRevenue}">0 ₫</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Bảng 2: Đặt phòng theo loại -->
+                    <tr th:if="${r.payload.roomTypes != null and !#lists.isEmpty(r.payload.roomTypes)}">
+                        <td style="padding:4px 28px 14px;">
+                            <h2 style="margin:0 0 8px; font-size:14px; color:#16382d;">2. Đặt phòng theo loại</h2>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                   style="border:1px solid #dce3dd; border-collapse:collapse; font-size:13.5px;">
+                                <tr style="background:#eaf0ec; color:#16382d; font-weight:bold;">
+                                    <td style="padding:9px 12px; border-bottom:2px solid #16382d;">Nhóm phòng</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:2px solid #16382d; width:75px;">Số lượt</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:2px solid #16382d; width:140px;">Doanh thu</td>
+                                </tr>
+                                <tr th:each="rt, st : ${r.payload.roomTypes}"
+                                    th:style="${st.odd} ? 'background:#ffffff;' : 'background:#faf9f5;'">
+                                    <td style="padding:8px 12px; border-bottom:1px solid #e6ebe7;" th:text="${rt.name}">Loại phòng</td>
+                                    <td align="right" style="padding:8px 12px; border-bottom:1px solid #e6ebe7;" th:text="${rt.count}">0</td>
+                                    <td align="right" style="padding:8px 12px; border-bottom:1px solid #e6ebe7; font-weight:bold;"
+                                        th:text="${rt.revenue}">0 ₫</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Bảng 3: Đánh giá -->
+                    <tr th:if="${r.payload.ratings != null and !#lists.isEmpty(r.payload.ratings)}">
+                        <td style="padding:4px 28px 14px;">
+                            <h2 style="margin:0 0 8px; font-size:14px; color:#16382d;">3. Mức độ hài lòng của khách hàng</h2>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                   style="border:1px solid #dce3dd; border-collapse:collapse; font-size:13.5px;">
+                                <tr style="background:#eaf0ec; color:#16382d; font-weight:bold;">
+                                    <td style="padding:9px 12px; border-bottom:2px solid #16382d;">Loại phòng</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:2px solid #16382d; width:95px;">Điểm TB</td>
+                                    <td align="right" style="padding:9px 12px; border-bottom:2px solid #16382d; width:95px;">Số lượt</td>
+                                </tr>
+                                <tr th:each="rt, st : ${r.payload.ratings}"
+                                    th:style="${st.odd} ? 'background:#ffffff;' : 'background:#faf9f5;'">
+                                    <td style="padding:8px 12px; border-bottom:1px solid #e6ebe7;" th:text="${rt.name}">Loại phòng</td>
+                                    <td align="right" style="padding:8px 12px; border-bottom:1px solid #e6ebe7; font-weight:bold; color:#b45309;"
+                                        th:text="'★ ' + ${rt.score}">★ 5.0 / 5</td>
+                                    <td align="right" style="padding:8px 12px; border-bottom:1px solid #e6ebe7;" th:text="${rt.count}">0</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Bảng 4: Voucher -->
+                    <tr th:if="${r.payload.vouchers != null and !#lists.isEmpty(r.payload.vouchers)}">
+                        <td style="padding:4px 28px 14px;">
+                            <h2 style="margin:0 0 8px; font-size:14px; color:#16382d;">4. Hiệu quả khuyến mãi (Voucher)</h2>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                   style="border:1px solid #dce3dd; border-collapse:collapse; font-size:13px;">
+                                <tr style="background:#eaf0ec; color:#16382d; font-weight:bold;">
+                                    <td style="padding:9px 10px; border-bottom:2px solid #16382d;">Mã</td>
+                                    <td align="right" style="padding:9px 10px; border-bottom:2px solid #16382d;">Lượt dùng</td>
+                                    <td align="right" style="padding:9px 10px; border-bottom:2px solid #16382d;">Doanh thu</td>
+                                    <td align="right" style="padding:9px 10px; border-bottom:2px solid #16382d;">Đã giảm</td>
+                                </tr>
+                                <tr th:each="v, st : ${r.payload.vouchers}"
+                                    th:style="${st.odd} ? 'background:#ffffff;' : 'background:#faf9f5;'">
+                                    <td style="padding:8px 10px; border-bottom:1px solid #e6ebe7; font-weight:bold;"
+                                        th:text="${v.code} + ' (-' + ${v.discountPercent} + ')'">CODE</td>
+                                    <td align="right" style="padding:8px 10px; border-bottom:1px solid #e6ebe7;" th:text="${v.usage}">0 / ∞</td>
+                                    <td align="right" style="padding:8px 10px; border-bottom:1px solid #e6ebe7;" th:text="${v.revenue}">0 ₫</td>
+                                    <td align="right" style="padding:8px 10px; border-bottom:1px solid #e6ebe7; color:#b91c1c;" th:text="${v.discounted}">0 ₫</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Nhận xét AI -->
+                    <tr th:if="${r.payload.aiInsight != null}">
+                        <td style="padding:4px 28px 14px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                   style="background:#fdfaf3; border:1px solid #eadcc2; border-collapse:collapse;">
+                                <tr>
+                                    <td style="padding:14px 16px; font-size:13px; line-height:1.55; color:#2b313c;">
+                                        <strong style="font-size:13.5px; color:#16382d; display:block; margin-bottom:6px;">
+                                            Nhận xét &amp; đề xuất từ AI
+                                        </strong>
+                                        <p style="margin:0 0 8px;" th:text="${r.payload.aiInsight.summary}">Nhận định</p>
+                                        <th:block th:if="${r.payload.aiInsight.anomalies != null and !#lists.isEmpty(r.payload.aiInsight.anomalies)}">
+                                            <strong style="color:#92400e;">Điểm bất thường:</strong>
+                                            <ul style="margin:4px 0 8px; padding-left:18px;">
+                                                <li th:each="a : ${r.payload.aiInsight.anomalies}" th:text="${a}">Bất thường</li>
+                                            </ul>
+                                        </th:block>
+                                        <th:block th:if="${r.payload.aiInsight.recommendations != null and !#lists.isEmpty(r.payload.aiInsight.recommendations)}">
+                                            <strong style="color:#16382d;">Đề xuất hành động:</strong>
+                                            <ul style="margin:4px 0 0; padding-left:18px;">
+                                                <li th:each="rec : ${r.payload.aiInsight.recommendations}" th:text="${rec}">Đề xuất</li>
+                                            </ul>
+                                        </th:block>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </th:block>
+
+                <!-- Fallback khi chỉ có plain summary -->
+                <tr th:if="${r.payload == null and r.fallbackSummary != null and !#strings.isEmpty(r.fallbackSummary)}">
+                    <td style="padding:8px 28px 14px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="background:#faf9f5; border:1px solid #dce3dd; border-collapse:collapse;">
+                            <tr>
+                                <td style="padding:14px 16px; font-size:13.5px; line-height:1.6; color:#252b27; white-space:pre-line;"
+                                    th:text="${r.fallbackSummary}">Tóm tắt</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- Tệp đính kèm & nút CTA -->
+                <tr th:if="${r.attachmentName != null}">
+                    <td style="padding:4px 28px 6px; font-size:13px; color:#3d4350;">
+                        Tệp báo cáo chi tiết được đính kèm trong email này:
+                        <strong style="color:#16382d;" th:text="${r.attachmentName}">Bao-cao-Lubaki.xlsx</strong>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:18px 28px 26px;">
+                        <a th:href="${r.reportUrl}"
+                           style="display:inline-block; background:#d4af37; color:#141414; text-decoration:none; font-weight:bold; font-size:13.5px; padding:11px 20px;">
+                            Mở trang Báo cáo quản trị
+                        </a>
+                    </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                    <td style="padding:16px 28px; background:#faf8f4; border-top:1px solid #e4dfd3; font-size:12px; line-height:1.6; color:#5b6170;">
+                        <strong th:text="${r.resortName}">Lubaki Resort</strong><br/>
+                        <span th:text="${r.resortAddress}">Địa chỉ</span><br/>
+                        Điện thoại: <span th:text="${r.resortPhone}">0</span> · Email báo cáo tự động từ hệ thống quản trị.
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

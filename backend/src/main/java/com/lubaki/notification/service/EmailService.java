@@ -8,7 +8,7 @@ import java.math.BigDecimal;
  * Gửi email: cho khách khi đơn thay đổi, và báo cáo cho quản lý.
  * Email kèm phiếu PDF khi thanh toán / sửa / hủy / trả phòng do BookingMailListener soạn rồi gọi send(...).
  */
-public interface EmailService {
+public interface    EmailService {
 
     /** Đã điền cấu hình SMTP (spring.mail.host) chưa; chưa thì email cho khách bỏ qua và chỉ ghi log */
     boolean isConfigured();
