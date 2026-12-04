@@ -214,20 +214,34 @@ public class EmailServiceImpl implements EmailService {
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             boolean hasAttachment = attachmentBytes != null && attachmentBytes.length > 0;
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, hasAttachment, "UTF-8");
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, hasAttachment, StandardCharsets.UTF_8.name());
 
             if (fromAddress != null && !fromAddress.isBlank()) {
-                helper.setFrom(fromAddress.trim());
+                helper.setFrom(fromAddress.trim(), senderName != null ? senderName : "Lubaki Resort");
+                helper.setReplyTo(fromAddress.trim());
             }
             helper.setTo(toEmail.trim());
             helper.setSubject(subject);
-            helper.setText(body != null ? body : "", false);
+
+            String rawBody = body != null ? body : "";
+            String trimmedBody = rawBody.trim().toLowerCase(Locale.ROOT);
+            if (trimmedBody.startsWith("<!doctype") || trimmedBody.startsWith("<html")) {
+                helper.setText(htmlToPlainText(rawBody), rawBody);
+            } else {
+                helper.setText(rawBody, false);
+            }
 
             if (hasAttachment) {
                 String safeName = (attachmentName == null || attachmentName.isBlank())
                         ? "Bao-cao-Lubaki.xlsx"
                         : attachmentName;
-                helper.addAttachment(safeName, new ByteArrayResource(attachmentBytes));
+                String lowerName = safeName.toLowerCase(Locale.ROOT);
+                String contentType = lowerName.endsWith(".pdf")
+                        ? "application/pdf"
+                        : lowerName.endsWith(".xlsx")
+                            ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                            : "application/octet-stream";
+                helper.addAttachment(safeName, new ByteArrayResource(attachmentBytes), contentType);
             }
             mailSender.send(mimeMessage);
         } catch (MailAuthenticationException ex) {

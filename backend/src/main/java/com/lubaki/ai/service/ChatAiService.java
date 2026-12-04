@@ -2,7 +2,7 @@ package com.lubaki.ai.service;
 
 import com.lubaki.booking.dto.BookingDTO;
 import com.lubaki.chat.dto.ChatMessageDTO;
-import com.lubaki.amenity.dto.ServiceDTO;
+import com.lubaki.service.dto.ServiceDTO;
 import com.lubaki.account.entity.Account;
 import com.lubaki.chat.entity.Conversation;
 import com.lubaki.voucher.entity.Voucher;
@@ -10,7 +10,7 @@ import com.lubaki.booking.repository.BookingRepository;
 import com.lubaki.chat.repository.ChatMessageRepository;
 import com.lubaki.chat.repository.ConversationRepository;
 import com.lubaki.room.repository.RoomRepository;
-import com.lubaki.amenity.repository.ServiceRepository;
+import com.lubaki.service.repository.ServiceRepository;
 import com.lubaki.voucher.repository.VoucherRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;

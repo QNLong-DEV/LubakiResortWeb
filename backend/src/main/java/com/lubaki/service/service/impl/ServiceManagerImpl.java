@@ -1,14 +1,14 @@
-package com.lubaki.amenity.service.impl;
+package com.lubaki.service.service.impl;
 
 import com.lubaki.booking.enums.BookingStatus;
-import com.lubaki.amenity.enums.ServiceStatus;
-import com.lubaki.amenity.dto.ServiceDTO;
-import com.lubaki.amenity.entity.ServiceEntity;
-import com.lubaki.amenity.entity.TypeOfService;
+import com.lubaki.service.enums.ServiceStatus;
+import com.lubaki.service.dto.ServiceDTO;
+import com.lubaki.service.entity.ServiceEntity;
+import com.lubaki.service.entity.TypeOfService;
 import com.lubaki.booking.repository.BookingServiceRepository;
-import com.lubaki.amenity.repository.ServiceRepository;
+import com.lubaki.service.repository.ServiceRepository;
 import com.lubaki.activitylog.service.ActivityLogManagerService;
-import com.lubaki.amenity.service.ServiceManagerService;
+import com.lubaki.service.service.ServiceManagerService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;

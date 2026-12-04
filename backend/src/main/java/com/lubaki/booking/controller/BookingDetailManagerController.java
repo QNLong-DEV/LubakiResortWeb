@@ -2,6 +2,7 @@ package com.lubaki.booking.controller;
 
 import com.lubaki.booking.dto.BookingDetailDTO;
 import com.lubaki.booking.service.impl.BookingDetailServiceImpl;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,6 +13,7 @@ import java.time.LocalTime;
 @RequestMapping("/api/manager/bookingdetail")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "11. Manager - Bookings & Details", description = "Quản lý đơn đặt phòng, hóa đơn, phụ phí, no-show và chi tiết giờ nhận/trả")
 public class BookingDetailManagerController {
 
     private final BookingDetailServiceImpl bookingDetailService;

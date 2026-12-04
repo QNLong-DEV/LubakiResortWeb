@@ -1,7 +1,8 @@
-package com.lubaki.amenity.controller;
+package com.lubaki.service.controller;
 
-import com.lubaki.amenity.dto.CustomerServiceResponse;
-import com.lubaki.amenity.service.ServiceCatalogService;
+import com.lubaki.service.dto.CustomerServiceResponse;
+import com.lubaki.service.service.ServiceCatalogService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,6 +13,7 @@ import java.util.List;
 @RequestMapping("/api/services")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "03. Services (Khách hàng)", description = "Danh sách dịch vụ bổ sung đang hoạt động")
 public class ServiceController {
 
     private final ServiceCatalogService serviceCatalogService;

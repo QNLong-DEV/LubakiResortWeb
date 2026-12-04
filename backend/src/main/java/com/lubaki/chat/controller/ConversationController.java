@@ -8,6 +8,7 @@ import com.lubaki.chat.dto.TimeChangeRequestBody;
 import com.lubaki.common.security.CustomUserDetails;
 import com.lubaki.common.security.SecurityUtils;
 import com.lubaki.chat.service.CustomerChatService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ import java.util.List;
 @RequestMapping("/api/conversations")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "09. Chat (Khách hàng)", description = "Hội thoại, gửi tin nhắn và yêu cầu đổi giờ nhận/trả phòng")
 public class ConversationController {
 
     private final CustomerChatService customerChatService;

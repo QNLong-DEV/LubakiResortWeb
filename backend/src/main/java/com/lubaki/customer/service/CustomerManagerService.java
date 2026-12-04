@@ -1,9 +1,10 @@
 package com.lubaki.customer.service;
 
+import com.lubaki.account.entity.Account;
 import com.lubaki.account.enums.AccountStatus;
 import com.lubaki.booking.dto.BookingDTO;
+import com.lubaki.customer.dto.CreateCustomerRequest;
 import com.lubaki.customer.dto.CustomerDTO;
-import com.lubaki.account.entity.Account;
 
 import java.util.List;
 
@@ -22,4 +23,7 @@ public interface CustomerManagerService {
 
     // 5. Cập nhật thông tin khách hàng
     CustomerDTO updateCustomer(Integer id, Account c);
+
+    // 6. Tạo nhanh tài khoản khách hàng mới tại quầy
+    CustomerDTO createCustomer(CreateCustomerRequest request);
 }

@@ -702,6 +702,11 @@ body {
   white-space: nowrap;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
+}
+
+/* Chỉ sticky theo viewport khi bảng nằm trực tiếp trong .table-card (overflow: clip),
+   tránh kẹt top: 72px đè lên dữ liệu bên trong .table-wrap (overflow-x: auto) hoặc modal cuộn. */
+:where(.app) .table-card > table th {
   position: sticky;
   top: 72px;
   z-index: 2;
@@ -2626,5 +2631,330 @@ body {
 @media (max-width: 768px) {
   .ai-report-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Modal Xuất báo cáo PDF / Excel & Form gửi Email */
+.report-export-modal {
+  width: min(980px, 94vw);
+  max-width: 980px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.report-export-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+}
+
+.report-export-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.report-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.report-mode-badge.excel {
+  background: #e1eae2;
+  color: #16382d;
+  border: 1px solid #c2d4c5;
+}
+
+.report-mode-badge.pdf {
+  background: #fdf3f2;
+  color: #9f2c22;
+  border: 1px solid #f2ccc8;
+}
+
+.report-export-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 340px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #f5f2ea;
+}
+
+.report-preview-pane {
+  overflow-y: auto;
+  padding: 20px;
+  border-right: 1px solid var(--border);
+}
+
+.report-excel-sheets-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  background: #ffffff;
+  border: 1px solid #dce3dd;
+  border-radius: 9px;
+  font-size: 11.5px;
+  color: #334155;
+}
+
+.report-sheet-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #eef4ef;
+  color: #16382d;
+  font-weight: 600;
+  font-size: 11px;
+  border: 1px solid #d2e0d5;
+}
+
+.report-paper-sheet {
+  background: #ffffff;
+  border: 1px solid #e2ddd1;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(22, 56, 45, 0.08);
+  overflow: hidden;
+}
+
+.report-email-pane {
+  overflow-y: auto;
+  padding: 20px;
+  background: #faf8f3;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.report-email-card {
+  background: #ffffff;
+  border: 1px solid #e2ddd1;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  box-shadow: 0 4px 14px rgba(22, 56, 45, 0.04);
+}
+
+.report-email-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid #eee9dd;
+}
+
+.report-email-icon-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #16382d;
+  color: #c5a46d;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.report-email-card-head h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #16382d;
+}
+
+.report-email-card-head p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.report-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.report-field label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2c3530;
+}
+
+.report-field input,
+.report-field textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid #d4dad3;
+  background: #ffffff;
+  font: 400 12.5px inherit;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.report-field textarea {
+  resize: vertical;
+  min-height: 70px;
+  line-height: 1.5;
+}
+
+.report-field input:focus,
+.report-field textarea:focus {
+  border-color: #214e3d;
+  box-shadow: 0 0 0 3px rgba(33, 78, 61, 0.12);
+}
+
+.report-attachment-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #f7f5ef;
+  border: 1px dashed #c8c1b1;
+}
+
+.report-attachment-ext {
+  padding: 4px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.report-attachment-ext.xlsx {
+  background: #16382d;
+  color: #ffffff;
+}
+
+.report-attachment-ext.pdf {
+  background: #9f2c22;
+  color: #ffffff;
+}
+
+.report-attachment-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.report-attachment-info b {
+  display: block;
+  font-size: 11.5px;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.report-attachment-info small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.report-ai-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #fdf9ef;
+  border: 1px solid #eadcc2;
+  font-size: 11.5px;
+  color: #5b4316;
+  cursor: pointer;
+}
+
+.report-ai-toggle input {
+  margin-top: 2px;
+  accent-color: #16382d;
+}
+
+.report-ai-hint {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.report-email-alert {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.report-email-alert.success {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.report-email-alert.error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.report-email-card .btn.primary {
+  width: 100%;
+  justify-content: center;
+  padding: 11px 16px;
+}
+
+.report-email-card .btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 880px) {
+  .report-export-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .report-preview-pane,
+  .report-email-pane {
+    overflow-y: visible;
+    border-right: none;
+  }
+  .report-email-pane {
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media print {
+  .report-export-body {
+    display: block !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  .report-preview-pane {
+    padding: 0 !important;
+    overflow: visible !important;
+    border: none !important;
+  }
+  .report-paper-sheet {
+    border: none !important;
+    box-shadow: none !important;
   }
 }

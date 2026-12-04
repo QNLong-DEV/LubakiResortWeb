@@ -1,8 +1,8 @@
-package com.lubaki.amenity.repository;
+package com.lubaki.service.repository;
 
-import com.lubaki.amenity.dto.ServiceDTO;
-import com.lubaki.amenity.entity.ServiceEntity;
-import com.lubaki.amenity.enums.ServiceStatus;
+import com.lubaki.service.dto.ServiceDTO;
+import com.lubaki.service.entity.ServiceEntity;
+import com.lubaki.service.enums.ServiceStatus;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;

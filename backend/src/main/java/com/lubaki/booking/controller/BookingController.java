@@ -17,6 +17,7 @@ import com.lubaki.booking.service.BookingModificationService;
 import com.lubaki.booking.service.BookingQuoteService;
 import com.lubaki.booking.service.CustomerBookingQueryService;
 import com.lubaki.booking.service.CustomerBookingService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +29,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/bookings")
 @CrossOrigin(origins = "http://localhost:5173")
+@Tag(name = "05. Bookings (Khách hàng)", description = "Báo giá, tạo đơn, xem đơn, sửa đơn, hủy đơn và thanh toán lại")
 public class BookingController {
 
     private final BookingQuoteService bookingQuoteService;

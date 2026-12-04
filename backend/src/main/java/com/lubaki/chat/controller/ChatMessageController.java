@@ -9,6 +9,7 @@ import com.lubaki.chat.entity.ChatMessage;
 import com.lubaki.booking.entity.TimeChangeRequest;
 import com.lubaki.common.security.CustomUserDetails;
 import com.lubaki.chat.service.ChatMessageService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import java.util.Map;
 @RequestMapping("/api/manager/messages")
 @CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
+@Tag(name = "16. Manager - Chat & Time Change", description = "Quản lý hội thoại CSKH, duyệt yêu cầu đổi giờ và gợi ý trả lời AI")
 public class ChatMessageController {
 
     private final ChatMessageService chatMessageService;

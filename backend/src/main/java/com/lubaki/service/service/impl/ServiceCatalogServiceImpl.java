@@ -1,10 +1,10 @@
-package com.lubaki.amenity.service.impl;
+package com.lubaki.service.service.impl;
 
-import com.lubaki.amenity.dto.CustomerServiceResponse;
-import com.lubaki.amenity.entity.ServiceEntity;
-import com.lubaki.amenity.enums.ServiceStatus;
-import com.lubaki.amenity.repository.ServiceRepository;
-import com.lubaki.amenity.service.ServiceCatalogService;
+import com.lubaki.service.dto.CustomerServiceResponse;
+import com.lubaki.service.entity.ServiceEntity;
+import com.lubaki.service.enums.ServiceStatus;
+import com.lubaki.service.repository.ServiceRepository;
+import com.lubaki.service.service.ServiceCatalogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
